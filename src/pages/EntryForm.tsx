@@ -1,0 +1,118 @@
+import { useState, type ReactNode } from 'react'
+import { useT } from '../lib/i18n'
+import { MEALS, type FoodEntry, type Meal } from '../types'
+import { Form } from 'react-aria-components'
+import { NumberField, TextField } from '../components/Field'
+import { useFormErrors, type FormErrors } from '../lib/formErrors'
+
+export type EntryDraft = Pick<FoodEntry, 'name' | 'amount' | 'kcal' | 'protein' | 'carbs' | 'fat' | 'fiber'>
+
+/**
+ * Food + nutrition fields for a manual or edited entry. It doesn't know about
+ * meals: callers that need more fields (e.g. <MealSelect>) pass them as
+ * children, which render next to "amount", and own that state themselves.
+ */
+export default function EntryForm({
+  initial,
+  onSave,
+  onDelete,
+  children,
+}: {
+  initial?: Partial<EntryDraft>
+  onSave: (d: EntryDraft) => void
+  onDelete?: () => void
+  children?: ReactNode
+}) {
+  const { t } = useT()
+  const [name, setName] = useState(initial?.name ?? '')
+  const [amount, setAmount] = useState(initial?.amount ?? '')
+  const [kcal, setKcal] = useState<number | ''>(initial?.kcal ?? '')
+  const [protein, setProtein] = useState<number | ''>(initial?.protein ?? '')
+  const [carbs, setCarbs] = useState<number | ''>(initial?.carbs ?? '')
+  const [fat, setFat] = useState<number | ''>(initial?.fat ?? '')
+  const [fiber, setFiber] = useState<number | ''>(initial?.fiber ?? '')
+
+  const macroKcal = Number(protein || 0) * 4 + Number(carbs || 0) * 4 + Number(fat || 0) * 9
+  const { errors, check } = useFormErrors()
+
+  return (
+    <Form
+      className="form"
+      validationBehavior="aria"
+      validationErrors={errors}
+      onSubmit={(e) => {
+        e.preventDefault()
+        const next: FormErrors = {}
+        if (!name.trim()) next.name = t('errName')
+        if (kcal === '' && macroKcal <= 0) next.kcal = t('errKcal')
+        if (!check(e.currentTarget, next)) return
+        onSave({
+          name: name.trim(),
+          amount: amount.trim() || undefined,
+          kcal: Math.round(kcal === '' ? macroKcal : kcal),
+          protein: Number(protein || 0),
+          carbs: Number(carbs || 0),
+          fat: Number(fat || 0),
+          fiber: Number(fiber || 0),
+        })
+      }}
+    >
+      <TextField label={t('name')} name="name" value={name} onChange={setName} isRequired autoFocus={!initial?.name} />
+      <div className={children ? 'grid2' : undefined}>
+        <TextField label={t('amount')} name="amount" value={amount} onChange={setAmount} />
+        {children}
+      </div>
+      <NumberField label={t('calories')} name="kcal" value={kcal} onChange={setKcal} suffix={t('kcal')} placeholder={macroKcal ? String(Math.round(macroKcal)) : ''} />
+      <div className="grid2">
+        <NumberField label={t('protein')} value={protein} onChange={setProtein} suffix={t('g')} />
+        <NumberField label={t('carbs')} value={carbs} onChange={setCarbs} suffix={t('g')} />
+        <NumberField label={t('fat')} value={fat} onChange={setFat} suffix={t('g')} />
+        <NumberField label={t('fiber')} value={fiber} onChange={setFiber} suffix={t('g')} />
+      </div>
+      <div className="row-end">
+        {onDelete && (
+          <button type="button" className="btn danger-ghost" onClick={onDelete}>
+            {t('delete')}
+          </button>
+        )}
+        <button type="submit" className="btn primary">
+          {t('save')}
+        </button>
+      </div>
+    </Form>
+  )
+}
+
+export function MealSelect({ value, onChange }: { value: Meal; onChange: (m: Meal) => void }) {
+  const { t } = useT()
+  return (
+    <label className="field">
+      <span>{t('meal')}</span>
+      <select value={value} onChange={(e) => onChange(e.target.value as Meal)}>
+        {MEALS.map((m) => (
+          <option key={m} value={m}>
+            {t(m)}
+          </option>
+        ))}
+      </select>
+    </label>
+  )
+}
+
+/** Edit an existing entry: the nutrition form plus a meal picker. */
+export function EditEntryForm({
+  entry,
+  onSave,
+  onDelete,
+}: {
+  entry: FoodEntry
+  onSave: (patch: EntryDraft & { meal: Meal }) => void
+  onDelete: () => void
+}) {
+  const [meal, setMeal] = useState<Meal>(entry.meal)
+  return (
+    <EntryForm initial={entry} onSave={(d) => onSave({ ...d, meal })} onDelete={onDelete}>
+      <MealSelect value={meal} onChange={setMeal} />
+    </EntryForm>
+  )
+}

@@ -1,0 +1,291 @@
+import { useMemo, useState } from 'react'
+import { useStore } from '../store'
+import { useT } from '../lib/i18n'
+import { addDays, formatLong, rangeKeys, todayKey } from '../lib/date'
+import {
+  ADAPTIVE_MIN_LOGGED_DAYS,
+  ADAPTIVE_MIN_SPAN,
+  ADAPTIVE_WINDOW,
+  ADAPTIVE_MIN_WEIGH_INS,
+  adaptiveTdee,
+  computeTargets,
+  totalsByDay,
+  weightTrend,
+} from '../lib/tdee'
+import { Segmented } from '../components/Segmented'
+import { Switch } from '../components/Switch'
+import { CaloriesChart, TdeeChart, WeightChart } from '../components/Charts'
+
+type Range = '7' | '30' | '90' | '365' | 'all'
+
+export default function Stats({ openDay }: { openDay: (d: string) => void }) {
+  const { t, n, lang } = useT()
+  const entries = useStore((s) => s.entries)
+  const weights = useStore((s) => s.weights)
+  const profile = useStore((s) => s.profile)
+  const setProfile = useStore((s) => s.setProfile)
+  const [range, setRange] = useState<Range>('30')
+  const [showAll, setShowAll] = useState(false)
+  const today = todayKey()
+
+  const daily = useMemo(() => totalsByDay(entries), [entries])
+  const firstKey = useMemo(() => {
+    const keys = [...daily.keys(), ...weights.map((w) => w.date)].toSorted()
+    return keys[0] ?? today
+  }, [daily, weights, today])
+
+  const from = range === 'all' ? firstKey : addDays(today, -(Number(range) - 1))
+  const keys = useMemo(() => rangeKeys(from, today), [from, today])
+
+  const targetsNow = useMemo(() => computeTargets(profile, entries, weights, today, daily), [profile, entries, weights, today, daily])
+
+  const calorieRows = useMemo(
+    () =>
+      keys.map((k) => ({
+        date: k,
+        kcal: Math.round(daily.get(k)?.kcal ?? 0),
+        target: computeTargets(profile, entries, weights, k, daily).kcal,
+      })),
+    [keys, daily, profile, entries, weights],
+  )
+
+  const targetByDay = useMemo(() => new Map(calorieRows.map((r) => [r.date, r.target])), [calorieRows])
+
+  const logged = keys.filter((k) => (daily.get(k)?.kcal ?? 0) > 0)
+  const avg = (f: 'kcal' | 'protein' | 'fiber') => (logged.length ? logged.reduce((s, k) => s + (daily.get(k)?.[f] ?? 0), 0) / logged.length : 0)
+
+  const streak = useMemo(() => {
+    let k = (daily.get(today)?.kcal ?? 0) > 0 ? today : addDays(today, -1)
+    let c = 0
+    while ((daily.get(k)?.kcal ?? 0) > 0) {
+      c++
+      k = addDays(k, -1)
+    }
+    return c
+  }, [daily, today])
+
+  const trend = useMemo(() => weightTrend(weights).filter((w) => w.date >= from), [weights, from])
+
+  const tdeeRows = useMemo(() => {
+    const out: { date: string; tdee: number; intake: number }[] = []
+    const step = keys.length > 120 ? 7 : keys.length > 30 ? 3 : 1
+    for (let i = keys.length - 1; i >= 0; i -= step) {
+      const k = keys[i]!
+      const a = adaptiveTdee(entries, weights, k, ADAPTIVE_WINDOW, daily)
+      if (a) out.unshift({ date: k, tdee: Math.round(a.tdee), intake: Math.round(a.avgIntake) })
+    }
+    return out
+  }, [keys, entries, weights, daily])
+
+  const a = targetsNow.adaptive
+  const windowStart = addDays(today, -(ADAPTIVE_WINDOW - 1))
+  const recentLogged = [...daily.entries()].filter(([k, v]) => k >= windowStart && v.kcal > 0).length
+  // Mirrors adaptiveTdee: weigh-ins from the first week of tracking don't count.
+  const firstWeigh = weights.map((w) => w.date).toSorted()[0]
+  const countFrom = firstWeigh && addDays(firstWeigh, 7) > windowStart ? addDays(firstWeigh, 7) : windowStart
+  const recentWeighIns = weights.filter((w) => w.date >= countFrom).length
+
+  return (
+    <div className="page">
+      <h1 className="page-title">{t('statsTitle')}</h1>
+
+      <section className="card tdee-card">
+        <div className="tdee-main">
+          <span className="muted">{t('realTdee')}</span>
+          {a ? (
+            <>
+              <strong className="huge num">{n(a.tdee)}</strong>
+              <div className="conf" aria-label={t('confidence')}>
+                <div style={{ width: `${Math.round(a.confidence * 100)}%` }} />
+              </div>
+              <span className="muted small">
+                {t('confidence')} {Math.round(a.confidence * 100)}% · {a.loggedDays} {t('days')} · {a.weighIns} {t('weighIns')}
+              </span>
+            </>
+          ) : (
+            <div className="collecting">
+              <strong>{t('collecting')}</strong>
+              <Req label={t('reqDays')} have={recentLogged} need={ADAPTIVE_MIN_LOGGED_DAYS} />
+              <Req label={t('reqWeighIns')} have={recentWeighIns} need={ADAPTIVE_MIN_WEIGH_INS} />
+            </div>
+          )}
+        </div>
+        <div className="tdee-side">
+          {a && (
+            <>
+              <div className="kv">
+                <span className="muted">{t('avgIntake')}</span>
+                <span className="num">{n(a.avgIntake)}</span>
+              </div>
+              <div className="kv">
+                <span className="muted">{t('weightRate')}</span>
+                <span className="num">
+                  <bdi dir="ltr">
+                    {a.kgPerWeek > 0 ? '+' : a.kgPerWeek < 0 ? '−' : ''}
+                    {n(Math.abs(a.kgPerWeek), 2)}
+                  </bdi>{' '}
+                  {t('kg')}
+                </span>
+              </div>
+            </>
+          )}
+          {targetsNow.formula !== undefined && (
+            <div className="kv">
+              <span className="muted">{t('formulaTdee')}</span>
+              <span className="num">{n(targetsNow.formula)}</span>
+            </div>
+          )}
+          <div className="kv">
+            <span className="muted">{t('usedTdee')}</span>
+            <span className="num">{n(targetsNow.tdee)}</span>
+          </div>
+          <div className="kv">
+            <span className="muted">{t('target')}</span>
+            <strong className="num">{n(targetsNow.kcal)}</strong>
+          </div>
+        </div>
+        {profile && (
+          <Switch
+            checked={profile.tdeeMode === 'measured'}
+            disabled={!a}
+            onChange={(v) => setProfile({ ...profile, tdeeMode: v ? 'measured' : 'formula' })}
+          >
+            <strong>{t('useMeasured')}</strong>
+            <span className="muted small">{profile.tdeeMode === 'measured' && !a ? t('measuredFallback') : t('useMeasuredHint')}</span>
+          </Switch>
+        )}
+        <details className="explain">
+          <summary>{t('howCalculated')}</summary>
+          <p className="muted small">
+          {t('tdeeExplain', { window: ADAPTIVE_WINDOW, minDays: ADAPTIVE_MIN_LOGGED_DAYS, minW: ADAPTIVE_MIN_WEIGH_INS, span: ADAPTIVE_MIN_SPAN })}
+          {a && a.skippedDays > 0 && <> {t('skippedDays', { n: a.skippedDays })}</>}
+          </p>
+        </details>
+      </section>
+
+      <Segmented
+        label={t('rangeLabel')}
+        value={range}
+        onChange={setRange}
+        options={[
+          { value: '7', label: t('range7') },
+          { value: '30', label: t('range30') },
+          { value: '90', label: t('range90') },
+          { value: '365', label: t('range365') },
+          { value: 'all', label: t('rangeAll') },
+        ]}
+      />
+
+      <section className="card stats-row">
+        <div className="stat">
+          <span className="muted">{t('avgIntake')}</span>
+          <strong className="num">
+            {n(avg('kcal'))} <small>{t('kcal')}</small>
+          </strong>
+        </div>
+        <div className="stat">
+          <span className="muted">{t('avgProtein')}</span>
+          <strong className="num">
+            {n(avg('protein'))} <small>{t('g')}</small>
+          </strong>
+        </div>
+        <div className="stat">
+          <span className="muted">{t('avgFiber')}</span>
+          <strong className="num">
+            {n(avg('fiber'))} <small>{t('g')}</small>
+          </strong>
+        </div>
+        <div className="stat">
+          <span className="muted">{t('daysLogged')}</span>
+          <strong className="num">
+            {logged.length}/{keys.length}
+          </strong>
+        </div>
+        <div className="stat">
+          <span className="muted">{t('streak')}</span>
+          <strong className="num">
+            {streak} <small>{t('days')}</small>
+          </strong>
+        </div>
+      </section>
+
+      <section className="card">
+        <h3>{t('dailyCalories')}</h3>
+        {logged.length ? <CaloriesChart data={calorieRows} /> : <p className="muted">{t('noData')}</p>}
+      </section>
+
+      {trend.length > 1 && (
+        <section className="card">
+          <h3>{t('weightOverTime')}</h3>
+          <WeightChart data={trend} goal={profile?.targetWeightKg} />
+        </section>
+      )}
+
+      {tdeeRows.length > 1 && (
+        <section className="card">
+          <h3>{t('tdeeOverTime')}</h3>
+          <TdeeChart data={tdeeRows} />
+        </section>
+      )}
+
+      <section className="card">
+        <h3>{t('dayLog')}</h3>
+        {logged.length === 0 ? (
+          <p className="muted">{t('noData')}</p>
+        ) : (
+          <ul className="day-list">
+            {logged.toReversed().slice(0, showAll ? undefined : 21).map((k) => {
+              const d = daily.get(k)!
+              const target = targetByDay.get(k) ?? targetsNow.kcal
+              const diff = d.kcal - target
+              return (
+                <li key={k}>
+                  <button className="entry" onClick={() => openDay(k)}>
+                    <span className="entry-main">
+                      <span className="entry-name">{formatLong(k, lang)}</span>
+                      <span className="muted small">
+                        {t('protein')} {n(d.protein)} · {t('fiber')} {n(d.fiber ?? 0)} · {t('carbs')} {n(d.carbs)} · {t('fat')} {n(d.fat)}
+                      </span>
+                    </span>
+                    <span className="day-kcal">
+                      <span className="num">{n(d.kcal)}</span>
+                      <span className={`num small ${diff > 0 ? 'pos' : 'neg'}`} dir="ltr">
+                        {diff > 0 ? '+' : '−'}
+                        {n(Math.abs(diff))}
+                      </span>
+                    </span>
+                  </button>
+                </li>
+              )
+            })}
+          </ul>
+        )}
+        {!showAll && logged.length > 21 && (
+          <button className="btn soft block" onClick={() => setShowAll(true)}>
+            {t('showAll', { n: logged.length })}
+          </button>
+        )}
+      </section>
+    </div>
+  )
+}
+
+function Req({ label, have, need }: { label: string; have: number; need: number }) {
+  const done = have >= need
+  return (
+    <div className="req">
+      <div className="req-head">
+        <span>{label}</span>
+        <span className="num">
+          <bdi>
+            {Math.min(have, need)}/{need}
+          </bdi>
+          {done ? ' ✓' : ''}
+        </span>
+      </div>
+      <div className="conf">
+        <div style={{ width: `${Math.min(100, (have / need) * 100)}%` }} />
+      </div>
+    </div>
+  )
+}

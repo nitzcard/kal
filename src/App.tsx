@@ -1,0 +1,121 @@
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
+import { I18nProvider } from 'react-aria-components'
+import { useStore } from './store'
+import { useT } from './lib/i18n'
+import { todayKey } from './lib/date'
+import { Icon } from './components/ui'
+import { ErrorBoundary } from './components/ErrorBoundary'
+import { Toaster } from './components/Toast'
+import Diary from './pages/Diary'
+import SettingsPage from './pages/Settings'
+
+// Chart-heavy pages load on first visit.
+const WeightPage = lazy(() => import('./pages/Weight'))
+const Stats = lazy(() => import('./pages/Stats'))
+
+export type Tab = 'diary' | 'weight' | 'stats' | 'settings'
+const TABS: Tab[] = ['diary', 'weight', 'stats', 'settings']
+
+const readHash = (): Tab => {
+  const h = location.hash.replace('#/', '') as Tab
+  return TABS.includes(h) ? h : 'diary'
+}
+
+export default function App() {
+  const { t } = useT()
+  const settings = useStore((s) => s.settings)
+  const [tab, setTabState] = useState<Tab>(readHash)
+  const [date, setDate] = useState(todayKey)
+
+  // An installed app can stay open for days: when it comes back after midnight,
+  // move the diary from "yesterday" to the new today.
+  const lastToday = useRef(todayKey())
+  useEffect(() => {
+    const check = () => {
+      const now = todayKey()
+      if (document.visibilityState !== 'visible' || now === lastToday.current) return
+      const prev = lastToday.current
+      lastToday.current = now
+      setDate((d) => (d === prev ? now : d))
+    }
+    document.addEventListener('visibilitychange', check)
+    window.addEventListener('focus', check)
+    const id = window.setInterval(check, 60_000)
+    return () => {
+      document.removeEventListener('visibilitychange', check)
+      window.removeEventListener('focus', check)
+      window.clearInterval(id)
+    }
+  }, [])
+
+  const setTab = (next: Tab) => {
+    location.hash = `/${next}`
+    setTabState(next)
+    window.scrollTo({ top: 0 })
+  }
+
+  useEffect(() => {
+    const onHash = () => setTabState(readHash())
+    window.addEventListener('hashchange', onHash)
+    return () => window.removeEventListener('hashchange', onHash)
+  }, [])
+
+  useEffect(() => {
+    const root = document.documentElement
+    root.lang = settings.lang
+    root.dir = settings.lang === 'he' ? 'rtl' : 'ltr'
+    document.title = t('appName')
+  }, [settings.lang, t])
+
+  useEffect(() => {
+    const root = document.documentElement
+    if (settings.theme === 'system') root.removeAttribute('data-theme')
+    else root.setAttribute('data-theme', settings.theme)
+  }, [settings.theme])
+
+  const labels: Record<Tab, string> = {
+    diary: t('navDiary'),
+    weight: t('navWeight'),
+    stats: t('navStats'),
+    settings: t('navSettings'),
+  }
+  const icons = { diary: 'diary', weight: 'scale', stats: 'chart', settings: 'gear' } as const
+
+  return (
+    // Locale drives React Aria's RTL keyboard handling and its built-in strings.
+    <I18nProvider locale={settings.lang === 'he' ? 'he-IL' : 'en-US'}>
+      <div className="app">
+        <nav className="nav" aria-label="Main">
+          <div className="brand">
+            <img src="/favicon.svg" alt="" width={32} height={32} />
+            <span>{t('appName')}</span>
+          </div>
+          {TABS.map((k) => (
+            <button key={k} className={tab === k ? 'nav-item on' : 'nav-item'} onClick={() => setTab(k)} aria-current={tab === k ? 'page' : undefined}>
+              <Icon name={icons[k]} />
+              <span>{labels[k]}</span>
+            </button>
+          ))}
+        </nav>
+        <main className="main">
+          <ErrorBoundary key={tab}>
+          <Suspense fallback={null}>
+          {tab === 'diary' && <Diary date={date} setDate={setDate} goSettings={() => setTab('settings')} />}
+          {tab === 'weight' && <WeightPage />}
+          {tab === 'stats' && (
+            <Stats
+              openDay={(d) => {
+                setDate(d)
+                setTab('diary')
+              }}
+            />
+          )}
+          {tab === 'settings' && <SettingsPage />}
+          </Suspense>
+          </ErrorBoundary>
+        </main>
+        <Toaster />
+      </div>
+    </I18nProvider>
+  )
+}

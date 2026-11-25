@@ -1,0 +1,52 @@
+/* Base input look (size, radius, focus) comes from the global input rules in index.css. */
+.root .input[data-invalid] {
+  border-color: var(--danger);
+}
+.error {
+  color: var(--danger);
+  font-size: 0.8rem;
+}
+
+/* Numbers: digits always LTR, aligned to the reading-start edge, unit on the far side. */
+.wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+.suffix {
+  position: absolute;
+  inset-inline-end: 14px;
+  max-width: 56px;
+  overflow: hidden;
+  white-space: nowrap;
+  color: var(--muted);
+  font-size: 0.85rem;
+  pointer-events: none;
+}
+.num {
+  text-align: left;
+}
+/* .wrap.hasSuffix outranks the global input padding rule (0,2,1). */
+.wrap.hasSuffix .num {
+  padding-right: 64px;
+}
+:global([dir='rtl']) .num {
+  text-align: right;
+}
+:global([dir='rtl']) .num:placeholder-shown {
+  direction: rtl;
+}
+:global([dir='rtl']) .wrap.hasSuffix .num {
+  padding-right: 14px;
+  padding-left: 64px;
+}
+
+.root.compact .num {
+  padding-inline: 8px;
+}
+.compact .label {
+  font-size: 0.68rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
