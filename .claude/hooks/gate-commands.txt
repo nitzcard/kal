@@ -1,0 +1,2 @@
+# Run before git commit / gh pr create (one shell command per line)
+npm run check
