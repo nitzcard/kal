@@ -1,0 +1,66 @@
+import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
+import { mapFood, rank, searchTzameret, type TzFood } from './tzameret'
+
+const food = (name: string): TzFood => ({ id: name, name, kcal: 100, protein: 0, carbs: 0, fat: 0, fiber: 0 })
+
+describe('mapFood', () => {
+  const raw = {
+    Code: 1640,
+    shmmitzrach: 'סלט חומוס ביתי',
+    english_name: 'Salad, humus,  homemade',
+    food_energy: '269',
+    protein: 7.9,
+    total_fat: 19,
+    carbohydrates: 14.3,
+    total_dietary_fiber: null,
+  }
+
+  it('maps per-100 g values and picks the name by language', () => {
+    expect(mapFood(raw, 'en')).toEqual({
+      id: '1640',
+      name: 'Salad, humus, homemade',
+      kcal: 269,
+      protein: 7.9,
+      carbs: 14.3,
+      fat: 19,
+      fiber: 0,
+    })
+    expect(mapFood(raw, 'he')?.name).toBe('סלט חומוס ביתי')
+  })
+
+  it('falls back to the other name and drops records without energy', () => {
+    expect(mapFood({ ...raw, english_name: '' }, 'en')?.name).toBe('סלט חומוס ביתי')
+    expect(mapFood({ ...raw, food_energy: null }, 'en')).toBeNull()
+    expect(mapFood('x', 'en')).toBeNull()
+  })
+})
+
+describe('rank', () => {
+  it('puts foods named after the term first, shorter names before longer', () => {
+    const names = rank(
+      [food('Cholent, beef with egg'), food('Egg, whole, boiled'), food('Egg'), food('Egg, raw'), food('Eggplant')],
+      'egg',
+    ).map((f) => f.name)
+    expect(names).toEqual(['Egg', 'Egg, raw', 'Egg, whole, boiled', 'Eggplant', 'Cholent, beef with egg'])
+  })
+})
+
+describe('searchTzameret', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  it('queries data.gov.il with Tzameret spellings and skips barcodes', async () => {
+    const fetchMock = vi.fn<(url: string) => Promise<Response>>(async () =>
+      Response.json({ result: { records: [{ Code: 1, english_name: 'Humus', food_energy: 200 }] } }),
+    )
+    vi.stubGlobal('fetch', fetchMock)
+    const rows = await searchTzameret('Hummus!', 'en')
+    expect(rows.map((r) => r.name)).toEqual(['Humus'])
+    const url = new URL(String(fetchMock.mock.calls[0]?.[0]))
+    expect(url.host).toBe('data.gov.il')
+    expect(url.searchParams.get('q')).toBe('humus')
+    expect(await searchTzameret('7290000066318', 'en')).toEqual([])
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+  })
+})

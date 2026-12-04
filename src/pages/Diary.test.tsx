@@ -154,19 +154,32 @@ describe('Diary meals', () => {
     expect(screen.queryByRole('dialog')).toBeNull()
   })
 
-  it('searches Open Food Facts by itself when nothing built in matches', async () => {
+  it('searches Open Food Facts by itself when nothing built in or in Tzameret matches', async () => {
     vi.useFakeTimers()
-    const spy = vi.spyOn(globalThis, 'fetch').mockResolvedValue(Response.json({ hits: [] }))
+    const href = (u: unknown) => (typeof u === 'string' ? u : u instanceof URL ? u.href : '')
+    const spy = vi.spyOn(globalThis, 'fetch').mockImplementation(async (url) =>
+      href(url).includes('data.gov.il') && href(url).includes('q=humus')
+        ? Response.json({
+            result: { records: [{ Code: 1640, english_name: 'Salad, humus, homemade', food_energy: 269 }] },
+          })
+        : Response.json({ hits: [], result: { records: [] } }),
+    )
+    const offCalls = () => spy.mock.calls.filter(([url]) => href(url).includes('openfoodfacts')).length
     renderDiary(todayKey())
     fireEvent.click(screen.getByRole('button', { name: 'Add to lunch' }))
     fireEvent.click(screen.getByRole('tab', { name: 'Search' }))
     const box = screen.getByRole('searchbox')
     fireEvent.change(box, { target: { value: 'banana' } })
     await act(() => vi.advanceTimersByTimeAsync(2000))
-    expect(spy).not.toHaveBeenCalled()
+    expect(offCalls()).toBe(0)
+    fireEvent.change(box, { target: { value: 'hummus' } })
+    await act(() => vi.advanceTimersByTimeAsync(2000))
+    expect(screen.getByRole('heading', { name: 'Ministry of Health' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: /Salad, humus, homemade/ })).toBeTruthy()
+    expect(offCalls()).toBe(0)
     fireEvent.change(box, { target: { value: 'zzqx' } })
     await act(() => vi.advanceTimersByTimeAsync(2000))
-    expect(spy).toHaveBeenCalledTimes(1)
+    expect(offCalls()).toBe(1)
     spy.mockRestore()
     vi.useRealTimers()
   })

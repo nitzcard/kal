@@ -4,6 +4,7 @@ import { useT, type DictKey } from '../lib/i18n'
 import { AiError, type AiErrorCode, estimateFood, fileToImage, hasKey, supportsImages, type AiImage } from '../lib/ai'
 import { searchFoods } from '../lib/foods'
 import { searchOff, type OffProduct } from '../lib/off'
+import { searchTzameret, type TzFood } from '../lib/tzameret'
 import { MEALS, type EstimatedItem, type FoodEntry, type FoodSource, type Macros, type Meal } from '../types'
 import { Icon } from '../components/ui'
 import { NumberField, SearchField, TextField } from '../components/Field'
@@ -314,11 +315,13 @@ function AiTab({ onAdd, autoFocus }: { onAdd: (items: EstimatedItem[]) => void; 
 /* ---------------- Search ---------------- */
 
 const AUTO_SEARCH_MS = 800
+const TZ_SEARCH_MS = 400
 
 function SearchTab({ onAdd }: { onAdd: (i: Macros & { name: string; amount: string; source: FoodSource }) => void }) {
   const { t, lang } = useT()
   const [q, setQ] = useState('')
   const [online, setOnline] = useState<OffProduct[] | null>(null)
+  const [tzFound, setTzFound] = useState<{ term: string; rows: TzFood[] }>({ term: '', rows: [] })
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [picked, setPicked] = useState<Per100 | null>(null)
@@ -348,6 +351,26 @@ function SearchTab({ onAdd }: { onAdd: (i: Macros & { name: string; amount: stri
     setError('')
   }
 
+  // Tzameret is fast and covers plain and Israeli foods, so it runs on every typing pause; failures stay silent.
+  const tzTerm = picked ? '' : q.trim()
+  const tz = tzFound.term === tzTerm ? tzFound.rows : []
+  useEffect(() => {
+    const ctrl = new AbortController()
+    const timer =
+      tzTerm.length >= 2
+        ? setTimeout(() => {
+            searchTzameret(tzTerm, lang, ctrl.signal).then(
+              (rows) => !ctrl.signal.aborted && setTzFound({ term: tzTerm, rows }),
+              () => {},
+            )
+          }, TZ_SEARCH_MS)
+        : undefined
+    return () => {
+      clearTimeout(timer)
+      ctrl.abort()
+    }
+  }, [tzTerm, lang])
+
   // Cancel an in-flight search when the sheet closes.
   useEffect(() => () => abort.current?.abort(), [])
 
@@ -371,9 +394,9 @@ function SearchTab({ onAdd }: { onAdd: (i: Macros & { name: string; amount: stri
     }
   }
 
-  // Nothing built in matches: search Open Food Facts once typing pauses. A barcode waits until it is long enough.
+  // Nothing built in or in Tzameret matches: search Open Food Facts once typing pauses. A barcode waits until it is long enough.
   const term = q.trim()
-  const auto = !picked && term.length >= 2 && !/^\d{1,7}$/.test(term) && local.length === 0
+  const auto = !picked && term.length >= 2 && !/^\d{1,7}$/.test(term) && local.length === 0 && tz.length === 0
   const pending = auto ? term : ''
   const searchPaused = useEffectEvent(() => void runOnline())
   useEffect(() => {
@@ -393,6 +416,8 @@ function SearchTab({ onAdd }: { onAdd: (i: Macros & { name: string; amount: stri
         }}
       />
     )
+
+  const tzRows: Per100[] = tz.map((f) => ({ ...f, key: `tz-${f.id}`, serving: 100, source: 'db' }))
 
   const onlineRows: Per100[] = (online ?? []).map((p) => ({
     key: `off-${p.id}`,
@@ -427,6 +452,7 @@ function SearchTab({ onAdd }: { onAdd: (i: Macros & { name: string; amount: stri
         </Button>
       </div>
       {local.length > 0 && <ResultList title={t('builtIn')} rows={local} onPick={setPicked} />}
+      {tzRows.length > 0 && <ResultList title={t('tzameret')} rows={tzRows} onPick={setPicked} />}
       {term && online === null && !busy && (!auto || error) && (
         <Button className="btn soft block" onPress={() => void runOnline()}>
           {t('searchOnline')}
