@@ -184,6 +184,35 @@ describe('Diary meals', () => {
     vi.useRealTimers()
   })
 
+  it('offers Tzameret portions and logs the chosen one', async () => {
+    const href = (u: unknown) => (typeof u === 'string' ? u : u instanceof URL ? u.href : '')
+    const spy = vi.spyOn(globalThis, 'fetch').mockImplementation(async (url) =>
+      Response.json(
+        href(url).includes('filters=')
+          ? {
+              result: {
+                records: [
+                  { mida: '300', mishkal: '38' },
+                  { mida: '700', mishkal: '1' },
+                ],
+              },
+            }
+          : { result: { records: [{ Code: 1640, english_name: 'Salad, humus, homemade', food_energy: 200 }] } },
+      ),
+    )
+    renderDiary(todayKey())
+    fireEvent.click(screen.getByRole('button', { name: 'Add to lunch' }))
+    fireEvent.click(screen.getByRole('tab', { name: 'Search' }))
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'humus' } })
+    fireEvent.click(await screen.findByRole('button', { name: /Salad, humus, homemade/ }, { timeout: 3000 }))
+    expect((await screen.findByRole('radio', { name: 'tbsp · 38 g' })).getAttribute('aria-checked')).toBe('true')
+    fireEvent.click(screen.getByRole('button', { name: 'Add' }))
+    const added = useStore.getState().entries.at(-1)
+    expect(added?.amount).toBe('1 tbsp (38 g)')
+    expect(added?.kcal).toBeCloseTo(76)
+    spy.mockRestore()
+  })
+
   it('restores a deleted entry from the Undo toast', () => {
     const today = todayKey()
     const original = entry(today)

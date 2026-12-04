@@ -127,12 +127,14 @@ describe('axe, popups and secondary states', () => {
               hits: [{ code: '1', product_name: 'Oat bar', nutriments: { 'energy-kcal_100g': 400 } }],
             }),
           )
-        : api(url, init),
+        : url.includes('data.gov.il')
+          ? Promise.resolve(Response.json({ result: { records: [] } }))
+          : api(url, init),
     )
     click('Add food')
     fireEvent.click(screen.getByRole('tab', { name: 'Search' }))
     fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'oat' } })
-    click('Search Open Food Facts')
+    click('Search')
     await screen.findByText('Oat bar')
     expect(await violations()).toEqual([])
     click(/Oat bar/)

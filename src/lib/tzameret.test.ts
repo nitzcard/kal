@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
-import { mapFood, rank, searchTzameret, type TzFood } from './tzameret'
+import { mapFood, mapPortions, rank, searchTzameret, type TzFood } from './tzameret'
 
 const food = (name: string): TzFood => ({ id: name, name, kcal: 100, protein: 0, carbs: 0, fat: 0, fiber: 0 })
 
@@ -62,5 +62,23 @@ describe('searchTzameret', () => {
     expect(url.searchParams.get('q')).toBe('humus')
     expect(await searchTzameret('7290000066318', 'en')).toEqual([])
     expect(fetchMock).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('mapPortions', () => {
+  it('names portions in unit order and drops grams, kilograms and unknown units', () => {
+    const rows = [
+      { mmitzrach: '1640', mida: '400', mishkal: '12' },
+      { mmitzrach: '1640', mida: '300', mishkal: '38' },
+      { mmitzrach: '1640', mida: '700', mishkal: '1' },
+      { mmitzrach: '1640', mida: '2000', mishkal: '1000' },
+      { mmitzrach: '1640', mida: '9999', mishkal: '5' },
+      { mmitzrach: '1640', mida: '1226', mishkal: '0' },
+    ]
+    expect(mapPortions(rows, 'en')).toEqual([
+      { label: 'tbsp', grams: 38 },
+      { label: 'tsp', grams: 12 },
+    ])
+    expect(mapPortions(rows, 'he')[0]?.label).toBe('כף')
   })
 })

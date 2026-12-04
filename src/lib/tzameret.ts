@@ -93,3 +93,151 @@ export async function searchTzameret(query: string, lang: string, signal?: Abort
     })
   return rank(foods, q).slice(0, SHOW)
 }
+
+/* ---------- portions ---------- */
+
+const SERVINGS = '755d28c0-75f7-40e1-9c8c-ecdd106f9b2d'
+
+/** Tzameret's unit codes (its UNITS table is Hebrew only), as [English, Hebrew]. Grams (700) and kilograms (2000) are left out. */
+export const UNITS: Record<string, [string, string]> = {
+  '100': ['unit', 'יחידה'],
+  '101': ['very small unit', 'יחידה קטנה מאד'],
+  '102': ['small unit', 'יחידה קטנה'],
+  '103': ['medium unit', 'יחידה בינונית'],
+  '104': ['large unit', 'יחידה גדולה'],
+  '105': ['very large unit', 'יחידה גדולה מאד'],
+  '106': ['small pouch', "פאוץ' קטן"],
+  '107': ['medium pouch', "פאוץ' בינוני"],
+  '200': ['cup', 'כוס'],
+  '201': ['measuring cup', 'כוס מידה'],
+  '202': ['mug', 'ספל'],
+  '203': ['soup mug', 'ספל למרק'],
+  '204': ['wine glass', 'כוס ליין'],
+  '205': ['cup, cubed', 'כוס קוביות'],
+  '206': ['cup, sliced', 'כוס פרוסות'],
+  '207': ['cup, chopped', 'כוס קצוץ'],
+  '208': ['cup, mashed', 'כוס מעוך'],
+  '209': ['small wine glass', 'כוסית ליין'],
+  '300': ['tbsp', 'כף'],
+  '301': ['level tbsp', 'כף שטוחה'],
+  '302': ['heaped tbsp', 'כף גדושה'],
+  '304': ['ice cream scoop', 'כף לגלידה'],
+  '305': ['small ladle', 'מצקת קטנה'],
+  '307': ['large ladle', 'מצקת גדולה'],
+  '308': ['measuring tbsp', 'כף מידה'],
+  '400': ['tsp', 'כפית'],
+  '401': ['level tsp', 'כפית שטוחה'],
+  '402': ['heaped tsp', 'כפית גדושה'],
+  '500': ['slice', 'פרוסה'],
+  '501': ['thin slice', 'פרוסה דקה'],
+  '502': ['medium slice', 'פרוסה בינונית'],
+  '503': ['thick slice', 'פרוסה עבה'],
+  '600': ['tub', 'גביע'],
+  '601': ['very small tub', 'גביע קטן מאד'],
+  '602': ['small tub', 'גביע קטן'],
+  '603': ['medium tub', 'גביע בינוני'],
+  '604': ['large tub', 'גביע גדול'],
+  '605': ['split tub', 'גביע מחולק'],
+  '800': ['serving', 'מנה'],
+  '801': ['small serving', 'מנה קטנה'],
+  '802': ['medium serving', 'מנה בינונית'],
+  '803': ['large serving', 'מנה גדולה'],
+  '900': ['package', 'אריזה'],
+  '901': ['pack', 'חבילה'],
+  '902': ['bar', 'חפיסה'],
+  '903': ['bag', 'שקית'],
+  '904': ['carton', 'קרטון'],
+  '905': ['single pack', 'אריזה אישית'],
+  '906': ['box', 'קופסה'],
+  '907': ['tube', 'שפורפרת'],
+  '908': ['jar', 'צנצנת'],
+  '909': ['small carton', 'קרטון קטן'],
+  '910': ['large carton', 'קרטון גדול'],
+  '911': ['small pack', 'אריזה/שקית קטנה'],
+  '912': ['large package', 'אריזה גדולה'],
+  '1001': ['small plate', 'צלחת קטנה'],
+  '1002': ['medium plate', 'צלחת בינונית'],
+  '1003': ['large plate', 'צלחת גדולה'],
+  '1004': ['soup plate', 'צלחת למרק'],
+  '1005': ['soup bowl', 'קערית מרק'],
+  '1006': ['dessert bowl', 'קערית לפתן'],
+  '1007': ['disposable bowl', 'קערית חד-פעמית'],
+  '1100': ['bottle', 'בקבוק'],
+  '1101': ['small bottle', 'בקבוק קטן'],
+  '1102': ['medium bottle', 'בקבוק בינוני'],
+  '1103': ['large bottle', 'בקבוק גדול'],
+  '1104': ['can', 'פחית'],
+  '1105': ['small can', 'פחית קטנה'],
+  '1106': ['large can', 'פחית גדולה'],
+  '1201': ['stalk', 'גבעול'],
+  '1202': ['strip', 'פס/מקל'],
+  '1203': ['leaf', 'עלה'],
+  '1204': ['ball', 'עיגול/כדור'],
+  '1205': ['wedge', 'פלח'],
+  '1206': ['triangle', 'משולש'],
+  '1207': ['cube', 'ריבוע/ קוביה'],
+  '1208': ['finger', 'אצבע'],
+  '1209': ['roll', 'גליל'],
+  '1210': ['tablet', 'טבליה'],
+  '1211': ['clove', 'שן'],
+  '1212': ['floret', 'פרח'],
+  '1213': ['thick stick', 'מקל עבה'],
+  '1214': ['thin stick', 'מקל דק'],
+  '1215': ['head', 'ראש'],
+  '1216': ['drop', 'טיפה'],
+  '1217': ['cob', 'קלח'],
+  '1218': ['handful', 'חופן'],
+  '1219': ['snack bar', 'חטיף'],
+  '1220': ['mini snack', 'חטיף מיני'],
+  '1221': ['small snack', 'חטיף קטן'],
+  '1222': ['medium snack', 'חטיף בינוני'],
+  '1223': ['large snack', 'חטיף גדול'],
+  '1224': ['roll (bread)', 'לחמניה'],
+  '1225': ['candy', 'סוכריה'],
+  '1226': ['pita', 'פיתה'],
+  '1227': ['home-style pita', 'פיתה ביתית'],
+  '1228': ['bunch', 'אשכולית'],
+  '1229': ['small fillet', 'פילה קטן'],
+  '1230': ['medium fillet', 'פילה בינוני'],
+  '1231': ['large fillet', 'פילה גדול'],
+  '1232': ['small, boneless', 'קטן ללא עצם'],
+  '1233': ['medium, boneless', 'בינוני ללא עצם'],
+  '1234': ['large, boneless', 'גדול ללא עצם'],
+  '1235': ['small, whole', 'קטן שלם'],
+  '1236': ['medium, whole', 'בינוני שלם'],
+  '1237': ['large, whole', 'גדול שלם'],
+}
+
+export interface TzPortion {
+  label: string
+  grams: number
+}
+
+/** Map raw (untrusted) serving rows to named portions, in Tzameret's unit order; unknown units and grams are dropped. */
+export function mapPortions(records: unknown[], lang: string): TzPortion[] {
+  const out: (TzPortion & { code: number })[] = []
+  for (const r of records) {
+    if (!isRecord(r)) continue
+    const unit = UNITS[String(num(r.mida))]
+    const grams = Math.round(num(r.mishkal) * 10) / 10
+    if (!unit || grams <= 0) continue
+    out.push({ code: num(r.mida), label: lang === 'he' ? unit[1] : unit[0], grams })
+  }
+  return out.toSorted((a, b) => a.code - b.code).map(({ label, grams }) => ({ label, grams }))
+}
+
+/** The portions Tzameret lists for one food (1 tbsp, 1 pita…), with their weight in grams. */
+export async function portionsTzameret(code: string, lang: string, signal?: AbortSignal): Promise<TzPortion[]> {
+  const params = new URLSearchParams({
+    resource_id: SERVINGS,
+    filters: JSON.stringify({ mmitzrach: code }),
+    limit: '50',
+  })
+  const timeout = AbortSignal.timeout(TIMEOUT_MS)
+  const res = await fetch(`${API}?${params}`, { signal: signal ? AbortSignal.any([signal, timeout]) : timeout })
+  if (!res.ok) throw new Error(`Tzameret ${res.status}`)
+  const data: unknown = await res.json()
+  const records: unknown[] =
+    isRecord(data) && isRecord(data.result) && Array.isArray(data.result.records) ? data.result.records : []
+  return mapPortions(records, lang)
+}

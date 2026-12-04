@@ -5,7 +5,7 @@ import { AiError, type AiErrorCode, estimateFood, fileToImage, hasKey, supportsI
 import { matchesFood, searchFoods } from '../lib/foods'
 import { toast } from '../lib/toast'
 import { searchOff, type OffProduct } from '../lib/off'
-import { searchTzameret, type TzFood } from '../lib/tzameret'
+import { portionsTzameret, searchTzameret, type TzFood, type TzPortion } from '../lib/tzameret'
 import {
   MEALS,
   type EstimatedItem,
@@ -32,6 +32,10 @@ interface Per100 extends Macros {
   brand?: string
   serving: number
   source: FoodSource
+  /** Named portions (1 egg, 1 tbsp…) offered beside grams; the first is chosen to start with. */
+  portions?: TzPortion[]
+  /** Tzameret food code: its portions are fetched when the food is picked. */
+  tzCode?: string
 }
 
 /** The sheet stays open after adding, so several foods can be logged in a row: the input clears and a bar confirms. */
@@ -414,15 +418,22 @@ function SearchTab({ onAdd }: { onAdd: (i: Macros & { name: string; amount?: str
   // Cancel an in-flight search when the sheet closes.
   useEffect(() => () => abort.current?.abort(), [])
 
+  /** The search button and Enter: Tzameret (unless it already answered for this term) and Open Food Facts together. */
   const runOnline = async () => {
-    if (!q.trim()) return
+    const term = q.trim()
+    if (!term) return
     abort.current?.abort()
     const ctrl = new AbortController()
     abort.current = ctrl
     setBusy(true)
     setError('')
+    if (tzFound.term !== term)
+      searchTzameret(term, lang, ctrl.signal).then(
+        (rows) => !ctrl.signal.aborted && setTzFound({ term, rows }),
+        () => {},
+      )
     try {
-      const rows = await searchOff(q, lang, ctrl.signal)
+      const rows = await searchOff(term, lang, ctrl.signal)
       if (!ctrl.signal.aborted) setOnline(rows)
     } catch (e) {
       if (ctrl.signal.aborted) return
@@ -458,7 +469,7 @@ function SearchTab({ onAdd }: { onAdd: (i: Macros & { name: string; amount?: str
       />
     )
 
-  const tzRows: Per100[] = tz.map((f) => ({ ...f, key: `tz-${f.id}`, serving: 100, source: 'db' }))
+  const tzRows: Per100[] = tz.map((f) => ({ ...f, key: `tz-${f.id}`, serving: 100, source: 'db', tzCode: f.id }))
 
   const onlineRows: Per100[] = (online ?? []).map((p) => ({
     key: `off-${p.id}`,
@@ -487,7 +498,7 @@ function SearchTab({ onAdd }: { onAdd: (i: Macros & { name: string; amount?: str
           className="btn primary"
           onPress={() => void runOnline()}
           isDisabled={!q.trim() || busy}
-          aria-label={t('searchOnline')}
+          aria-label={t('tabSearch')}
         >
           <Icon name="search" size={18} />
         </Button>
@@ -504,11 +515,6 @@ function SearchTab({ onAdd }: { onAdd: (i: Macros & { name: string; amount?: str
       )}
       {local.length > 0 && <ResultList title={t('builtIn')} rows={local} onPick={setPicked} />}
       {tzRows.length > 0 && <ResultList title={t('tzameret')} rows={tzRows} onPick={setPicked} />}
-      {term && online === null && !busy && (!auto || error) && (
-        <Button className="btn soft block" onPress={() => void runOnline()}>
-          {t('searchOnline')}
-        </Button>
-      )}
       <p className={busy || (online && !onlineRows.length) ? 'muted' : 'sr-only'} role="status">
         {busy
           ? t('searching')
@@ -624,8 +630,37 @@ function PortionPicker({
   onBack: () => void
   onAdd: (i: Macros & { name: string; amount: string; source: FoodSource }) => void
 }) {
-  const { t, n } = useT()
-  const [grams, setGrams] = useState<number | ''>(food.serving)
+  const { t, n, lang } = useT()
+  const [portions, setPortions] = useState<TzPortion[]>(food.portions ?? [])
+  /** The named portion chosen, while the grams still match it. */
+  const [portion, setPortion] = useState<TzPortion | null>(food.portions?.[0] ?? null)
+  const [grams, setGrams] = useState<number | ''>(portion?.grams ?? food.serving)
+  const touched = useRef(false)
+  const unit = portion && portion.grams === grams ? portion : null
+
+  useEffect(() => {
+    const ctrl = new AbortController()
+    if (food.tzCode)
+      void portionsTzameret(food.tzCode, lang, ctrl.signal).then(
+        (rows) => {
+          if (ctrl.signal.aborted) return
+          setPortions(rows)
+          // Start on the first named portion unless the person already chose an amount.
+          const first = rows[0]
+          if (first && !touched.current) {
+            setPortion(first)
+            setGrams(first.grams)
+          }
+        },
+        () => {},
+      )
+    return () => ctrl.abort()
+  }, [food.tzCode, lang])
+
+  const chooseGrams = (g: number | '') => {
+    touched.current = true
+    setGrams(g)
+  }
   const f = (grams || 0) / 100
   const m = {
     kcal: food.kcal * f,
@@ -643,14 +678,21 @@ function PortionPicker({
       {food.brand && <p className="muted">{food.brand}</p>}
       <Chips
         label={t('grams')}
-        value={grams === '' ? null : String(grams)}
-        onChange={(g) => setGrams(Number(g))}
-        options={[...new Set([food.serving, 50, 100, 150, 200])].map((g) => ({
-          value: String(g),
-          label: `${n(g)} ${t('g')}`,
-        }))}
+        value={unit ? `p${portions.indexOf(unit)}` : grams === '' ? null : `g${grams}`}
+        onChange={(v) => {
+          const p = v.startsWith('p') ? portions[Number(v.slice(1))] : undefined
+          setPortion(p ?? null)
+          chooseGrams(p ? p.grams : Number(v.slice(1)))
+        }}
+        options={[
+          ...portions.map((p, i) => ({ value: `p${i}`, label: `${p.label} · ${n(p.grams)} ${t('g')}` })),
+          ...[...new Set([food.serving, 50, 100, 150, 200])].map((g) => ({
+            value: `g${g}`,
+            label: `${n(g)} ${t('g')}`,
+          })),
+        ]}
       />
-      <NumberField label={t('grams')} value={grams} onChange={setGrams} suffix={t('g')} />
+      <NumberField label={t('grams')} value={grams} onChange={chooseGrams} suffix={t('g')} />
       <div className="portion-summary">
         <div>
           <strong className="big num">{n(m.kcal)}</strong> <span className="muted">{t('kcal')}</span>
@@ -663,7 +705,14 @@ function PortionPicker({
       <Button
         className="btn primary block"
         isDisabled={!grams}
-        onPress={() => onAdd({ ...m, name: food.name, amount: `${n(Number(grams))} ${t('g')}`, source: food.source })}
+        onPress={() =>
+          onAdd({
+            ...m,
+            name: food.name,
+            amount: unit ? `1 ${unit.label} (${n(unit.grams)} ${t('g')})` : `${n(Number(grams))} ${t('g')}`,
+            source: food.source,
+          })
+        }
       >
         {t('add')}
       </Button>
