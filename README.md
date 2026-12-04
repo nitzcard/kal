@@ -63,7 +63,7 @@ There is no sign-up page: only people you add can sign in. Run these from the pr
 npm run user -- add dana
 ```
 
-Usernames are 4–32 characters: lowercase letters, digits, `.`, `_` and `-` (capitals are turned into lowercase, also when signing in). It asks for the password twice; nothing is shown while you type. Use at least 8 characters. Then tell them the username and password, and they sign in on the site. Running `add` for a username that already exists sets a new password and signs that account out everywhere, so this is also how to reset a forgotten password.
+Usernames are 4–32 characters: lowercase letters, digits, `.`, `_` and `-` (capitals are turned into lowercase, also when signing in). It asks for the password twice; nothing is shown while you type. Use at least 4 characters. Then tell them the username and password, and they sign in on the site. Running `add` for a username that already exists sets a new password and signs that account out everywhere, so this is also how to reset a forgotten password.
 
 **See who has an account:**
 

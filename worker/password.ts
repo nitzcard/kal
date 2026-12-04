@@ -34,4 +34,4 @@ export async function verifyPassword(password: string, stored: string): Promise<
 /** Checked against for unknown emails, so a sign-in takes as long whether or not the email has an account. */
 export const DUMMY_HASH = `${PREFIX}$${ITERATIONS}$AAAAAAAAAAAAAAAAAAAAAA==$AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=`
 
-export const MIN_PASSWORD_LENGTH = 8
+export const MIN_PASSWORD_LENGTH = 4
