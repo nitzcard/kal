@@ -1309,3 +1309,65 @@ textarea::placeholder {
     display: none;
   }
 }
+
+/* Docs viewer (hidden route #/docs) */
+.docs-list {
+  display: grid;
+  gap: 2px;
+  list-style: none;
+  padding: 0;
+}
+.docs-list a {
+  display: block;
+  padding: 10px 4px;
+}
+.docs {
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.docs :is(h1, h2, h3) {
+  margin: 1.2em 0 0.4em;
+  line-height: 1.2;
+}
+.docs h1 {
+  font-size: 1.5rem;
+}
+.docs h2 {
+  font-size: 1.25rem;
+}
+.docs h3 {
+  font-size: 1.05rem;
+}
+.docs :is(ul, ol) {
+  padding-inline-start: 1.4em;
+}
+.docs a {
+  color: var(--accent);
+  text-decoration: underline;
+}
+.docs :is(code, pre) {
+  font-family: ui-monospace, monospace;
+  font-size: 0.85em;
+  background: var(--surface-2);
+  border-radius: 6px;
+}
+.docs code {
+  padding: 1px 4px;
+}
+.docs pre {
+  padding: 10px 12px;
+  overflow-x: auto;
+}
+.docs pre code {
+  padding: 0;
+}
+.docs table {
+  display: block;
+  overflow-x: auto;
+  border-collapse: collapse;
+}
+.docs :is(th, td) {
+  border: 1px solid var(--border);
+  padding: 6px 8px;
+  text-align: start;
+}

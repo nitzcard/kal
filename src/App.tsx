@@ -11,6 +11,7 @@ import { Toaster } from './components/Toast'
 import { DiaryGate } from './components/DiaryGate'
 import Diary from './pages/Diary'
 import SettingsPage from './pages/Settings'
+import Docs from './pages/Docs'
 
 // Chart-heavy pages load on first visit.
 const WeightPage = lazy(() => import('./pages/Weight'))
@@ -23,11 +24,18 @@ const readHash = (): Tab => {
   return oneOf(TABS, location.hash.replace('#/', '')) ?? 'diary'
 }
 
+/** The hidden docs viewer: `#/docs` or `#/docs/<file>`; null anywhere else. */
+const readDocs = () => {
+  const m = /^#\/docs(?:\/(.*))?$/.exec(location.hash)
+  return m ? decodeURI(m[1] ?? '') : null
+}
+
 export default function App() {
   const { t } = useT()
   const settings = useStore((s) => s.settings)
   const [tab, setTabState] = useState<Tab>(readHash)
   const [date, setDate] = useState(todayKey)
+  const [docs, setDocs] = useState(readDocs)
 
   // An installed app can stay open for days: when it comes back after midnight,
   // move the diary from "yesterday" to the new today.
@@ -66,7 +74,10 @@ export default function App() {
   }, [tab])
 
   useEffect(() => {
-    const onHash = () => setTabState(readHash())
+    const onHash = () => {
+      setTabState(readHash())
+      setDocs(readDocs())
+    }
     window.addEventListener('hashchange', onHash)
     return () => window.removeEventListener('hashchange', onHash)
   }, [])
@@ -109,8 +120,8 @@ export default function App() {
             <Link
               key={k}
               href={`#/${k}`}
-              className={tab === k ? 'nav-item on' : 'nav-item'}
-              aria-current={tab === k ? 'page' : undefined}
+              className={tab === k && docs === null ? 'nav-item on' : 'nav-item'}
+              aria-current={tab === k && docs === null ? 'page' : undefined}
             >
               <Icon name={icons[k]} />
               <span>{labels[k]}</span>
@@ -118,22 +129,26 @@ export default function App() {
           ))}
         </nav>
         <main className="main">
-          <ErrorBoundary key={tab}>
-            <DiaryGate>
-              <Suspense fallback={null}>
-                {tab === 'diary' && <Diary date={date} setDate={setDate} goSettings={() => setTab('settings')} />}
-                {tab === 'weight' && <WeightPage />}
-                {tab === 'stats' && (
-                  <Stats
-                    openDay={(d) => {
-                      setDate(d)
-                      setTab('diary')
-                    }}
-                  />
-                )}
-                {tab === 'settings' && <SettingsPage />}
-              </Suspense>
-            </DiaryGate>
+          <ErrorBoundary key={docs === null ? tab : 'docs'}>
+            {docs !== null ? (
+              <Docs path={docs} />
+            ) : (
+              <DiaryGate>
+                <Suspense fallback={null}>
+                  {tab === 'diary' && <Diary date={date} setDate={setDate} goSettings={() => setTab('settings')} />}
+                  {tab === 'weight' && <WeightPage />}
+                  {tab === 'stats' && (
+                    <Stats
+                      openDay={(d) => {
+                        setDate(d)
+                        setTab('diary')
+                      }}
+                    />
+                  )}
+                  {tab === 'settings' && <SettingsPage />}
+                </Suspense>
+              </DiaryGate>
+            )}
           </ErrorBoundary>
         </main>
         <Toaster />

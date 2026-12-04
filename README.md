@@ -48,6 +48,10 @@ The diary lives only in D1 (SQLite); the app holds it in memory while open and n
 
 The `kal` D1 database already exists (`wrangler.jsonc`). The GitHub deploy applies new files in `migrations/` to the live database **before** it deploys the code, so the two never get out of step. This needs the `CLOUDFLARE_API_TOKEN` to have the **D1 Edit** permission (add it once under Cloudflare → My Profile → API Tokens). From your machine, `npm run db:migrate` does the same (needs `npx wrangler login` once), and `npm run deploy` does it too.
 
+## Docs inside the app
+
+A hidden page lists every Markdown file of the project and reads them in place: open `#/docs` (for example `https://<your-app>/#/docs`), and links between files work. No tab leads there. The files are bundled with the app at build time (`src/lib/docs.ts`), so it always shows the docs of the running version.
+
 ## Adding people
 
 There is no sign-up page: only people you add can sign in. Run these from the project folder on your machine. They change the live database, so you need to be logged in to Cloudflare once with `npx wrangler login`.
