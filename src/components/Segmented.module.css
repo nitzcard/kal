@@ -51,3 +51,10 @@
   outline-offset: 4px;
   border-radius: 14px;
 }
+@media (forced-colors: active) {
+  .item[data-selected] {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+  }
+}

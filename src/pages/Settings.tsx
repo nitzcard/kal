@@ -1,14 +1,18 @@
-import { useMemo, useRef, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { DEFAULT_MODELS, useStore } from '../store'
 import { BACKUP_APP, BACKUP_VERSION, parseBackup, profileSchema, weightEntrySchema } from '../schema'
 import { useT, type DictKey } from '../lib/i18n'
 import { todayKey } from '../lib/date'
 import { ageFromBirthYear, computeTargets, latestWeight } from '../lib/tdee'
 import { DEFAULT_PROTEIN_PER_KG, defaultFiber, type Activity, type Goal, type Profile, type Provider } from '../types'
-import { NumberField } from '../components/Field'
+import { NumberField, TextField } from '../components/Field'
+import { Button } from '../components/Button'
+import { ConfirmDialog, type Question } from '../components/ConfirmDialog'
+import { PageTitle } from '../components/PageTitle'
+import { Select } from '../components/Select'
+import { FileTrigger } from 'react-aria-components'
 import { Segmented } from '../components/Segmented'
 import { toast } from '../lib/toast'
-import { oneOf } from '../lib/guards'
 
 const MIN_AGE = 10
 
@@ -44,7 +48,7 @@ export default function SettingsPage() {
   const [p, setP] = useState<Profile>(storedProfile ?? defaultProfile())
   const [firstWeight, setFirstWeight] = useState<number | ''>('')
   const [savedAt, setSavedAt] = useState(0)
-  const fileRef = useRef<HTMLInputElement>(null)
+  const [question, setQuestion] = useState<Question | null>(null)
   const current = latestWeight(weights)
 
   const preview = useMemo(() => {
@@ -100,18 +104,19 @@ export default function SettingsPage() {
   const onImport = async (file: File) => {
     try {
       const d = parseBackup(JSON.parse(await file.text()))
-      if (
-        !confirm(
-          t('importConfirm', {
-            e: t('countEntries', { n: d.entries.length }),
-            w: t('countWeighIns', { n: d.weights.length }),
-          }),
-        )
-      )
-        return
-      importData(d)
-      setP(d.profile ?? defaultProfile())
-      toast(d.dropped ? t('importPartial', { n: d.dropped }) : t('importDone'))
+      setQuestion({
+        title: t('import'),
+        message: t('importConfirm', {
+          e: t('countEntries', { n: d.entries.length }),
+          w: t('countWeighIns', { n: d.weights.length }),
+        }),
+        action: t('importAction'),
+        run: () => {
+          importData(d)
+          setP(d.profile ?? defaultProfile())
+          toast(d.dropped ? t('importPartial', { n: d.dropped }) : t('importDone'))
+        },
+      })
     } catch {
       toast(t('importFailed'))
     }
@@ -121,9 +126,10 @@ export default function SettingsPage() {
 
   return (
     <div className="page">
-      <h1 className="page-title">{t('settingsTitle')}</h1>
+      <PageTitle>{t('settingsTitle')}</PageTitle>
 
       <section className="card form">
+        <h2 className="sr-only">{t('appearance')}</h2>
         <div className="grid2">
           <Segmented
             label={t('language')}
@@ -150,7 +156,7 @@ export default function SettingsPage() {
       </section>
 
       <section className="card form">
-        <h3>{t('profile')}</h3>
+        <h2>{t('profile')}</h2>
         <Segmented
           label={t('sex')}
           showLabel
@@ -179,22 +185,12 @@ export default function SettingsPage() {
             suffix={t('kg')}
           />
         )}
-        <label className="field">
-          <span>{t('activity')}</span>
-          <select
-            value={p.activity}
-            onChange={(e) => {
-              const a = oneOf(ACTIVITIES, e.target.value)
-              if (a) upd('activity', a)
-            }}
-          >
-            {ACTIVITIES.map((a) => (
-              <option key={a} value={a}>
-                {t(`act_${a}` as DictKey)}
-              </option>
-            ))}
-          </select>
-        </label>
+        <Select
+          label={t('activity')}
+          value={p.activity}
+          onChange={(a) => upd('activity', a)}
+          options={ACTIVITIES.map((a) => ({ value: a, label: t(`act_${a}` as DictKey) }))}
+        />
         <Segmented
           label={t('goal')}
           showLabel
@@ -226,11 +222,9 @@ export default function SettingsPage() {
           value={p.fiberMin}
           onChange={(v) => upd('fiberMin', v === '' ? undefined : v)}
           suffix={t('g')}
-          placeholder={String(defaultFiber(p.sex, ageFromBirthYear(p.birthYear)))}
+          placeholder={String(defaultFiber(preview.tdee))}
         />
-        <span className="muted small hint">
-          {t('fiberMinHint', { d: defaultFiber(p.sex, ageFromBirthYear(p.birthYear)) })}
-        </span>
+        <span className="muted small hint">{t('fiberMinHint', { d: defaultFiber(preview.tdee) })}</span>
         <Segmented
           label={t('tdeeBasis')}
           showLabel
@@ -268,72 +262,57 @@ export default function SettingsPage() {
             {t('proteinMinShort')} {n(preview.protein)} {t('g')} · {t('fiberMinShort')} {n(preview.fiber)} {t('g')} ·{' '}
             {t('tdee')} {n(preview.tdee)}
           </span>
-          {preview.floored && <span className="error small">{t('flooredWarning')}</span>}
+          <span className="error small" role="status">
+            {preview.floored ? t('flooredWarning') : ''}
+          </span>
         </div>
         <div className="row-end">
-          {savedAt > 0 && <span className="muted small">{t('saved')} ✓</span>}
-          <button className="btn primary" onClick={save} disabled={!valid}>
+          <span className="muted small" role="status">
+            {savedAt > 0 ? `${t('saved')} ✓` : ''}
+          </span>
+          <Button className="btn primary" onPress={save} isDisabled={!valid}>
             {t('save')}
-          </button>
+          </Button>
         </div>
       </section>
 
       <section className="card form">
-        <h3>{t('ai')}</h3>
-        <label className="field">
-          <span>{t('provider')}</span>
-          <select
-            value={provider}
-            onChange={(e) => {
-              const pv = oneOf(PROVIDERS, e.target.value)
-              if (pv) setSettings({ provider: pv })
-            }}
-          >
-            {PROVIDERS.map((pv) => (
-              <option key={pv} value={pv}>
-                {t(`prov_${pv}` as DictKey)}
-              </option>
-            ))}
-          </select>
-        </label>
+        <h2>{t('ai')}</h2>
+        <Select
+          label={t('provider')}
+          value={provider}
+          onChange={(pv) => setSettings({ provider: pv })}
+          options={PROVIDERS.map((pv) => ({ value: pv, label: t(`prov_${pv}` as DictKey) }))}
+        />
         {provider === 'free' ? (
           <p className="muted small">{t('freeNote')}</p>
         ) : (
           <>
-            <label className="field">
-              <span>{t('apiKey')}</span>
-              <input
-                type="password"
-                autoComplete="off"
-                spellCheck={false}
-                dir="ltr"
-                value={settings.keys[provider]}
-                onChange={(e) => setSettings({ keys: { ...settings.keys, [provider]: e.target.value.trim() } })}
-                placeholder={provider === 'anthropic' ? 'sk-ant-…' : provider === 'openai' ? 'sk-…' : 'AIza…'}
+            <TextField
+              label={t('apiKey')}
+              type="password"
+              autoComplete="off"
+              ltr
+              value={settings.keys[provider]}
+              onChange={(v) => setSettings({ keys: { ...settings.keys, [provider]: v.trim() } })}
+              placeholder={provider === 'anthropic' ? 'sk-ant-…' : provider === 'openai' ? 'sk-…' : 'AIza…'}
+            />
+            {provider === 'anthropic' ? (
+              <Select
+                label={t('model')}
+                value={settings.models.anthropic}
+                onChange={(m) => setSettings({ models: { ...settings.models, anthropic: m } })}
+                options={CLAUDE_MODELS.map((m) => ({ value: m, label: m }))}
               />
-            </label>
-            <label className="field">
-              <span>{t('model')}</span>
-              {provider === 'anthropic' ? (
-                <select
-                  value={settings.models.anthropic}
-                  onChange={(e) => setSettings({ models: { ...settings.models, anthropic: e.target.value } })}
-                >
-                  {CLAUDE_MODELS.map((m) => (
-                    <option key={m} value={m}>
-                      {m}
-                    </option>
-                  ))}
-                </select>
-              ) : (
-                <input
-                  dir="ltr"
-                  value={settings.models[provider]}
-                  placeholder={DEFAULT_MODELS[provider]}
-                  onChange={(e) => setSettings({ models: { ...settings.models, [provider]: e.target.value } })}
-                />
-              )}
-            </label>
+            ) : (
+              <TextField
+                label={t('model')}
+                ltr
+                value={settings.models[provider]}
+                placeholder={DEFAULT_MODELS[provider]}
+                onChange={(v) => setSettings({ models: { ...settings.models, [provider]: v } })}
+              />
+            )}
             <p className="muted small">{t('keyNote')}</p>
           </>
         )}
@@ -341,54 +320,56 @@ export default function SettingsPage() {
 
       {user && (
         <section className="card form">
-          <h3>{t('account')}</h3>
+          <h2>{t('account')}</h2>
           <div className="row wrap">
             <p className="muted small" dir="auto">
               {t('signedInAs', { name: user })}
             </p>
-            <button className="btn soft small" onClick={() => void signOut()}>
+            <Button className="btn soft small" onPress={() => void signOut()}>
               {t('signOut')}
-            </button>
+            </Button>
           </div>
         </section>
       )}
 
       <section className="card form">
-        <h3>{t('data')}</h3>
+        <h2>{t('data')}</h2>
         <p className="muted small">
           {entries.length} {t('entries')} · {weights.length} {t('weightTitle').toLowerCase()}
         </p>
         <div className="row wrap">
-          <button className="btn soft" onClick={exportData}>
+          <Button className="btn soft" onPress={exportData}>
             {t('export')}
-          </button>
-          <button className="btn soft" onClick={() => fileRef.current?.click()}>
-            {t('import')}
-          </button>
-          <input
-            ref={fileRef}
-            type="file"
-            accept="application/json,.json"
-            hidden
-            onChange={(e) => {
-              const f = e.target.files?.[0]
-              if (f) void onImport(f)
-              e.target.value = ''
-            }}
-          />
-          <button
-            className="btn danger-ghost"
-            onClick={() => {
-              if (confirm(t('resetConfirm'))) {
-                resetData()
-                setP(defaultProfile())
-              }
+          </Button>
+          <FileTrigger
+            acceptedFileTypes={['application/json', '.json']}
+            onSelect={(files) => {
+              const file = files?.[0]
+              if (file) void onImport(file)
             }}
           >
+            <Button className="btn soft">{t('import')}</Button>
+          </FileTrigger>
+          <Button
+            className="btn danger-ghost"
+            onPress={() =>
+              setQuestion({
+                title: t('reset'),
+                message: t('resetConfirm'),
+                action: t('reset'),
+                run: () => {
+                  resetData()
+                  setP(defaultProfile())
+                },
+              })
+            }
+          >
             {t('reset')}
-          </button>
+          </Button>
         </div>
       </section>
+
+      <ConfirmDialog question={question} onClose={() => setQuestion(null)} />
     </div>
   )
 }

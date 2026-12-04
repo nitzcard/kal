@@ -1,21 +1,26 @@
-import { create } from 'zustand'
+import { UNSTABLE_ToastQueue as ToastQueue } from 'react-aria-components'
 
 export interface ToastAction {
   label: string
   run: () => void
 }
 
-/** A new object per call, so showing the same text twice still restarts the timer. */
 export interface ToastMessage {
   text: string
   action?: ToastAction
 }
 
-export const useToastStore = create<{ current: ToastMessage | null }>()(() => ({ current: null }))
+const DURATION = 5000
+/** Toasts with an action (Undo) stay longer so there's time to reach the button. */
+const ACTION_DURATION = 10_000
 
-/** Show a short, non-blocking message, optionally with one action (e.g. Undo). Callable from anywhere. */
+export const toastQueue = new ToastQueue<ToastMessage>({ maxVisibleToasts: 1 })
+
+/**
+ * Show a short, non-blocking message, optionally with one action (e.g. Undo). Callable from anywhere. A new message
+ * replaces the one on show. The timer pauses while the toast is hovered or focused.
+ */
 export function toast(text: string, action?: ToastAction) {
-  useToastStore.setState({ current: { text, action } })
+  toastQueue.clear()
+  toastQueue.add({ text, action }, { timeout: action ? ACTION_DURATION : DURATION })
 }
-
-export const dismissToast = () => useToastStore.setState({ current: null })

@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { useT } from '../lib/i18n'
+import { Meter } from './Meter'
 
 type IconName =
   | 'diary'
@@ -15,6 +16,7 @@ type IconName =
   | 'spark'
   | 'search'
   | 'copy'
+  | 'down'
 
 const PATHS: Record<IconName, ReactNode> = {
   diary: <path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3V4Zm0 13a3 3 0 0 1 3-3h11M9 8h6" />,
@@ -34,6 +36,7 @@ const PATHS: Record<IconName, ReactNode> = {
   plus: <path d="M12 5v14M5 12h14" />,
   prev: <path d="m15 18-6-6 6-6" />,
   next: <path d="m9 18 6-6-6-6" />,
+  down: <path d="m6 9 6 6 6-6" />,
   trash: <path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" />,
   camera: (
     <>
@@ -97,7 +100,7 @@ export function Ring({
   const over = value > max
   return (
     <div className="ring" style={{ width: size, height: size }}>
-      <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
+      <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} aria-hidden="true">
         <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--track)" strokeWidth={stroke} />
         <circle
           cx={size / 2}
@@ -129,9 +132,15 @@ export function MacroBar({
   color: string
 }) {
   const { t, n } = useT()
-  const pct = target > 0 ? Math.min(100, (value / target) * 100) : 0
   return (
-    <div className="macro">
+    <Meter
+      className="macro"
+      label={label}
+      value={value}
+      max={target || 1}
+      valueText={`${n(value)}/${n(target)} ${t('g')}`}
+      color={color}
+    >
       <div className="macro-head">
         <span>{label}</span>
         <span className="muted num">
@@ -141,9 +150,6 @@ export function MacroBar({
           {t('g')}
         </span>
       </div>
-      <div className="bar">
-        <div style={{ width: `${pct}%`, background: color }} />
-      </div>
-    </div>
+    </Meter>
   )
 }

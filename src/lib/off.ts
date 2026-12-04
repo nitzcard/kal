@@ -18,6 +18,20 @@ const FIELDS = 'code,product_name,product_name_he,product_name_en,brands,serving
 
 const str = (v: unknown) => (typeof v === 'string' ? v : undefined)
 
+/** The barcode API sends brands as "A, B"; search sends ["xx:A", "xx:B"]. */
+const firstBrand = (v: unknown) =>
+  str(Array.isArray(v) ? v[0] : v)
+    ?.split(',')[0]
+    ?.replace(/^[a-z]{2}:/, '')
+    .trim()
+
+/** The search endpoint parses `q` as Lucene syntax, so strip punctuation and lowercase AND / OR / NOT. */
+const plainTerms = (q: string) =>
+  q
+    .replace(/[^\p{L}\p{M}\p{N}%.,'’׳״]+/gu, ' ')
+    .trim()
+    .toLowerCase()
+
 const num = (v: unknown) => {
   const n = typeof v === 'string' ? parseFloat(v) : typeof v === 'number' ? v : NaN
   return Number.isFinite(n) ? n : 0
@@ -36,7 +50,7 @@ export function mapProduct(p: unknown, lang: string): OffProduct | null {
   return {
     id: str(p.code) ?? name,
     name,
-    brand: str(p.brands)?.split(',')[0]?.trim(),
+    brand: firstBrand(p.brands),
     kcal,
     protein: num(nm['proteins_100g']),
     carbs: num(nm['carbohydrates_100g']),
@@ -63,31 +77,25 @@ export async function searchOff(query: string, lang: string, signal?: AbortSigna
     const p = isRecord(data) ? mapProduct(data.product, lang) : null
     return p ? [p] : []
   }
+  const terms = plainTerms(q)
+  if (!terms) return []
   const params = new URLSearchParams({
-    search_terms: q,
-    search_simple: '1',
-    action: 'process',
-    json: '1',
+    q: terms,
+    langs: lang === 'he' ? 'he,en' : 'en',
     page_size: '24',
     fields: FIELDS,
-    lc: lang,
   })
-  // The Israeli subdomain ranks local products first, which helps Hebrew queries.
-  const hosts =
-    lang === 'he'
-      ? ['il.openfoodfacts.org', 'world.openfoodfacts.org']
-      : ['world.openfoodfacts.org', 'world.openfoodfacts.org']
-  let res: Response | undefined
-  // Search is rate-limited and occasionally returns 503; retry once (on the other host for Hebrew).
-  for (const [i, host] of hosts.entries()) {
-    if (i > 0) await new Promise((r) => setTimeout(r, 1500))
+  // The legacy /cgi/search.pl answers 503 to anyone who isn't signed in, so search goes to Search-a-licious.
+  const url = `https://search.openfoodfacts.org/search?${params}`
+  let res = await fetch(url, { signal: withTimeout(signal) })
+  if (res.status === 503 || res.status === 429) {
+    await new Promise((r) => setTimeout(r, 1500))
     signal?.throwIfAborted()
-    res = await fetch(`https://${host}/cgi/search.pl?${params}`, { signal: withTimeout(signal) })
-    if (res.ok || (res.status !== 503 && res.status !== 429)) break
+    res = await fetch(url, { signal: withTimeout(signal) })
   }
-  if (!res?.ok) throw new Error(`Open Food Facts ${res?.status}`)
+  if (!res.ok) throw new Error(`Open Food Facts ${res.status}`)
   const data: unknown = await res.json()
-  const products: unknown[] = isRecord(data) && Array.isArray(data.products) ? data.products : []
+  const products: unknown[] = isRecord(data) && Array.isArray(data.hits) ? data.hits : []
   const seen = new Set<string>()
   return products
     .map((p) => mapProduct(p, lang))

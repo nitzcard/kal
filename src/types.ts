@@ -36,8 +36,8 @@ export type TdeeMode = 'formula' | 'measured'
 /** Default minimum daily protein, grams per kg of body weight */
 export const DEFAULT_PROTEIN_PER_KG = 1.6
 
-/** Default minimum daily fiber (g): IOM adequate intake by sex and age. */
-export const defaultFiber = (sex: Sex, age: number) => (sex === 'male' ? (age > 50 ? 30 : 38) : age > 50 ? 21 : 25)
+/** Default minimum daily fiber (g): 14 g per 1,000 kcal of estimated daily burn, so it follows body size and activity. */
+export const defaultFiber = (tdee: number) => Math.round((14 * tdee) / 1000)
 
 export interface Profile {
   sex: Sex

@@ -53,6 +53,7 @@ const en = {
   tabAi: 'Describe',
   tabSearch: 'Search',
   tabManual: 'Manual',
+  addedFood: '✓ Added {name}',
   tabRecent: 'Recent',
   meal: 'Meal',
   aiPlaceholder: 'e.g. 2 scrambled eggs, a slice of whole-wheat bread with butter and a black coffee',
@@ -168,7 +169,7 @@ const en = {
   fiberMin: 'Minimum fiber (per day)',
   fiberMinShort: 'Fiber (min.)',
   fiberMinHint:
-    'Leave empty for the recommended {d} g for your sex and age. Carbs and fat are tracked without targets.',
+    'Leave empty for the recommended {d} g, based on your daily energy burn. Carbs and fat are tracked without targets.',
   avgFiber: 'Avg fiber',
   gPerKg: 'g/kg',
   targetWeight: 'Goal weight (kg)',
@@ -243,6 +244,16 @@ const en = {
   errName: 'Enter a name',
   errKcal: 'Enter calories, or protein, carbs or fat',
   errWeight: 'Enter a weight between 20 and 400 kg',
+  navMain: 'Main',
+  chooseDate: '{d}, choose a date',
+  deleteWeighIn: 'Delete weigh-in from {d}',
+  aiLabel: 'What did you eat?',
+  aiEstimated: { one: '1 item estimated', other: '{n} items estimated' },
+  searchLabel: 'Search foods',
+  resultsFound: { one: '1 result', other: '{n} results' },
+  showTable: 'Show data table',
+  importAction: 'Replace data',
+  appearance: 'Appearance',
 } satisfies Record<string, Msg>
 
 export type DictKey = keyof typeof en
@@ -291,6 +302,7 @@ const he: Record<DictKey, Msg> = {
   tabAi: 'תיאור',
   tabSearch: 'חיפוש',
   tabManual: 'ידני',
+  addedFood: '✓ נוסף: {name}',
   tabRecent: 'אחרונים',
   meal: 'ארוחה',
   aiPlaceholder: 'למשל: 2 ביצים מקושקשות, פרוסת לחם מלא עם חמאה וקפה שחור',
@@ -404,7 +416,7 @@ const he: Record<DictKey, Msg> = {
   fiber: 'סיבים',
   fiberMin: 'סיבים תזונתיים מינימום (ליום)',
   fiberMinShort: 'סיבים (מינ׳)',
-  fiberMinHint: 'השאירו ריק להמלצה — {d} ג׳ לפי המין והגיל שלך. פחמימות ושומן נמדדים בלי יעד.',
+  fiberMinHint: 'השאירו ריק להמלצה — {d} ג׳ לפי ההוצאה האנרגטית היומית שלך. פחמימות ושומן נמדדים בלי יעד.',
   avgFiber: 'סיבים ממוצע',
   gPerKg: 'ג׳/ק״ג',
   targetWeight: 'משקל יעד (ק״ג)',
@@ -480,6 +492,16 @@ const he: Record<DictKey, Msg> = {
   errName: 'נא להזין שם',
   errKcal: 'נא להזין קלוריות, או חלבון, פחמימות או שומן',
   errWeight: 'נא להזין משקל בין 20 ל-400 ק״ג',
+  navMain: 'ראשי',
+  chooseDate: '{d}, בחירת תאריך',
+  deleteWeighIn: 'מחיקת השקילה מ-{d}',
+  aiLabel: 'מה אכלתם?',
+  aiEstimated: { one: 'הוערך פריט אחד', two: 'הוערכו שני פריטים', other: 'הוערכו {n} פריטים' },
+  searchLabel: 'חיפוש מזון',
+  resultsFound: { one: 'תוצאה אחת', two: 'שתי תוצאות', other: '{n} תוצאות' },
+  showTable: 'הצגת טבלת נתונים',
+  importAction: 'החלפת הנתונים',
+  appearance: 'תצוגה',
 }
 
 const dicts = { en, he }

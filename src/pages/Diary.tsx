@@ -10,6 +10,9 @@ import AddFood from './AddFood'
 import { defaultMeal } from '../lib/meal'
 import { EditEntryForm } from './EntryForm'
 import { toast } from '../lib/toast'
+import { Button } from '../components/Button'
+import { DateButton } from '../components/DatePicker'
+import { PageTitle } from '../components/PageTitle'
 
 export default function Diary({
   date,
@@ -109,41 +112,41 @@ export default function Diary({
 
   return (
     <div className="page">
+      <PageTitle hidden>{t('navDiary')}</PageTitle>
       <header className="date-nav">
-        <button className="icon-btn" onClick={() => goTo(addDays(date, -1))} aria-label={t('prevDay')}>
+        <Button className="icon-btn" onPress={() => goTo(addDays(date, -1))} aria-label={t('prevDay')}>
           <Icon name="prev" />
-        </button>
+        </Button>
         <div className="date-center">
-          <label className="date-title">
+          <DateButton
+            className="date-title"
+            label={t('chooseDate', { d: dayLabel })}
+            value={date}
+            max={today}
+            onChange={goTo}
+          >
             <span key={date} className="date-text">
               {dayLabel}
             </span>
-            <input
-              type="date"
-              value={date}
-              max={today}
-              onChange={(e) => e.target.value && goTo(e.target.value)}
-              aria-label={t('date')}
-            />
-          </label>
+          </DateButton>
           {/* Second line always shows the full date; the Today chip joins it on past days. */}
           <div key={date} className="date-sub">
             <small className="muted">{formatLong(date, lang)}</small>
             {date !== today && (
-              <button className="today-chip" onClick={() => goTo(today)}>
+              <Button className="today-chip" onPress={() => goTo(today)}>
                 {t('today')}
-              </button>
+              </Button>
             )}
           </div>
         </div>
-        <button
+        <Button
           className="icon-btn"
-          onClick={() => goTo(addDays(date, 1))}
-          disabled={date >= today}
+          onPress={() => goTo(addDays(date, 1))}
+          isDisabled={date >= today}
           aria-label={t('nextDay')}
         >
           <Icon name="next" />
-        </button>
+        </Button>
       </header>
 
       {!profile && (
@@ -152,9 +155,9 @@ export default function Diary({
             <strong>{t('setupTitle')}</strong>
             <p className="muted">{t('setupBody')}</p>
           </div>
-          <button className="btn primary" onClick={goSettings}>
+          <Button className="btn primary" onPress={goSettings}>
             {t('setupCta')}
-          </button>
+          </Button>
         </div>
       )}
 
@@ -227,40 +230,40 @@ export default function Diary({
           return (
             <section key={meal} className="card meal">
               <header className="meal-head">
-                <h3>{t(meal)}</h3>
+                <h2>{t(meal)}</h2>
                 {list.length > 0 && (
                   <>
                     <span className="muted num">
                       {n(kcal)} {t('kcal')}
                     </span>
-                    <button
+                    <Button
                       className="icon-btn small"
-                      onClick={() => setAdding(meal)}
+                      onPress={() => setAdding(meal)}
                       aria-label={t('addToMeal', { meal: mealName })}
                     >
                       <Icon name="plus" size={20} />
-                    </button>
+                    </Button>
                   </>
                 )}
               </header>
               {list.length === 0 ? (
                 <div className="meal-empty">
-                  <button className="meal-add" onClick={() => setAdding(meal)}>
+                  <Button className="meal-add" onPress={() => setAdding(meal)}>
                     <Icon name="plus" size={18} />
                     {t('addToMeal', { meal: mealName })}
-                  </button>
+                  </Button>
                   {canCopy && (
-                    <button className="meal-copy" onClick={() => copyYesterday(meal)}>
+                    <Button className="meal-copy" onPress={() => copyYesterday(meal)}>
                       <Icon name="copy" size={16} />
                       <span className="num">{t('copyYesterdayKcal', { k: n(yesterdayKcal) })}</span>
-                    </button>
+                    </Button>
                   )}
                 </div>
               ) : (
                 <ul className="entries">
                   {list.map((e) => (
                     <li key={e.id}>
-                      <button className="entry" onClick={() => setEditing(e)}>
+                      <Button className="entry" onPress={() => setEditing(e)}>
                         <span className="entry-main">
                           <span className="entry-name">{e.name}</span>
                           <span className="muted small">
@@ -270,7 +273,7 @@ export default function Diary({
                           </span>
                         </span>
                         <span className="entry-kcal num">{n(e.kcal)}</span>
-                      </button>
+                      </Button>
                     </li>
                   ))}
                 </ul>
@@ -280,12 +283,12 @@ export default function Diary({
         })}
       </div>
 
-      <button className="fab" onClick={() => setAdding(defaultMeal())} aria-label={t('addFood')}>
+      <Button className="fab" onPress={() => setAdding(defaultMeal())} aria-label={t('addFood')}>
         <Icon name="plus" size={28} />
-      </button>
+      </Button>
 
       <Sheet open={adding !== null} onClose={() => setAdding(null)} title={t('addFood')}>
-        {adding && <AddFood date={date} initialMeal={adding} onDone={() => setAdding(null)} />}
+        {adding && <AddFood date={date} initialMeal={adding} />}
       </Sheet>
 
       <Sheet open={editing !== null} onClose={() => setEditing(null)} title={t('editEntry')}>

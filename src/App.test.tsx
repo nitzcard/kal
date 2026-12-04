@@ -19,8 +19,8 @@ describe('App smoke test', () => {
     render(<App />)
     expect(screen.getByText('Loading your diary…')).toBeTruthy()
     expect((await screen.findAllByText('Breakfast')).length).toBeGreaterThan(0)
-    fireEvent.click(screen.getByRole('button', { name: /settings/i }))
-    expect(location.hash).toBe('#/settings')
+    fireEvent.click(screen.getByRole('link', { name: /settings/i }))
+    await vi.waitFor(() => expect(location.hash).toBe('#/settings')) // a real link: jsdom follows it a tick later
     expect(await screen.findByText('Signed in as me')).toBeTruthy()
   })
 
@@ -41,7 +41,7 @@ describe('App smoke test', () => {
     await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Sign in' })))
     expect((await screen.findAllByText('Breakfast')).length).toBeGreaterThan(0)
 
-    fireEvent.click(screen.getByRole('button', { name: /settings/i }))
+    fireEvent.click(screen.getByRole('link', { name: /settings/i }))
     await act(async () => fireEvent.click(await screen.findByRole('button', { name: 'Sign out' })))
     expect(await screen.findByLabelText('Username')).toBeTruthy()
     expect(server.calls).toContain('POST /api/logout')

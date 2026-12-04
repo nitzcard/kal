@@ -42,3 +42,10 @@
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
+@media (forced-colors: active) {
+  .chip[data-selected] {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+  }
+}

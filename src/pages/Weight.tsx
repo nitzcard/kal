@@ -9,6 +9,9 @@ import { Icon } from '../components/ui'
 import { NumberField } from '../components/Field'
 import { useFormErrors } from '../lib/formErrors'
 import { WeightChart } from '../components/Charts'
+import { Button } from '../components/Button'
+import { DateField } from '../components/DatePicker'
+import { PageTitle } from '../components/PageTitle'
 
 export default function WeightPage() {
   const { t, n, lang } = useT()
@@ -35,7 +38,7 @@ export default function WeightPage() {
 
   return (
     <div className="page">
-      <h1 className="page-title">{t('weightTitle')}</h1>
+      <PageTitle>{t('weightTitle')}</PageTitle>
 
       <Form
         className="card form"
@@ -48,20 +51,17 @@ export default function WeightPage() {
           if (row.success && row.data.date <= today) setWeight(row.data.date, row.data.kg)
         }}
       >
-        <h3>{t('logWeight')}</h3>
+        <h2>{t('logWeight')}</h2>
         <div className="grid2">
-          <label className="field">
-            <span>{t('date')}</span>
-            <input
-              type="date"
-              value={date}
-              max={today}
-              onChange={(e) => {
-                setDate(e.target.value)
-                setKg(weights.find((w) => w.date === e.target.value)?.kg ?? '')
-              }}
-            />
-          </label>
+          <DateField
+            label={t('date')}
+            value={date}
+            max={today}
+            onChange={(d) => {
+              setDate(d)
+              setKg(weights.find((w) => w.date === d)?.kg ?? '')
+            }}
+          />
           <NumberField
             label={t('weightTitle')}
             name="kg"
@@ -72,9 +72,9 @@ export default function WeightPage() {
             placeholder={last ? n(last.kg, 1) : ''}
           />
         </div>
-        <button className="btn primary block" type="submit">
+        <Button className="btn primary block" type="submit">
           {t('save')}
-        </button>
+        </Button>
       </Form>
 
       {last ? (
@@ -111,7 +111,7 @@ export default function WeightPage() {
             </section>
           )}
           <section className="card">
-            <h3>{t('history')}</h3>
+            <h2>{t('history')}</h2>
             <ul className="weight-list">
               {trend.toReversed().map((w) => (
                 <li key={w.date}>
@@ -122,9 +122,13 @@ export default function WeightPage() {
                   <span className="muted num small">
                     {t('trend')} {n(w.trend, 1)}
                   </span>
-                  <button className="icon-btn small" onClick={() => deleteWeight(w.date)} aria-label={t('delete')}>
+                  <Button
+                    className="icon-btn small"
+                    onPress={() => deleteWeight(w.date)}
+                    aria-label={t('deleteWeighIn', { d: formatWithYear(w.date, lang) })}
+                  >
                     <Icon name="trash" size={16} />
-                  </button>
+                  </Button>
                 </li>
               ))}
             </ul>

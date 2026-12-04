@@ -1,0 +1,26 @@
+.root {
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+.heading {
+  font-size: 0.85rem;
+}
+.trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 0 4px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--muted);
+  font-weight: 600;
+  cursor: pointer;
+}
+.root[data-expanded] .trigger svg {
+  transform: rotate(90deg);
+}
+.panel {
+  line-height: 1.55;
+}

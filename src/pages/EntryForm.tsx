@@ -4,7 +4,8 @@ import { MEALS, type FoodEntry, type Meal } from '../types'
 import { Form } from 'react-aria-components'
 import { NumberField, TextField } from '../components/Field'
 import { useFormErrors, type FormErrors } from '../lib/formErrors'
-import { oneOf } from '../lib/guards'
+import { Button } from '../components/Button'
+import { Select } from '../components/Select'
 
 export type EntryDraft = Pick<FoodEntry, 'name' | 'amount' | 'kcal' | 'protein' | 'carbs' | 'fat' | 'fiber'>
 
@@ -79,13 +80,13 @@ export default function EntryForm({
       </div>
       <div className="row-end">
         {onDelete && (
-          <button type="button" className="btn danger-ghost" onClick={onDelete}>
+          <Button className="btn danger-ghost" onPress={onDelete}>
             {t('delete')}
-          </button>
+          </Button>
         )}
-        <button type="submit" className="btn primary">
+        <Button type="submit" className="btn primary">
           {t('save')}
-        </button>
+        </Button>
       </div>
     </Form>
   )
@@ -94,22 +95,12 @@ export default function EntryForm({
 export function MealSelect({ value, onChange }: { value: Meal; onChange: (m: Meal) => void }) {
   const { t } = useT()
   return (
-    <label className="field">
-      <span>{t('meal')}</span>
-      <select
-        value={value}
-        onChange={(e) => {
-          const m = oneOf(MEALS, e.target.value)
-          if (m) onChange(m)
-        }}
-      >
-        {MEALS.map((m) => (
-          <option key={m} value={m}>
-            {t(m)}
-          </option>
-        ))}
-      </select>
-    </label>
+    <Select
+      label={t('meal')}
+      value={value}
+      onChange={onChange}
+      options={MEALS.map((m) => ({ value: m, label: t(m) }))}
+    />
   )
 }
 

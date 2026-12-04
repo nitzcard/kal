@@ -1,9 +1,10 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
-import { I18nProvider } from 'react-aria-components'
+import { I18nProvider, Link } from 'react-aria-components'
 import { useStore } from './store'
 import { useT } from './lib/i18n'
 import { todayKey } from './lib/date'
 import { oneOf } from './lib/guards'
+import { focusPageTitle } from './lib/screenFocus'
 import { Icon } from './components/ui'
 import { ErrorBoundary } from './components/ErrorBoundary'
 import { Toaster } from './components/Toast'
@@ -52,8 +53,16 @@ export default function App() {
   const setTab = (next: Tab) => {
     location.hash = `/${next}`
     setTabState(next)
-    window.scrollTo({ top: 0 })
   }
+
+  // A new page starts at its top, with focus on its title. Not on first load.
+  const lastTab = useRef(tab)
+  useEffect(() => {
+    if (lastTab.current === tab) return
+    lastTab.current = tab
+    window.scrollTo({ top: 0 })
+    focusPageTitle()
+  }, [tab])
 
   useEffect(() => {
     const onHash = () => setTabState(readHash())
@@ -65,8 +74,12 @@ export default function App() {
     const root = document.documentElement
     root.lang = settings.lang
     root.dir = settings.lang === 'he' ? 'rtl' : 'ltr'
-    document.title = t('appName')
-  }, [settings.lang, t])
+  }, [settings.lang])
+
+  useEffect(() => {
+    const page = { diary: 'navDiary', weight: 'navWeight', stats: 'navStats', settings: 'navSettings' } as const
+    document.title = `${t(page[tab])} · ${t('appName')}`
+  }, [tab, t])
 
   useEffect(() => {
     const root = document.documentElement
@@ -86,21 +99,21 @@ export default function App() {
     // Locale drives React Aria's RTL keyboard handling and its built-in strings.
     <I18nProvider locale={settings.lang === 'he' ? 'he-IL' : 'en-US'}>
       <div className="app">
-        <nav className="nav" aria-label="Main">
+        <nav className="nav" aria-label={t('navMain')}>
           <div className="brand">
             <img src="/favicon.svg" alt="" width={32} height={32} />
             <span>{t('appName')}</span>
           </div>
           {TABS.map((k) => (
-            <button
+            <Link
               key={k}
+              href={`#/${k}`}
               className={tab === k ? 'nav-item on' : 'nav-item'}
-              onClick={() => setTab(k)}
               aria-current={tab === k ? 'page' : undefined}
             >
               <Icon name={icons[k]} />
               <span>{labels[k]}</span>
-            </button>
+            </Link>
           ))}
         </nav>
         <main className="main">

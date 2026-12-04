@@ -1,0 +1,88 @@
+.group {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 46px;
+  padding-inline: 14px 6px;
+  border: 1.5px solid transparent;
+  border-radius: 14px;
+  background: var(--surface-2);
+}
+.group[data-focus-within] {
+  border-color: var(--accent);
+  background: var(--surface);
+}
+.input {
+  display: flex;
+  direction: ltr;
+  font-size: 16px;
+}
+.segment {
+  padding-inline: 1px;
+  border-radius: 4px;
+  font-variant-numeric: tabular-nums;
+  outline: none;
+}
+.segment[data-focused] {
+  background: var(--accent);
+  color: var(--accent-text);
+}
+.popover {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  box-shadow: var(--shadow-lg);
+}
+.dialog {
+  padding: 10px;
+  outline: none;
+}
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.month {
+  font-size: 1rem;
+}
+.grid th {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+.cell {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 999px;
+  cursor: pointer;
+  outline: none;
+}
+.cell[data-hovered] {
+  background: var(--surface-2);
+}
+.cell[data-selected] {
+  background: var(--accent);
+  color: var(--accent-text);
+  font-weight: 700;
+}
+.cell[data-disabled] {
+  opacity: 0.3;
+  cursor: default;
+}
+.cell[data-outside-month] {
+  display: none;
+}
+.cell[data-focus-visible] {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+@media (forced-colors: active) {
+  .cell[data-selected],
+  .segment[data-focused] {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+  }
+}

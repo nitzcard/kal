@@ -1,6 +1,7 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react'
 import { useStore } from '../store'
 import { translate } from '../lib/i18n'
+import { Button } from './Button'
 
 interface Props {
   children: ReactNode
@@ -32,15 +33,15 @@ export class ErrorBoundary extends Component<Props, State> {
     return (
       <div className="page" role="alert">
         <section className="card form">
-          <h3>{translate(lang, 'errorBoundaryTitle')}</h3>
+          <h1 className="card-title">{translate(lang, 'errorBoundaryTitle')}</h1>
           <p className="muted">{translate(lang, 'errorBoundaryBody')}</p>
           <pre className="muted small" dir="ltr" style={{ whiteSpace: 'pre-wrap' }}>
             {error.message}
           </pre>
           <div className="row-end">
-            <button className="btn primary" onClick={() => location.reload()}>
+            <Button className="btn primary" onPress={() => location.reload()}>
               {translate(lang, 'reload')}
-            </button>
+            </Button>
           </div>
         </section>
       </div>

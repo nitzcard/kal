@@ -166,3 +166,30 @@ describe('computeTargets', () => {
     expect(computeTargets({ ...profile, tdeeMode: 'measured' }, [], weights, TODAY).tdeeSource).toBe('formula')
   })
 })
+
+describe('default fiber target', () => {
+  const small = {
+    sex: 'male' as const,
+    birthYear: 1996,
+    heightCm: 164,
+    activity: 'light' as const,
+    goal: 'maintain' as const,
+    rate: 0.5,
+  }
+  const weights = [{ date: '2026-06-01', kg: 60 }]
+
+  it('is 14 g per 1,000 kcal of daily burn', () => {
+    const r = computeTargets(small, [], weights, '2026-06-01')
+    expect(r.fiber).toBe(Math.round((14 * r.tdee) / 1000))
+  })
+
+  it('does not drop with a calorie deficit', () => {
+    const keep = computeTargets(small, [], weights, '2026-06-01')
+    const lose = computeTargets({ ...small, goal: 'lose' }, [], weights, '2026-06-01')
+    expect(lose.fiber).toBe(keep.fiber)
+  })
+
+  it('yields to a manual minimum', () => {
+    expect(computeTargets({ ...small, fiberMin: 33 }, [], weights, '2026-06-01').fiber).toBe(33)
+  })
+})

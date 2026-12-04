@@ -1,36 +1,38 @@
-import { useEffect } from 'react'
-import { dismissToast, useToastStore } from '../lib/toast'
+import {
+  Text,
+  UNSTABLE_Toast as AriaToast,
+  UNSTABLE_ToastContent as ToastContent,
+  UNSTABLE_ToastRegion as ToastRegion,
+} from 'react-aria-components'
+import { toastQueue } from '../lib/toast'
+import { Button } from './Button'
+import { Icon } from './ui'
 
-const DURATION = 3500
-/** Toasts with an action (Undo) stay longer so there's time to reach the button. */
-const ACTION_DURATION = 6000
-
-/** Mount once near the root. Announced politely to screen readers. */
+/** Mount once near the root. React Aria announces each toast, makes the region reachable with F6 and pauses timers. */
 export function Toaster() {
-  const current = useToastStore((s) => s.current)
-  useEffect(() => {
-    if (!current) return undefined
-    const timer = window.setTimeout(dismissToast, current.action ? ACTION_DURATION : DURATION)
-    return () => window.clearTimeout(timer)
-  }, [current])
   return (
-    <div className="toast-region" role="status" aria-live="polite">
-      {current && (
-        <div className="toast">
-          <span>{current.text}</span>
-          {current.action && (
-            <button
+    <ToastRegion queue={toastQueue} className="toast-region">
+      {({ toast }) => (
+        <AriaToast toast={toast} className="toast">
+          <ToastContent>
+            <Text slot="title">{toast.content.text}</Text>
+          </ToastContent>
+          {toast.content.action && (
+            <Button
               className="toast-action"
-              onClick={() => {
-                current.action?.run()
-                dismissToast()
+              onPress={() => {
+                toast.content.action?.run()
+                toastQueue.close(toast.key)
               }}
             >
-              {current.action.label}
-            </button>
+              {toast.content.action.label}
+            </Button>
           )}
-        </div>
+          <Button slot="close" className="icon-btn small">
+            <Icon name="close" size={16} />
+          </Button>
+        </AriaToast>
       )}
-    </div>
+    </ToastRegion>
   )
 }

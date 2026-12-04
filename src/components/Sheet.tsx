@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
-import { Button, Dialog, Heading, Modal, ModalOverlay } from 'react-aria-components'
+import { Dialog, Heading, Modal, ModalOverlay } from 'react-aria-components'
 import { useT } from '../lib/i18n'
+import { Button } from './Button'
 import { Icon } from './ui'
 import s from './Sheet.module.css'
 

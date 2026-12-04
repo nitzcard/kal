@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { useStore } from '../store'
-import { useToastStore } from '../lib/toast'
+import { toastQueue } from '../lib/toast'
 import type { FoodEntry } from '../types'
 import { addDays, todayKey } from '../lib/date'
 import Diary from './Diary'
@@ -51,11 +51,15 @@ describe('Diary day navigation', () => {
     expect(screen.getByRole('button', { name: 'Next day' })).toHaveProperty('disabled', true)
   })
 
-  it('clamps a future date from the picker to today', () => {
-    const today = todayKey()
-    const setDate = renderDiary(addDays(today, -1))
-    fireEvent.change(screen.getByLabelText('Date'), { target: { value: addDays(today, 5) } })
-    expect(setDate).toHaveBeenCalledWith(today)
+  it('picks a day from the calendar, where future days are disabled', () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date(2026, 5, 15, 12) })
+    const setDate = renderDiary('2026-06-14')
+    const day = (d: number) => screen.getByRole('button', { name: new RegExp(`June ${d}, 2026`) })
+    fireEvent.click(screen.getByRole('button', { name: /choose a date/ }))
+    expect(day(16).getAttribute('aria-disabled')).toBe('true')
+    fireEvent.click(day(15))
+    expect(setDate).toHaveBeenCalledWith('2026-06-15')
+    vi.useRealTimers()
   })
 
   it('steps a day when swiping horizontally, and ignores vertical scrolls', () => {
@@ -100,7 +104,7 @@ const entry = (date: string, over: Partial<FoodEntry> = {}): FoodEntry => ({
 })
 
 describe('Diary meals', () => {
-  beforeEach(() => useToastStore.setState({ current: null }))
+  beforeEach(() => toastQueue.clear())
 
   it('offers copying a meal from yesterday only when yesterday had it, and undoes the copy', () => {
     const today = todayKey()
@@ -111,7 +115,7 @@ describe('Diary meals', () => {
     expect(copy).toHaveLength(1)
     fireEvent.click(copy[0]!)
     expect(useStore.getState().entries.filter((e) => e.date === today)).toHaveLength(1)
-    useToastStore.getState().current?.action?.run()
+    toastQueue.visibleToasts[0]?.content.action?.run()
     expect(useStore.getState().entries.filter((e) => e.date === today)).toHaveLength(0)
   })
 
@@ -119,6 +123,21 @@ describe('Diary meals', () => {
     renderDiary(todayKey())
     fireEvent.click(screen.getByRole('button', { name: 'Add to lunch' }))
     expect(screen.getByRole('dialog')).toBeTruthy()
+  })
+
+  it('keeps the add sheet open after adding, ready for the next food', () => {
+    renderDiary(todayKey())
+    fireEvent.click(screen.getByRole('button', { name: 'Add to lunch' }))
+    fireEvent.click(screen.getByRole('tab', { name: 'Manual' }))
+    for (const name of ['Apple', 'Pear']) {
+      fireEvent.change(screen.getByRole('textbox', { name: 'Name' }), { target: { value: name } })
+      fireEvent.change(screen.getByRole('textbox', { name: /Calories/ }), { target: { value: '50' } })
+      fireEvent.blur(screen.getByRole('textbox', { name: /Calories/ }))
+      fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+      expect(screen.getByRole('dialog')).toBeTruthy()
+      expect(screen.getByText(`✓ Added ${name}`)).toBeTruthy()
+    }
+    expect(useStore.getState().entries.map((e) => e.name)).toEqual(['Apple', 'Pear'])
   })
 
   it('restores a deleted entry from the Undo toast', () => {
@@ -129,8 +148,8 @@ describe('Diary meals', () => {
     fireEvent.click(screen.getByRole('button', { name: /Salmon/ }))
     fireEvent.click(screen.getByRole('button', { name: 'Delete' }))
     expect(useStore.getState().entries).toHaveLength(0)
-    expect(useToastStore.getState().current?.text).toBe('Deleted Salmon')
-    useToastStore.getState().current?.action?.run()
+    expect(toastQueue.visibleToasts[0]?.content.text).toBe('Deleted Salmon')
+    toastQueue.visibleToasts[0]?.content.action?.run()
     expect(useStore.getState().entries).toEqual([original])
   })
 })

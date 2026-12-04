@@ -6,7 +6,10 @@ import { searchFoods } from '../lib/foods'
 import { searchOff, type OffProduct } from '../lib/off'
 import { MEALS, type EstimatedItem, type FoodEntry, type FoodSource, type Macros, type Meal } from '../types'
 import { Icon } from '../components/ui'
-import { NumberField } from '../components/Field'
+import { NumberField, SearchField, TextField } from '../components/Field'
+import { Button } from '../components/Button'
+import { Checkbox } from '../components/Checkbox'
+import { FileTrigger } from 'react-aria-components'
 import { SegmentedTabs } from '../components/Segmented'
 import { Chips } from '../components/Chips'
 import EntryForm from './EntryForm'
@@ -21,19 +24,14 @@ interface Per100 extends Macros {
   source: FoodSource
 }
 
-export default function AddFood({
-  date,
-  initialMeal,
-  onDone,
-}: {
-  date: string
-  initialMeal: Meal
-  onDone: () => void
-}) {
+/** The sheet stays open after adding, so several foods can be logged in a row; it is closed by its own button. */
+export default function AddFood({ date, initialMeal }: { date: string; initialMeal: Meal }) {
   const { t } = useT()
   const addEntries = useStore((s) => s.addEntries)
   const [meal, setMeal] = useState<Meal>(initialMeal)
   const [mode, setMode] = useState<Mode>('ai')
+  const [added, setAdded] = useState('')
+  const [manualCount, setManualCount] = useState(0)
 
   const add = (items: (Macros & { name: string; amount?: string; source: FoodSource })[]) => {
     const now = Date.now()
@@ -52,11 +50,14 @@ export default function AddFood({
       createdAt: now + idx,
     }))
     addEntries(list)
-    onDone()
+    setAdded(t('addedFood', { name: list.map((e) => e.name).join(', ') }))
   }
 
   return (
     <div className="add-food">
+      <p className={added ? 'muted small' : 'sr-only'} role="status">
+        {added}
+      </p>
       <Chips
         label={t('meal')}
         layout="grid"
@@ -79,7 +80,15 @@ export default function AddFood({
           {
             value: 'manual',
             label: t('tabManual'),
-            content: <EntryForm onSave={(d) => add([{ ...d, source: 'manual' }])} />,
+            content: (
+              <EntryForm
+                key={manualCount}
+                onSave={(d) => {
+                  add([{ ...d, source: 'manual' }])
+                  setManualCount((c) => c + 1)
+                }}
+              />
+            ),
           },
         ]}
       />
@@ -112,7 +121,6 @@ function AiTab({ onAdd }: { onAdd: (items: EstimatedItem[]) => void }) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [items, setItems] = useState<(EstimatedItem & { on: boolean })[] | null>(null)
-  const fileRef = useRef<HTMLInputElement>(null)
 
   const providerName =
     t(`prov_${settings.provider}` as DictKey)
@@ -150,11 +158,12 @@ function AiTab({ onAdd }: { onAdd: (items: EstimatedItem[]) => void }) {
   return (
     <div className="tab-body">
       {!hasKey(settings) && <p className="notice">{t('aiNoKey')}</p>}
-      <textarea
-        dir={text ? 'auto' : undefined}
+      <TextField
+        label={t('aiLabel')}
+        hideLabel
         rows={3}
         value={text}
-        onChange={(e) => setText(e.target.value)}
+        onChange={setText}
         placeholder={t('aiPlaceholder')}
         onKeyDown={(e) => {
           if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) void run()
@@ -163,43 +172,41 @@ function AiTab({ onAdd }: { onAdd: (items: EstimatedItem[]) => void }) {
       {image && (
         <div className="photo-preview">
           <img src={image.preview} alt="" />
-          <button className="icon-btn small" onClick={() => setImage(null)} aria-label={t('aiRemovePhoto')}>
+          <Button className="icon-btn small" onPress={() => setImage(null)} aria-label={t('aiRemovePhoto')}>
             <Icon name="close" size={16} />
-          </button>
+          </Button>
         </div>
       )}
       <div className="row">
-        <input
-          ref={fileRef}
-          type="file"
-          accept="image/*"
-          capture="environment"
-          hidden
-          onChange={(e) => {
-            const input = e.currentTarget
-            const f = input.files?.[0]
-            input.value = ''
-            if (!f) return
+        <FileTrigger
+          acceptedFileTypes={['image/*']}
+          defaultCamera="environment"
+          onSelect={(files) => {
+            const file = files?.[0]
+            if (!file) return
             setError('')
-            fileToImage(f).then(setImage, showError)
+            fileToImage(file).then(setImage, showError)
           }}
-        />
-        <button
-          className="btn soft"
-          onClick={() => fileRef.current?.click()}
-          disabled={!canPhoto}
-          title={canPhoto ? '' : t('aiPhotoUnsupported')}
         >
-          <Icon name="camera" size={18} /> {t('aiPhoto')}
-        </button>
+          <Button className="btn soft" isDisabled={!canPhoto}>
+            <Icon name="camera" size={18} /> {t('aiPhoto')}
+          </Button>
+        </FileTrigger>
         <span className="muted small grow">{t('aiUsing', { provider: providerName })}</span>
-        <button className="btn primary" onClick={run} disabled={busy || (!text.trim() && !image)}>
+        <Button className="btn primary" onPress={() => void run()} isDisabled={busy || (!text.trim() && !image)}>
           <Icon name="spark" size={18} /> {busy ? t('aiEstimating') : t('aiEstimate')}
-        </button>
+        </Button>
       </div>
       {!canPhoto && <p className="muted small">{t('aiPhotoUnsupported')}</p>}
       <p className="muted small">{t('aiHint')}</p>
-      {error && <p className="error">{error}</p>}
+      {error && (
+        <p className="error" role="alert">
+          {error}
+        </p>
+      )}
+      <p className="sr-only" role="status">
+        {busy ? t('aiEstimating') : items?.length ? t('aiEstimated', { n: items.length }) : ''}
+      </p>
 
       {items && items.length > 0 && (
         <>
@@ -207,25 +214,20 @@ function AiTab({ onAdd }: { onAdd: (items: EstimatedItem[]) => void }) {
             {items.map((it, i) => (
               <li key={i} className={it.on ? '' : 'off'}>
                 <div className="est-head">
-                  <input
-                    type="checkbox"
-                    checked={it.on}
-                    onChange={(e) => patch(i, { on: e.target.checked })}
-                    aria-label={it.name}
-                  />
-                  <input
-                    dir={it.name ? 'auto' : undefined}
+                  <Checkbox label={it.name} checked={it.on} onChange={(on) => patch(i, { on })} />
+                  <TextField
+                    label={t('name')}
+                    hideLabel
                     className="est-name"
-                    aria-label={t('name')}
                     value={it.name}
-                    onChange={(e) => patch(i, { name: e.target.value })}
+                    onChange={(name) => patch(i, { name })}
                   />
-                  <input
-                    dir={it.amount ? 'auto' : undefined}
+                  <TextField
+                    label={t('amount')}
+                    hideLabel
                     className="est-amount"
-                    aria-label={t('amount')}
                     value={it.amount}
-                    onChange={(e) => patch(i, { amount: e.target.value })}
+                    onChange={(amount) => patch(i, { amount })}
                   />
                 </div>
                 <div className="grid5">
@@ -253,9 +255,18 @@ function AiTab({ onAdd }: { onAdd: (items: EstimatedItem[]) => void }) {
               </li>
             ))}
           </ul>
-          <button className="btn primary block" disabled={!selected.length} onClick={() => onAdd(selected)}>
+          <Button
+            className="btn primary block"
+            isDisabled={!selected.length}
+            onPress={() => {
+              onAdd(selected)
+              setItems(null)
+              setText('')
+              setImage(null)
+            }}
+          >
             {t('aiAddSelected', { n: selected.length })} · {n(selTotal)} {t('kcal')}
-          </button>
+          </Button>
         </>
       )}
     </div>
@@ -312,7 +323,17 @@ function SearchTab({ onAdd }: { onAdd: (i: Macros & { name: string; amount: stri
     }
   }
 
-  if (picked) return <PortionPicker food={picked} onBack={() => setPicked(null)} onAdd={onAdd} />
+  if (picked)
+    return (
+      <PortionPicker
+        food={picked}
+        onBack={() => setPicked(null)}
+        onAdd={(i) => {
+          onAdd(i)
+          setPicked(null)
+        }}
+      />
+    )
 
   const onlineRows: Per100[] = (online ?? []).map((p) => ({
     key: `off-${p.id}`,
@@ -329,45 +350,47 @@ function SearchTab({ onAdd }: { onAdd: (i: Macros & { name: string; amount: stri
 
   return (
     <div className="tab-body">
-      <form
-        className="search-row"
-        onSubmit={(e) => {
-          e.preventDefault()
-          void runOnline()
-        }}
-      >
-        <div className="input-wrap grow">
-          <input
-            type="search"
-            dir={q ? 'auto' : undefined}
-            value={q}
-            onChange={(e) => {
-              setQ(e.target.value)
-              setOnline(null)
-            }}
-            placeholder={t('searchPlaceholder')}
-            autoFocus
-            enterKeyHint="search"
-          />
-        </div>
-        <button className="btn primary" type="submit" disabled={!q.trim() || busy} aria-label={t('searchOnline')}>
+      <div className="search-row">
+        <SearchField
+          label={t('searchLabel')}
+          value={q}
+          onChange={(v) => {
+            setQ(v)
+            setOnline(null)
+          }}
+          onSubmit={() => void runOnline()}
+          placeholder={t('searchPlaceholder')}
+        />
+        <Button
+          className="btn primary"
+          onPress={() => void runOnline()}
+          isDisabled={!q.trim() || busy}
+          aria-label={t('searchOnline')}
+        >
           <Icon name="search" size={18} />
-        </button>
-      </form>
+        </Button>
+      </div>
       {local.length > 0 && <ResultList title={t('builtIn')} rows={local} onPick={setPicked} />}
       {q.trim() && online === null && !busy && (
-        <button className="btn soft block" onClick={runOnline}>
+        <Button className="btn soft block" onPress={() => void runOnline()}>
           {t('searchOnline')}
-        </button>
+        </Button>
       )}
-      {busy && <p className="muted">{t('searching')}</p>}
-      {error && <p className="error">{error}</p>}
-      {online !== null &&
-        (onlineRows.length ? (
-          <ResultList title={t('online')} rows={onlineRows} onPick={setPicked} />
-        ) : (
-          <p className="muted">{t('noResults')}</p>
-        ))}
+      <p className={busy || (online && !onlineRows.length) ? 'muted' : 'sr-only'} role="status">
+        {busy
+          ? t('searching')
+          : online === null
+            ? ''
+            : onlineRows.length
+              ? t('resultsFound', { n: onlineRows.length })
+              : t('noResults')}
+      </p>
+      {error && (
+        <p className="error" role="alert">
+          {error}
+        </p>
+      )}
+      {onlineRows.length > 0 && <ResultList title={t('online')} rows={onlineRows} onPick={setPicked} />}
     </div>
   )
 }
@@ -376,11 +399,11 @@ function ResultList({ title, rows, onPick }: { title: string; rows: Per100[]; on
   const { t, n } = useT()
   return (
     <div>
-      <h4 className="list-title">{title}</h4>
+      <h3 className="list-title">{title}</h3>
       <ul className="results">
         {rows.map((r) => (
           <li key={r.key}>
-            <button className="entry" onClick={() => onPick(r)}>
+            <Button className="entry" onPress={() => onPick(r)}>
               <span className="entry-main">
                 <span className="entry-name">{r.name}</span>
                 <span className="muted small">
@@ -389,7 +412,7 @@ function ResultList({ title, rows, onPick }: { title: string; rows: Per100[]; on
                 </span>
               </span>
               <Icon name="plus" size={18} />
-            </button>
+            </Button>
           </li>
         ))}
       </ul>
@@ -418,9 +441,9 @@ function PortionPicker({
   }
   return (
     <div className="tab-body">
-      <button className="link" onClick={onBack}>
+      <Button className="link" onPress={onBack}>
         <Icon name="prev" size={16} /> {t('tabSearch')}
-      </button>
+      </Button>
       <h3>{food.name}</h3>
       {food.brand && <p className="muted">{food.brand}</p>}
       <Chips
@@ -442,13 +465,13 @@ function PortionPicker({
           {n(m.fat, 1)}
         </div>
       </div>
-      <button
+      <Button
         className="btn primary block"
-        disabled={!grams}
-        onClick={() => onAdd({ ...m, name: food.name, amount: `${n(Number(grams))} ${t('g')}`, source: food.source })}
+        isDisabled={!grams}
+        onPress={() => onAdd({ ...m, name: food.name, amount: `${n(Number(grams))} ${t('g')}`, source: food.source })}
       >
         {t('add')}
-      </button>
+      </Button>
     </div>
   )
 }
@@ -474,9 +497,9 @@ function RecentTab({ onAdd }: { onAdd: (i: Macros & { name: string; amount?: str
     <ul className="results tab-body">
       {recent.map((e) => (
         <li key={e.id}>
-          <button
+          <Button
             className="entry"
-            onClick={() =>
+            onPress={() =>
               onAdd({
                 name: e.name,
                 amount: e.amount,
@@ -498,7 +521,7 @@ function RecentTab({ onAdd }: { onAdd: (i: Macros & { name: string; amount?: str
               </span>
             </span>
             <Icon name="plus" size={18} />
-          </button>
+          </Button>
         </li>
       ))}
     </ul>

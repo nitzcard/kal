@@ -1,5 +1,13 @@
-import { useEffect, useRef, useState } from 'react'
-import { FieldError, Input, Label, Text, TextField as AriaTextField } from 'react-aria-components'
+import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
+import {
+  FieldError,
+  Input,
+  Label,
+  SearchField as AriaSearchField,
+  Text,
+  TextArea,
+  TextField as AriaTextField,
+} from 'react-aria-components'
 import s from './Field.module.css'
 
 export function TextField({
@@ -11,6 +19,12 @@ export function TextField({
   autoFocus,
   type,
   autoComplete,
+  hideLabel = false,
+  rows,
+  placeholder,
+  ltr = false,
+  className,
+  onKeyDown,
 }: {
   label: string
   value: string
@@ -21,10 +35,21 @@ export function TextField({
   /** 'username': plain text that phone keyboards shouldn't capitalize or correct. */
   type?: 'text' | 'username' | 'password'
   autoComplete?: string
+  /** The label is for screen readers only. */
+  hideLabel?: boolean
+  /** Makes it a multi-line field. */
+  rows?: number
+  placeholder?: string
+  /** Always left-to-right (keys, model ids), even in the Hebrew UI. */
+  ltr?: boolean
+  className?: string
+  onKeyDown?: (e: KeyboardEvent) => void
 }) {
+  // Usernames and passwords are always left-to-right too.
+  const dir = ltr || (type && type !== 'text') ? 'ltr' : value ? 'auto' : undefined
   return (
     <AriaTextField
-      className={`field ${s.root}`}
+      className={['field', s.root, className].filter(Boolean).join(' ')}
       value={value}
       onChange={onChange}
       name={name}
@@ -32,16 +57,43 @@ export function TextField({
       autoFocus={autoFocus}
       type={type === 'username' ? 'text' : type}
       autoComplete={autoComplete}
+      onKeyDown={onKeyDown}
     >
-      <Label>{label}</Label>
-      {/* Usernames and passwords are always left-to-right, even in the Hebrew UI. */}
-      <Input
-        className={s.input}
-        dir={type && type !== 'text' ? 'ltr' : value ? 'auto' : undefined}
-        {...(type === 'username' ? { autoCapitalize: 'none', autoCorrect: 'off', spellCheck: false } : {})}
-      />
+      <Label className={hideLabel ? 'sr-only' : undefined}>{label}</Label>
+      {rows ? (
+        <TextArea className={s.input} dir={dir} rows={rows} placeholder={placeholder} />
+      ) : (
+        <Input
+          className={s.input}
+          dir={dir}
+          placeholder={placeholder}
+          {...(type === 'username' || ltr ? { autoCapitalize: 'none', autoCorrect: 'off', spellCheck: false } : {})}
+        />
+      )}
       <FieldError className={s.error} />
     </AriaTextField>
+  )
+}
+
+/** A search box: Enter submits, Escape clears. */
+export function SearchField({
+  label,
+  value,
+  onChange,
+  onSubmit,
+  placeholder,
+}: {
+  label: string
+  value: string
+  onChange: (v: string) => void
+  onSubmit: () => void
+  placeholder?: string
+}) {
+  return (
+    <AriaSearchField className="field grow" value={value} onChange={onChange} onSubmit={onSubmit} autoFocus>
+      <Label className="sr-only">{label}</Label>
+      <Input dir={value ? 'auto' : undefined} placeholder={placeholder} enterKeyHint="search" />
+    </AriaSearchField>
   )
 }
 

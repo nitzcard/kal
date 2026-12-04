@@ -1,0 +1,173 @@
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import axe from 'axe-core'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
+import App from './App'
+import { addDays, todayKey } from './lib/date'
+import { toastQueue } from './lib/toast'
+import { useStore } from './store'
+import { fakeServer } from './test/fakeServer'
+import type { FoodEntry, Profile } from './types'
+
+// An automated scan of every screen, in both languages. It catches missing names, broken ARIA and structure; it can't
+// judge focus order or how a screen reader sounds, and jsdom has no layout, so colour contrast isn't checked here.
+
+const days = Array.from({ length: 30 }, (_, i) => addDays(todayKey(), -i))
+const entries: FoodEntry[] = days.map((date, i) => ({
+  id: `e${i}`,
+  date,
+  meal: 'lunch',
+  name: 'Salmon',
+  kcal: 2000,
+  protein: 100,
+  carbs: 200,
+  fat: 60,
+  source: 'manual',
+  createdAt: i,
+}))
+const profile: Profile = {
+  sex: 'male',
+  birthYear: 1990,
+  heightCm: 178,
+  activity: 'moderate',
+  goal: 'lose',
+  rate: 0.5,
+  targetWeightKg: 75,
+}
+const weights = days.map((date, i) => ({ date, kg: 80 + i / 20 }))
+
+async function violations() {
+  const result = await axe.run(document.body, { rules: { 'color-contrast': { enabled: false } } })
+  return result.violations.map((v) => `${v.id}: ${v.help} → ${v.nodes.map((n) => n.html).join(' | ')}`)
+}
+
+beforeEach(() => {
+  toastQueue.clear()
+  vi.stubGlobal('scrollTo', () => {}) // not implemented in jsdom
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    },
+  )
+  localStorage.clear()
+  location.hash = ''
+  useStore.setState({ entries: [], weights: [], profile: null, status: 'loading', user: null })
+})
+afterEach(cleanup)
+
+async function open(hash: string, lang: 'en' | 'he') {
+  fakeServer({ entries, weights, profile })
+  useStore.getState().setSettings({ lang })
+  location.hash = hash
+  render(<App />)
+  await vi.waitFor(() => expect(useStore.getState().status).toBe('ready'))
+  await act(() => vi.dynamicImportSettled())
+  await screen.findByRole('heading', { level: 1 })
+}
+
+describe.each(['en', 'he'] as const)('axe, %s', (lang) => {
+  it.each(['diary', 'weight', 'stats', 'settings'])('%s page', async (page) => {
+    await open(`#/${page}`, lang)
+    expect(await violations()).toEqual([])
+  })
+
+  it('sign-in screen', async () => {
+    fakeServer().intercept((_, path) => (path === '/api/diary' ? new Response(null, { status: 401 }) : undefined))
+    useStore.getState().setSettings({ lang })
+    render(<App />)
+    await screen.findByRole('textbox')
+    expect(await violations()).toEqual([])
+  })
+
+  it('add-food sheet, every tab', async () => {
+    await open('#/diary', lang)
+    fireEvent.click(screen.getByRole('button', { name: lang === 'en' ? 'Add food' : 'הוספת מזון' }))
+    for (const tab of screen.getAllByRole('tab')) {
+      fireEvent.click(tab)
+      expect(await violations()).toEqual([])
+    }
+  })
+})
+
+describe('axe, popups and secondary states', () => {
+  const click = (name: string | RegExp) => fireEvent.click(screen.getAllByRole('button', { name })[0]!)
+
+  it('diary calendar', async () => {
+    await open('#/diary', 'en')
+    click(/choose a date/)
+    await screen.findByRole('grid')
+    expect(await violations()).toEqual([])
+  })
+
+  it('weight calendar', async () => {
+    await open('#/weight', 'en')
+    click(/Calendar/)
+    await screen.findByRole('grid')
+    expect(await violations()).toEqual([])
+  })
+
+  it('edit-entry sheet and its open dropdown', async () => {
+    await open('#/diary', 'en')
+    click(/Salmon/)
+    expect(await violations()).toEqual([])
+    click(/Meal/)
+    await screen.findByRole('listbox')
+    expect(await violations()).toEqual([])
+  })
+
+  it('online search results and the portion picker', async () => {
+    await open('#/diary', 'en')
+    const api = globalThis.fetch
+    vi.stubGlobal('fetch', (url: string, init?: RequestInit) =>
+      url.includes('openfoodfacts')
+        ? Promise.resolve(
+            Response.json({
+              hits: [{ code: '1', product_name: 'Oat bar', nutriments: { 'energy-kcal_100g': 400 } }],
+            }),
+          )
+        : api(url, init),
+    )
+    click('Add food')
+    fireEvent.click(screen.getByRole('tab', { name: 'Search' }))
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'oat' } })
+    click('Search Open Food Facts')
+    await screen.findByText('Oat bar')
+    expect(await violations()).toEqual([])
+    click(/Oat bar/)
+    expect(await violations()).toEqual([])
+  })
+
+  it('toast and confirm dialog', async () => {
+    await open('#/diary', 'en')
+    click(/Salmon/)
+    click('Delete')
+    await screen.findByRole('button', { name: 'Undo' })
+    expect(await violations()).toEqual([])
+    fireEvent.click(screen.getByRole('link', { name: 'Settings' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Erase all data' }))
+    await screen.findByRole('alertdialog', { name: 'Erase all data' })
+    expect(await violations()).toEqual([])
+  })
+
+  it.each([
+    ['unreachable server', 404],
+    ['load error', 500],
+  ])('%s screen', async (_, status) => {
+    fakeServer().intercept(() => new Response(null, { status }))
+    render(<App />)
+    await screen.findByRole('button', { name: 'Try again' })
+    expect(await violations()).toEqual([])
+  })
+})
+
+describe('page changes', () => {
+  it('move focus to the new page title, lazy pages included', async () => {
+    await open('#/diary', 'en')
+    for (const name of ['Settings', 'Weight']) {
+      fireEvent.click(screen.getByRole('link', { name }))
+      await vi.waitFor(() => expect(document.activeElement).toBe(screen.getByRole('heading', { level: 1, name })))
+    }
+  })
+})

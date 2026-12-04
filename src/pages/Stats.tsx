@@ -14,6 +14,10 @@ import {
 } from '../lib/tdee'
 import { Segmented } from '../components/Segmented'
 import { Switch } from '../components/Switch'
+import { Button } from '../components/Button'
+import { Disclosure } from '../components/Disclosure'
+import { Meter } from '../components/Meter'
+import { PageTitle } from '../components/PageTitle'
 import { CaloriesChart, TdeeChart, WeightChart } from '../components/Charts'
 
 type Range = '7' | '30' | '90' | '365' | 'all'
@@ -91,17 +95,21 @@ export default function Stats({ openDay }: { openDay: (d: string) => void }) {
 
   return (
     <div className="page">
-      <h1 className="page-title">{t('statsTitle')}</h1>
+      <PageTitle>{t('statsTitle')}</PageTitle>
 
       <section className="card tdee-card">
         <div className="tdee-main">
-          <span className="muted">{t('realTdee')}</span>
+          <h2 className="muted plain">{t('realTdee')}</h2>
           {a ? (
             <>
               <strong className="huge num">{n(a.tdee)}</strong>
-              <div className="conf" aria-label={t('confidence')}>
-                <div style={{ width: `${Math.round(a.confidence * 100)}%` }} />
-              </div>
+              <Meter
+                className="meter"
+                barClass="conf"
+                label={t('confidence')}
+                value={Math.round(a.confidence * 100)}
+                valueText={`${Math.round(a.confidence * 100)}%`}
+              />
               <span className="muted small">
                 {t('confidence')} {Math.round(a.confidence * 100)}% · {a.loggedDays} {t('days')} · {a.weighIns}{' '}
                 {t('weighIns')}
@@ -161,8 +169,7 @@ export default function Stats({ openDay }: { openDay: (d: string) => void }) {
             </span>
           </Switch>
         )}
-        <details className="explain">
-          <summary>{t('howCalculated')}</summary>
+        <Disclosure title={t('howCalculated')}>
           <p className="muted small">
             {t('tdeeExplain', {
               window: ADAPTIVE_WINDOW,
@@ -172,7 +179,7 @@ export default function Stats({ openDay }: { openDay: (d: string) => void }) {
             })}
             {a && a.skippedDays > 0 && <> {t('skippedDays', { n: a.skippedDays })}</>}
           </p>
-        </details>
+        </Disclosure>
       </section>
 
       <Segmented
@@ -222,26 +229,26 @@ export default function Stats({ openDay }: { openDay: (d: string) => void }) {
       </section>
 
       <section className="card">
-        <h3>{t('dailyCalories')}</h3>
+        <h2>{t('dailyCalories')}</h2>
         {logged.length ? <CaloriesChart data={calorieRows} /> : <p className="muted">{t('noData')}</p>}
       </section>
 
       {trend.length > 1 && (
         <section className="card">
-          <h3>{t('weightOverTime')}</h3>
+          <h2>{t('weightOverTime')}</h2>
           <WeightChart data={trend} goal={profile?.targetWeightKg} />
         </section>
       )}
 
       {tdeeRows.length > 1 && (
         <section className="card">
-          <h3>{t('tdeeOverTime')}</h3>
+          <h2>{t('tdeeOverTime')}</h2>
           <TdeeChart data={tdeeRows} />
         </section>
       )}
 
       <section className="card">
-        <h3>{t('dayLog')}</h3>
+        <h2>{t('dayLog')}</h2>
         {logged.length === 0 ? (
           <p className="muted">{t('noData')}</p>
         ) : (
@@ -255,7 +262,7 @@ export default function Stats({ openDay }: { openDay: (d: string) => void }) {
                 const diff = d.kcal - target
                 return (
                   <li key={k}>
-                    <button className="entry" onClick={() => openDay(k)}>
+                    <Button className="entry" onPress={() => openDay(k)}>
                       <span className="entry-main">
                         <span className="entry-name">{formatLong(k, lang)}</span>
                         <span className="muted small">
@@ -270,16 +277,16 @@ export default function Stats({ openDay }: { openDay: (d: string) => void }) {
                           {n(Math.abs(diff))}
                         </span>
                       </span>
-                    </button>
+                    </Button>
                   </li>
                 )
               })}
           </ul>
         )}
         {!showAll && logged.length > 21 && (
-          <button className="btn soft block" onClick={() => setShowAll(true)}>
+          <Button className="btn soft block" onPress={() => setShowAll(true)}>
             {t('showAll', { n: logged.length })}
-          </button>
+          </Button>
         )}
       </section>
     </div>
@@ -289,7 +296,14 @@ export default function Stats({ openDay }: { openDay: (d: string) => void }) {
 function Req({ label, have, need }: { label: string; have: number; need: number }) {
   const done = have >= need
   return (
-    <div className="req">
+    <Meter
+      className="req"
+      barClass="conf"
+      label={label}
+      value={Math.min(have, need)}
+      max={need}
+      valueText={`${Math.min(have, need)}/${need}`}
+    >
       <div className="req-head">
         <span>{label}</span>
         <span className="num">
@@ -299,9 +313,6 @@ function Req({ label, have, need }: { label: string; have: number; need: number 
           {done ? ' ✓' : ''}
         </span>
       </div>
-      <div className="conf">
-        <div style={{ width: `${Math.min(100, (have / need) * 100)}%` }} />
-      </div>
-    </div>
+    </Meter>
   )
 }

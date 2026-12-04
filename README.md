@@ -23,7 +23,7 @@ npm run check    # format + lint + typecheck + tests + build — the same gate C
 - **Toolchain**: [Vite+](https://viteplus.dev) (`vp`) — dev/build, Vitest, oxlint and oxfmt, all configured in `vite.config.ts`. `npm run fmt` to format.
 - **Lint** (oxlint via `vp lint`, `--deny-warnings`): correctness rules plus hooks deps, no `any`, no in-place `sort`/`reverse`, no import cycles.
 - **Resilience**: error boundaries (root + per tab), timeouts on every network call, abortable searches, saves that run in order and reload from the server on failure, and settings kept in step across tabs.
-- **Accessibility**: interactive primitives (`src/components/` — Sheet, Segmented/Tabs, Chips, Switch, fields) are built on [React Aria Components](https://react-spectrum.adobe.com/react-aria/), so focus management, keyboard/RTL navigation and ARIA wiring come from a tested library. Forms show errors next to the field (`aria-invalid` + `aria-describedby`) and focus the first invalid one.
+- **Accessibility**: everything a person presses, picks or types into is [React Aria Components](https://react-spectrum.adobe.com/react-aria/), through the wrappers in `src/components/` (Button, fields, Select, DatePicker, Checkbox, Segmented/Tabs, Chips, Switch, Sheet, ConfirmDialog, Disclosure, Toast), so touch, mouse, keyboard and RTL behave the same everywhere; lint forbids the raw elements. Forms show errors next to the field and focus the first invalid one, changing page focuses its title, and each chart has a data table. `src/a11y.pages.test.tsx` runs [axe](https://github.com/dequelabs/axe-core) on every screen in both languages (not colour contrast, which needs a real browser; and no scan replaces a keyboard and screen-reader pass).
 - **Styling**: `src/index.css` holds tokens, base element styles and page layout; each reusable component keeps its own CSS module next to it.
 - **CI**: `.github/workflows/ci.yml` runs the same gate on every push and PR.
 
@@ -86,7 +86,7 @@ Add `--local` to any of these to work on the local development database (`npm ru
 - **Diary** — per-day meals (breakfast / lunch / dinner / snacks), calories ring, protein/carbs/fat bars, copy a meal from yesterday, tap an entry to edit.
 - **Add food**
   - **Describe** — free-text (and photo) → AI splits it into items with portions + macros, editable before adding.
-  - **Search** — built-in database of ~75 common foods (incl. Israeli staples), plus Open Food Facts (products & barcodes, Israeli subdomain for Hebrew).
+  - **Search** — built-in database of ~75 common foods (incl. Israeli staples), plus Open Food Facts (products & barcodes). The sheet stays open after adding. Where the numbers come from: [SOURCES.md](SOURCES.md).
   - **Recent** and **Manual** entry.
 - **Weight** — weigh-ins, smoothed trend (time-aware EMA), 7 / 30 / all-time change, chart with goal line.
 - **Progress** — all-time history with 7D/30D/90D/1Y/All ranges: daily calories vs target, weight, measured TDEE over time, averages, streak, tappable day log.

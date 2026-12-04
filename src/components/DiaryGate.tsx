@@ -3,7 +3,10 @@ import { useStore } from '../store'
 import { useT } from '../lib/i18n'
 import { toast } from '../lib/toast'
 import { signIn, type SignInResult } from '../lib/api'
+import { Form } from 'react-aria-components'
 import { TextField } from './Field'
+import { Button } from './Button'
+import { PageTitle } from './PageTitle'
 
 /**
  * Shows its children once the diary has loaded from the server, and a loading, sign-in or retry screen until then.
@@ -38,7 +41,10 @@ export function DiaryGate({ children }: { children: ReactNode }) {
   if (status === 'loading') {
     return (
       <div className="page" aria-busy="true">
-        <p className="muted">{t('loadingDiary')}</p>
+        <PageTitle hidden>{t('appName')}</PageTitle>
+        <p className="muted" role="status">
+          {t('loadingDiary')}
+        </p>
       </div>
     )
   }
@@ -47,12 +53,12 @@ export function DiaryGate({ children }: { children: ReactNode }) {
   return (
     <div className="page" role="alert">
       <section className="card form">
-        <h3>{t(unreachable ? 'unreachableTitle' : 'loadErrorTitle')}</h3>
+        <h1 className="card-title">{t(unreachable ? 'unreachableTitle' : 'loadErrorTitle')}</h1>
         <p className="muted">{t(unreachable ? 'unreachableBody' : 'loadErrorBody')}</p>
         <div className="row-end">
-          <button className="btn primary" onClick={() => void load()}>
+          <Button className="btn primary" onPress={() => void load()}>
             {t('retry')}
-          </button>
+          </Button>
         </div>
       </section>
     </div>
@@ -88,14 +94,14 @@ function SignIn() {
 
   return (
     <div className="page">
-      <form
+      <Form
         className="card form"
         onSubmit={(e) => {
           e.preventDefault()
           if (!busy) void submit()
         }}
       >
-        <h3>{t('signInTitle')}</h3>
+        <h1 className="card-title">{t('signInTitle')}</h1>
         <p className="muted">{t('signInBody')}</p>
         <TextField
           label={t('username')}
@@ -120,11 +126,11 @@ function SignIn() {
           </p>
         )}
         <div className="row-end">
-          <button className="btn primary" type="submit" disabled={busy || !username || !password}>
+          <Button className="btn primary" type="submit" isDisabled={busy || !username || !password}>
             {t('signIn')}
-          </button>
+          </Button>
         </div>
-      </form>
+      </Form>
     </div>
   )
 }

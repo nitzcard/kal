@@ -52,7 +52,26 @@ export default defineConfig({
           allow: ['warn', 'error'],
         },
       ],
-      'no-alert': 'off',
+      // Dialogs, confirmations included, go through React Aria (components/ConfirmDialog).
+      'no-alert': 'error',
+      // One component library: everything a person presses, picks or types into is react-aria-components', through
+      // the wrappers in src/components/, so it behaves the same everywhere.
+      'react/forbid-elements': [
+        'error',
+        {
+          forbid: [
+            { element: 'button', message: 'Use components/Button.' },
+            { element: 'a', message: 'Use Link from react-aria-components.' },
+            { element: 'input', message: 'Use components/Field, Checkbox, DatePicker, or FileTrigger.' },
+            { element: 'textarea', message: 'Use TextField with rows (components/Field).' },
+            { element: 'select', message: 'Use components/Select.' },
+            { element: 'form', message: 'Use Form from react-aria-components.' },
+            { element: 'dialog', message: 'Use components/Sheet or ConfirmDialog.' },
+            { element: 'details', message: 'Use components/Disclosure.' },
+            { element: 'summary', message: 'Use components/Disclosure.' },
+          ],
+        },
+      ],
       'unicorn/no-array-reduce': 'off',
       'unicorn/prefer-add-event-listener': 'error',
       'import/no-cycle': 'error',
@@ -77,6 +96,7 @@ export default defineConfig({
         files: ['**/*.test.ts', '**/*.test.tsx'],
         rules: {
           'vitest/require-to-throw-message': 'off',
+          'react/forbid-elements': 'off',
         },
       },
     ],

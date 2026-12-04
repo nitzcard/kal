@@ -1,3 +1,32 @@
+# Kal
+
+Mobile-first calorie and macro diary with weight tracking. Hebrew (RTL) and English. See `README.md`.
+
+## Answering
+
+- Answer the owner very short: a few lines, no long reports. What changed, test result, anything blocked.
+- Explanations of how a feature works go in `README.md`, not in chat.
+
+## Commands
+
+- Dev: `npm run dev` (:5173) · Typecheck: `npm run typecheck` · Lint: `npm run lint` (zero warnings) · Format: `npm run fmt`
+- Tests: `npm test` · Everything: `npm run check`
+
+Run `npm run check` before reporting a task complete, and paste the output (the summary lines only). If a test fails, fix the code, not the test.
+
+## Layout and UI
+
+- `src/pages/`: one file per screen; `src/components/`: shared parts; `src/lib/`: logic; `worker/`: the Cloudflare Worker and D1; `migrations/`: database changes
+- UI strings live in `src/lib/i18n.ts`, in both languages
+- It is a phone screen used with one thumb: keep rows compact, don't add hint text or spacing the screen can do without
+- Everything a person presses, picks or types into is react-aria-components, through the wrappers in `src/components/`
+
+## Git
+
+- Always commit and push straight to `main` when a task is done (`git push origin HEAD:main`): the owner has authorised this. No pull requests unless asked. Pushing to `main` also deploys.
+- Several Claude sessions often share this working tree and its staging area, so commit only your own files: `git commit -m "…" -- <paths>`. For a `git mv`, list both the old and the new path.
+- Never `git commit -a`, `git add -A` or `git add .`: they sweep up other sessions' half-done work. Check `git diff --stat -- <paths>` first.
+
 <!--VITE PLUS START-->
 
 # Using Vite+, the Unified Toolchain for the Web
