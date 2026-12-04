@@ -26,7 +26,7 @@ import { SegmentedTabs } from '../components/Segmented'
 import { Chips } from '../components/Chips'
 import EntryForm from './EntryForm'
 
-type Mode = 'ai' | 'search' | 'manual' | 'recent'
+type Mode = 'search' | 'ai' | 'manual'
 
 interface Per100 extends Macros {
   key: string
@@ -53,7 +53,7 @@ export default function AddFood({
   const { t } = useT()
   const addEntries = useStore((s) => s.addEntries)
   const [meal, setMeal] = useState<Meal>(initialMeal)
-  const [mode, setMode] = useState<Mode>('ai')
+  const [mode, setMode] = useState<Mode>('search')
   const deleteEntry = useStore((s) => s.deleteEntry)
   /** What was added while the sheet has been open, one batch per tap, so the last one can be undone. */
   const [batches, setBatches] = useState<FoodEntry[][]>([])
@@ -96,13 +96,14 @@ export default function AddFood({
         onChange={setMeal}
         options={MEALS.map((m) => ({ value: m, label: t(m) }))}
       />
-      {/* Only on the opening tab: Search and Recent have lists of their own. */}
+      {/* Not on Search, which lists the history itself. */}
       {mode === 'ai' && <UsualFoods meal={meal} onAdd={(i) => add([i])} />}
       <SegmentedTabs
         label={t('addMethod')}
         value={mode}
         onChange={setMode}
         tabs={[
+          { value: 'search', label: t('tabSearch'), content: <SearchTab onAdd={(i) => add([i])} /> },
           {
             value: 'ai',
             label: t('tabAi'),
@@ -117,8 +118,6 @@ export default function AddFood({
               />
             ),
           },
-          { value: 'search', label: t('tabSearch'), content: <SearchTab onAdd={(i) => add([i])} /> },
-          { value: 'recent', label: t('tabRecent'), content: <RecentTab onAdd={(i) => add([i])} /> },
           {
             value: 'manual',
             label: t('tabManual'),
@@ -422,6 +421,7 @@ function SearchTab({ onAdd }: { onAdd: (i: Macros & { name: string; amount?: str
   )
 
   const mine = foods.filter((f) => matchesFood(f.name, q))
+  const history = useHistory(q)
 
   const reset = (next: string) => {
     abort.current?.abort()
@@ -484,7 +484,13 @@ function SearchTab({ onAdd }: { onAdd: (i: Macros & { name: string; amount?: str
   // Nothing built in or in Tzameret matches: search Open Food Facts once typing pauses. A barcode waits until it is long enough.
   const term = q.trim()
   const auto =
-    !picked && term.length >= 2 && !/^\d{1,7}$/.test(term) && mine.length === 0 && local.length === 0 && tz.length === 0
+    !picked &&
+    term.length >= 2 &&
+    !/^\d{1,7}$/.test(term) &&
+    history.length === 0 &&
+    mine.length === 0 &&
+    local.length === 0 &&
+    tz.length === 0
   const pending = auto ? term : ''
   const searchPaused = useEffectEvent(() => void runOnline())
   useEffect(() => {
@@ -539,6 +545,15 @@ function SearchTab({ onAdd }: { onAdd: (i: Macros & { name: string; amount?: str
           <Icon name="search" size={18} />
         </Button>
       </div>
+      {history.length > 0 && (
+        <HistoryList
+          rows={history}
+          onAdd={(i) => {
+            onAdd(i)
+            reset('')
+          }}
+        />
+      )}
       {mine.length > 0 && (
         <MyFoods
           rows={mine}
@@ -771,12 +786,14 @@ function lastGrams(entries: FoodEntry[], name: string) {
   return Number(found?.replaceAll(',', '')) || undefined
 }
 
-/* ---------------- Recent ---------------- */
+/* ---------------- History ---------------- */
 
-function RecentTab({ onAdd }: { onAdd: (i: Macros & { name: string; amount?: string; source: FoodSource }) => void }) {
-  const { t, n } = useT()
+const MAX_HISTORY = 20
+
+/** What was logged before, newest first, one row per name and portion; the search narrows it. */
+function useHistory(q: string) {
   const entries = useStore((s) => s.entries)
-  const recent = useMemo(() => {
+  const all = useMemo(() => {
     const seen = new Map<string, FoodEntry & { count: number }>()
     for (const e of entries.toSorted((a, b) => b.createdAt - a.createdAt)) {
       const k = `${e.name.toLowerCase()}|${e.amount ?? ''}|${e.kcal}`
@@ -784,41 +801,46 @@ function RecentTab({ onAdd }: { onAdd: (i: Macros & { name: string; amount?: str
       if (ex) ex.count++
       else seen.set(k, { ...e, count: 1 })
     }
-    return [...seen.values()].slice(0, 40)
+    return [...seen.values()]
   }, [entries])
+  return all.filter((e) => matchesFood(e.name, q)).slice(0, MAX_HISTORY)
+}
 
-  if (!recent.length) return <p className="muted tab-body">{t('recentEmpty')}</p>
+/** A tap logs the food again with the same portion. */
+function HistoryList({
+  rows,
+  onAdd,
+}: {
+  rows: (FoodEntry & { count: number })[]
+  onAdd: (i: Macros & { name: string; amount?: string; source: FoodSource }) => void
+}) {
+  const { t, n } = useT()
   return (
-    <ul className="results tab-body">
-      {recent.map((e) => (
-        <li key={e.id}>
-          <Button
-            className="entry"
-            onPress={() =>
-              onAdd({
-                name: e.name,
-                amount: e.amount,
-                kcal: e.kcal,
-                protein: e.protein,
-                carbs: e.carbs,
-                fat: e.fat,
-                fiber: e.fiber,
-                source: e.source,
-              })
-            }
-          >
-            <span className="entry-main">
-              <span className="entry-name">{e.name}</span>
-              <span className="muted small">
-                {e.amount ? `${e.amount} · ` : ''}
-                {n(e.kcal)} {t('kcal')}
-                {e.count > 1 ? ` · ×${e.count}` : ''}
+    <div>
+      <h3 className="list-title">{t('history')}</h3>
+      <ul className="results">
+        {rows.map((e) => (
+          <li key={e.id}>
+            <Button
+              className="entry"
+              onPress={() => {
+                const { name, amount, kcal, protein, carbs, fat, fiber, source } = e
+                onAdd({ name, amount, kcal, protein, carbs, fat, fiber, source })
+              }}
+            >
+              <span className="entry-main">
+                <span className="entry-name">{e.name}</span>
+                <span className="muted small">
+                  {e.amount ? `${e.amount} · ` : ''}
+                  {n(e.kcal)} {t('kcal')}
+                  {e.count > 1 ? ` · ×${e.count}` : ''}
+                </span>
               </span>
-            </span>
-            <Icon name="plus" size={18} />
-          </Button>
-        </li>
-      ))}
-    </ul>
+              <Icon name="plus" size={18} />
+            </Button>
+          </li>
+        ))}
+      </ul>
+    </div>
   )
 }
