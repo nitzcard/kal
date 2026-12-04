@@ -211,7 +211,12 @@ export const UNITS: Record<string, [string, string]> = {
 export interface TzPortion {
   label: string
   grams: number
+  /** A tub, package, bottle, can or snack as sold. */
+  pack?: true
 }
+
+/** Tubs (6xx), packages (9xx), bottles and cans (11xx), pouches and snacks. */
+const isPack = (code: number) => /^(6\d\d|9\d\d|11\d\d|10[67]|12(19|2[0-3]))$/.test(String(code))
 
 /** Map raw (untrusted) serving rows to named portions, in Tzameret's unit order; unknown units and grams are dropped. */
 export function mapPortions(records: unknown[], lang: string): TzPortion[] {
@@ -223,7 +228,9 @@ export function mapPortions(records: unknown[], lang: string): TzPortion[] {
     if (!unit || grams <= 0) continue
     out.push({ code: num(r.mida), label: lang === 'he' ? unit[1] : unit[0], grams })
   }
-  return out.toSorted((a, b) => a.code - b.code).map(({ label, grams }) => ({ label, grams }))
+  return out
+    .toSorted((a, b) => a.code - b.code)
+    .map(({ code, label, grams }) => (isPack(code) ? { label, grams, pack: true } : { label, grams }))
 }
 
 /** The portions Tzameret lists for one food (1 tbsp, 1 pita…), with their weight in grams. */

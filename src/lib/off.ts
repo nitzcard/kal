@@ -1,6 +1,6 @@
 /** Open Food Facts — free, open product database (no key needed). */
 
-import { isRecord } from './guards'
+import { isRecord, MAX_PACKAGE_G } from './guards'
 
 export interface OffProduct {
   id: string
@@ -14,7 +14,7 @@ export interface OffProduct {
   serving?: number
 }
 
-const FIELDS = 'code,product_name,product_name_he,product_name_en,brands,serving_quantity,nutriments'
+const FIELDS = 'code,product_name,product_name_he,product_name_en,brands,product_quantity,serving_quantity,nutriments'
 
 const str = (v: unknown) => (typeof v === 'string' ? v : undefined)
 
@@ -46,7 +46,8 @@ export function mapProduct(p: unknown, lang: string): OffProduct | null {
   const local = str(lang === 'he' ? p.product_name_he : p.product_name_en)
   const name = (local || str(p.product_name))?.trim()
   if (!name || !kcal) return null
-  const serving = num(p.serving_quantity)
+  const pack = num(p.product_quantity)
+  const serving = pack > 0 && pack <= MAX_PACKAGE_G ? pack : num(p.serving_quantity)
   return {
     id: str(p.code) ?? name,
     name,

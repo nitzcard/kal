@@ -3,6 +3,7 @@ import { uid, useStore } from '../store'
 import { useT, type DictKey } from '../lib/i18n'
 import { AiError, type AiErrorCode, estimateFood, fileToImage, hasKey, supportsImages, type AiImage } from '../lib/ai'
 import { matchesFood, searchFoods } from '../lib/foods'
+import { MAX_PACKAGE_G } from '../lib/guards'
 import { toast } from '../lib/toast'
 import { searchOff, type OffProduct } from '../lib/off'
 import { portionsTzameret, searchTzameret, type TzFood, type TzPortion } from '../lib/tzameret'
@@ -633,9 +634,11 @@ function PortionPicker({
 }) {
   const { t, n, lang } = useT()
   const [portions, setPortions] = useState<TzPortion[]>(food.portions ?? [])
+  /** The weight logged the last time this food was eaten. */
+  const [last] = useState(() => lastGrams(useStore.getState().entries, food.name))
   /** The named portion chosen, while the grams still match it. */
-  const [portion, setPortion] = useState<TzPortion | null>(food.portions?.[0] ?? null)
-  const [grams, setGrams] = useState<number | ''>(portion?.grams ?? food.serving)
+  const [portion, setPortion] = useState<TzPortion | null>(() => startPortion(food.portions ?? [], last))
+  const [grams, setGrams] = useState<number | ''>(last ?? portion?.grams ?? food.serving)
   const touched = useRef(false)
   const unit = portion && portion.grams === grams ? portion : null
 
@@ -646,17 +649,17 @@ function PortionPicker({
         (rows) => {
           if (ctrl.signal.aborted) return
           setPortions(rows)
-          // Start on the first named portion unless the person already chose an amount.
-          const first = rows[0]
-          if (first && !touched.current) {
-            setPortion(first)
-            setGrams(first.grams)
+          // Start on the usual portion unless the person already chose an amount.
+          const start = startPortion(rows, last)
+          if (start && !touched.current) {
+            setPortion(start)
+            setGrams(start.grams)
           }
         },
         () => {},
       )
     return () => ctrl.abort()
-  }, [food.tzCode, lang])
+  }, [food.tzCode, lang, last])
 
   const chooseGrams = (g: number | '') => {
     touched.current = true
@@ -719,6 +722,19 @@ function PortionPicker({
       </Button>
     </div>
   )
+}
+
+/** The portion to start on: the one weighing what was eaten last time, else a package that is eaten whole, else the first. */
+function startPortion(portions: TzPortion[], last?: number) {
+  if (last) return portions.find((p) => p.grams === last) ?? null
+  return portions.find((p) => p.pack && p.grams <= MAX_PACKAGE_G) ?? portions[0] ?? null
+}
+
+/** The grams in the newest entry of this name; amounts read like "250 g" or "1 tub (250 g)". */
+function lastGrams(entries: FoodEntry[], name: string) {
+  const newest = entries.filter((e) => e.name === name).toSorted((a, b) => b.createdAt - a.createdAt)[0]
+  const found = newest?.amount?.match(/([\d.,]+) ?(?:g|ג׳|גרם)\)?$/)?.[1]
+  return Number(found?.replaceAll(',', '')) || undefined
 }
 
 /* ---------------- Recent ---------------- */

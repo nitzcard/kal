@@ -59,3 +59,27 @@ describe('Built-in units', () => {
     expect(useStore.getState().entries).toMatchObject([{ amount: '1 egg (55 g)', kcal: 79 }])
   })
 })
+
+describe('Default amount', () => {
+  const pickCottage = () => {
+    render(<AddFood date="2026-12-05" initialMeal="lunch" onDone={() => {}} />)
+    fireEvent.click(screen.getByRole('tab', { name: 'Search' }))
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'cottage' } })
+    fireEvent.click(screen.getByRole('button', { name: /^Cottage cheese 5%/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Add' }))
+  }
+
+  it('starts a packaged food on its package weight', () => {
+    pickCottage()
+    expect(useStore.getState().entries).toMatchObject([{ amount: '250 g' }])
+  })
+
+  it('starts on the weight eaten last time', () => {
+    const old = { id: 'a', date: '2026-12-04', meal: 'lunch', name: 'Cottage cheese 5%', source: 'db' } as const
+    useStore.setState({
+      entries: [{ ...old, amount: '1 tub (180 g)', kcal: 1, protein: 0, carbs: 0, fat: 0, createdAt: 1 }],
+    })
+    pickCottage()
+    expect(useStore.getState().entries.at(-1)).toMatchObject({ amount: '180 g' })
+  })
+})
