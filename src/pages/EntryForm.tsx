@@ -6,6 +6,7 @@ import { NumberField, TextField } from '../components/Field'
 import { useFormErrors, type FormErrors } from '../lib/formErrors'
 import { Button } from '../components/Button'
 import { Select } from '../components/Select'
+import { Icon } from '../components/ui'
 
 export type EntryDraft = Pick<FoodEntry, 'name' | 'amount' | 'kcal' | 'protein' | 'carbs' | 'fat' | 'fiber'>
 
@@ -80,8 +81,8 @@ export default function EntryForm({
       </div>
       <div className="row-end">
         {onDelete && (
-          <Button className="btn danger-ghost" onPress={onDelete}>
-            {t('delete')}
+          <Button className="btn danger-ghost" aria-label={t('delete')} onPress={onDelete}>
+            <Icon name="trash" size={18} />
           </Button>
         )}
         <Button type="submit" className="btn primary">

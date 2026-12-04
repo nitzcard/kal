@@ -62,6 +62,12 @@ const en = {
   aiAddSelected: { one: 'Add 1 item', other: 'Add {n} items' },
   aiNoKey: 'Add an API key in Settings, or switch to the free AI service.',
   aiAbout: 'About the AI provider',
+  searchAbout: 'About search results',
+  searchInfoOrder:
+    'In order: your history (this meal’s foods first, then the most frequent and recent), My foods, built-in foods, then Tzameret, the Israeli Ministry of Health database.',
+  searchInfoOnline:
+    'Open Food Facts (products and barcodes) is searched when nothing else matches, or with the search button.',
+  searchInfoTrust: 'All values are estimates. Open Food Facts is filled in by volunteers, so check the package.',
   aiKeyInfo: 'Your text and photo are sent from this browser straight to {provider}, using your API key from Settings.',
   aiUsing: 'Using {provider}',
   aiHint:
@@ -315,6 +321,11 @@ const he: Record<DictKey, Msg> = {
   aiAddSelected: { one: 'הוספת פריט אחד', two: 'הוספת שני פריטים', other: 'הוספת {n} פריטים' },
   aiNoKey: 'הוסיפו מפתח API בהגדרות, או עברו לשירות ה-AI החינמי.',
   aiAbout: 'על ספק ה-AI',
+  searchAbout: 'על תוצאות החיפוש',
+  searchInfoOrder:
+    'לפי הסדר: ההיסטוריה שלך (קודם מאכלי הארוחה הזו, אחר כך הנפוצים והאחרונים), המאכלים שלי, מאכלים מובנים, ואז צמרת, מאגר משרד הבריאות.',
+  searchInfoOnline: 'Open Food Facts (מוצרים וברקודים) נבדק כשאין התאמה אחרת, או בלחיצה על כפתור החיפוש.',
+  searchInfoTrust: 'כל הערכים הם הערכה. ב-Open Food Facts המידע מוזן על ידי מתנדבים, כדאי לבדוק על האריזה.',
   aiKeyInfo: 'הטקסט והתמונה נשלחים מהדפדפן ישירות אל {provider}, עם מפתח ה-API שהוגדר בהגדרות.',
   aiUsing: 'באמצעות {provider}',
   aiHint: 'כדאי לציין כמויות — "200 גרם", "חופן", "קערה גדולה". התוצאות הן הערכה; אפשר לערוך לפני ההוספה.',

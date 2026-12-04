@@ -785,6 +785,21 @@ textarea:focus {
   flex-direction: column;
   gap: 10px;
 }
+/* While Search shows its results, only they scroll: the boxes around them shrink to fit the sheet. */
+.add-food:has([role='tabpanel']:not([data-inert]) .food-list),
+.add-food:has([role='tabpanel']:not([data-inert]) .food-list) :has(.food-list) {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.food-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 140px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
 .photo-preview {
   position: relative;
   align-self: flex-start;

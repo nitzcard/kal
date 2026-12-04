@@ -525,43 +525,50 @@ function SearchTab({
         >
           <Icon name="search" size={18} />
         </Button>
+        <InfoTip label={t('searchAbout')}>
+          <p className="small">{t('searchInfoOrder')}</p>
+          <p className="small">{t('searchInfoOnline')}</p>
+          <p className="muted small">{t('searchInfoTrust')}</p>
+        </InfoTip>
       </div>
-      {history.length > 0 && (
-        <HistoryList
-          rows={history}
-          onAdd={(i) => {
-            onAdd(i)
-            reset('')
-          }}
-        />
-      )}
-      {mine.length > 0 && (
-        <MyFoods
-          rows={mine}
-          onPick={setPicked}
-          onAdd={(i) => {
-            onAdd(i)
-            reset('')
-          }}
-        />
-      )}
-      {local.length > 0 && <ResultList title={t('builtIn')} rows={local} onPick={setPicked} />}
-      {tzRows.length > 0 && <ResultList title={t('tzameret')} rows={tzRows} onPick={setPicked} />}
-      <p className={busy || (online && !onlineRows.length) ? 'muted' : 'sr-only'} role="status">
-        {busy
-          ? t('searching')
-          : online === null
-            ? ''
-            : onlineRows.length
-              ? t('resultsFound', { n: onlineRows.length })
-              : t('noResults')}
-      </p>
-      {error && (
-        <p className="error" role="alert">
-          {error}
+      <div className="food-list">
+        {history.length > 0 && (
+          <HistoryList
+            rows={history}
+            onAdd={(i) => {
+              onAdd(i)
+              reset('')
+            }}
+          />
+        )}
+        {mine.length > 0 && (
+          <MyFoods
+            rows={mine}
+            onPick={setPicked}
+            onAdd={(i) => {
+              onAdd(i)
+              reset('')
+            }}
+          />
+        )}
+        {local.length > 0 && <ResultList title={t('builtIn')} rows={local} onPick={setPicked} />}
+        {tzRows.length > 0 && <ResultList title={t('tzameret')} rows={tzRows} onPick={setPicked} />}
+        <p className={busy || (online && !onlineRows.length) ? 'muted' : 'sr-only'} role="status">
+          {busy
+            ? t('searching')
+            : online === null
+              ? ''
+              : onlineRows.length
+                ? t('resultsFound', { n: onlineRows.length })
+                : t('noResults')}
         </p>
-      )}
-      {onlineRows.length > 0 && <ResultList title={t('online')} rows={onlineRows} onPick={setPicked} />}
+        {error && (
+          <p className="error" role="alert">
+            {error}
+          </p>
+        )}
+        {onlineRows.length > 0 && <ResultList title={t('online')} rows={onlineRows} onPick={setPicked} />}
+      </div>
     </div>
   )
 }
@@ -805,7 +812,6 @@ function HistoryList({
                 <span className="muted small">
                   {e.amount ? `${e.amount} · ` : ''}
                   {n(e.kcal)} {t('kcal')}
-                  {e.count > 1 ? ` · ×${e.count}` : ''}
                 </span>
               </span>
               <Icon name="plus" size={18} />
