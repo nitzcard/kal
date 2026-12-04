@@ -86,7 +86,7 @@ Add `--local` to any of these to work on the local development database (`npm ru
 - **Diary** — per-day meals (breakfast / lunch / dinner / snacks), calories ring, protein/carbs/fat bars, copy a meal from yesterday, tap an entry to edit.
 - **Add food**
   - **Describe** — free-text (and photo) → AI splits it into items with portions + macros, editable before adding.
-  - **Search** — built-in database of ~75 common foods (incl. Israeli staples), plus Open Food Facts (products & barcodes). The sheet stays open after adding. Where the numbers come from: [SOURCES.md](SOURCES.md).
+  - **Search** — built-in database of ~75 common foods (incl. Israeli staples), plus Open Food Facts (products & barcodes): searched automatically when nothing built in matches, otherwise with the search button. The app only reads from Open Food Facts; it never adds products to it. The sheet stays open after adding: the input clears for the next food and a bar at the bottom confirms what was added, with Undo and Done. Where the numbers come from: [SOURCES.md](SOURCES.md).
   - **Recent** and **Manual** entry.
 - **Weight** — weigh-ins, smoothed trend (time-aware EMA), 7 / 30 / all-time change, chart with goal line.
 - **Progress** — all-time history with 7D/30D/90D/1Y/All ranges: daily calories vs target, weight, measured TDEE over time, averages, streak, tappable day log.

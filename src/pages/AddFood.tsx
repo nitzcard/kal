@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
 import { uid, useStore } from '../store'
 import { useT, type DictKey } from '../lib/i18n'
 import { AiError, type AiErrorCode, estimateFood, fileToImage, hasKey, supportsImages, type AiImage } from '../lib/ai'
@@ -24,14 +24,32 @@ interface Per100 extends Macros {
   source: FoodSource
 }
 
-/** The sheet stays open after adding, so several foods can be logged in a row; it is closed by its own button. */
-export default function AddFood({ date, initialMeal }: { date: string; initialMeal: Meal }) {
+/** The sheet stays open after adding, so several foods can be logged in a row: the input clears and a bar confirms. */
+export default function AddFood({
+  date,
+  initialMeal,
+  onDone,
+}: {
+  date: string
+  initialMeal: Meal
+  onDone: () => void
+}) {
   const { t } = useT()
   const addEntries = useStore((s) => s.addEntries)
   const [meal, setMeal] = useState<Meal>(initialMeal)
   const [mode, setMode] = useState<Mode>('ai')
-  const [added, setAdded] = useState('')
+  const deleteEntry = useStore((s) => s.deleteEntry)
+  /** What was added while the sheet has been open, one batch per tap, so the last one can be undone. */
+  const [batches, setBatches] = useState<FoodEntry[][]>([])
+  const [aiCount, setAiCount] = useState(0)
   const [manualCount, setManualCount] = useState(0)
+  const last = batches.at(-1)
+  const addedText = last ? t('addedFood', { name: last.map((e) => e.name).join(', ') }) : ''
+
+  const undo = () => {
+    last?.forEach((e) => deleteEntry(e.id))
+    setBatches((b) => b.slice(0, -1))
+  }
 
   const add = (items: (Macros & { name: string; amount?: string; source: FoodSource })[]) => {
     const now = Date.now()
@@ -50,14 +68,11 @@ export default function AddFood({ date, initialMeal }: { date: string; initialMe
       createdAt: now + idx,
     }))
     addEntries(list)
-    setAdded(t('addedFood', { name: list.map((e) => e.name).join(', ') }))
+    setBatches((b) => [...b, list])
   }
 
   return (
     <div className="add-food">
-      <p className={added ? 'muted small' : 'sr-only'} role="status">
-        {added}
-      </p>
       <Chips
         label={t('meal')}
         layout="grid"
@@ -73,7 +88,16 @@ export default function AddFood({ date, initialMeal }: { date: string; initialMe
           {
             value: 'ai',
             label: t('tabAi'),
-            content: <AiTab onAdd={(items) => add(items.map((i) => ({ ...i, source: 'ai' })))} />,
+            content: (
+              <AiTab
+                key={aiCount}
+                autoFocus={aiCount > 0}
+                onAdd={(items) => {
+                  add(items.map((i) => ({ ...i, source: 'ai' })))
+                  setAiCount((c) => c + 1)
+                }}
+              />
+            ),
           },
           { value: 'search', label: t('tabSearch'), content: <SearchTab onAdd={(i) => add([i])} /> },
           { value: 'recent', label: t('tabRecent'), content: <RecentTab onAdd={(i) => add([i])} /> },
@@ -92,6 +116,22 @@ export default function AddFood({ date, initialMeal }: { date: string; initialMe
           },
         ]}
       />
+      {/* The status line is always there, so screen readers announce what appears in it. */}
+      <div className={last ? 'added-bar' : 'sr-only'}>
+        <span className="added-text" role="status">
+          {addedText}
+        </span>
+        {last && (
+          <>
+            <Button className="link" onPress={undo}>
+              {t('undo')}
+            </Button>
+            <Button className="btn primary" onPress={onDone}>
+              {t('done')}
+            </Button>
+          </>
+        )}
+      </div>
     </div>
   )
 }
@@ -113,7 +153,7 @@ const ERROR_KEYS: Partial<Record<AiErrorCode, DictKey>> = {
 
 const errorText = (e: unknown) => (e instanceof Error ? e.message : String(e))
 
-function AiTab({ onAdd }: { onAdd: (items: EstimatedItem[]) => void }) {
+function AiTab({ onAdd, autoFocus }: { onAdd: (items: EstimatedItem[]) => void; autoFocus: boolean }) {
   const { t, n } = useT()
   const settings = useStore((s) => s.settings)
   const [text, setText] = useState('')
@@ -162,6 +202,7 @@ function AiTab({ onAdd }: { onAdd: (items: EstimatedItem[]) => void }) {
         label={t('aiLabel')}
         hideLabel
         rows={3}
+        autoFocus={autoFocus}
         value={text}
         onChange={setText}
         placeholder={t('aiPlaceholder')}
@@ -260,9 +301,6 @@ function AiTab({ onAdd }: { onAdd: (items: EstimatedItem[]) => void }) {
             isDisabled={!selected.length}
             onPress={() => {
               onAdd(selected)
-              setItems(null)
-              setText('')
-              setImage(null)
             }}
           >
             {t('aiAddSelected', { n: selected.length })} · {n(selTotal)} {t('kcal')}
@@ -274,6 +312,8 @@ function AiTab({ onAdd }: { onAdd: (items: EstimatedItem[]) => void }) {
 }
 
 /* ---------------- Search ---------------- */
+
+const AUTO_SEARCH_MS = 800
 
 function SearchTab({ onAdd }: { onAdd: (i: Macros & { name: string; amount: string; source: FoodSource }) => void }) {
   const { t, lang } = useT()
@@ -300,6 +340,14 @@ function SearchTab({ onAdd }: { onAdd: (i: Macros & { name: string; amount: stri
     [q, lang],
   )
 
+  const reset = (next: string) => {
+    abort.current?.abort()
+    setQ(next)
+    setOnline(null)
+    setBusy(false)
+    setError('')
+  }
+
   // Cancel an in-flight search when the sheet closes.
   useEffect(() => () => abort.current?.abort(), [])
 
@@ -323,6 +371,16 @@ function SearchTab({ onAdd }: { onAdd: (i: Macros & { name: string; amount: stri
     }
   }
 
+  // Nothing built in matches: search Open Food Facts once typing pauses. A barcode waits until it is long enough.
+  const term = q.trim()
+  const auto = !picked && term.length >= 2 && !/^\d{1,7}$/.test(term) && local.length === 0
+  const pending = auto ? term : ''
+  const searchPaused = useEffectEvent(() => void runOnline())
+  useEffect(() => {
+    const timer = pending ? setTimeout(searchPaused, AUTO_SEARCH_MS) : undefined
+    return () => clearTimeout(timer)
+  }, [pending])
+
   if (picked)
     return (
       <PortionPicker
@@ -331,6 +389,7 @@ function SearchTab({ onAdd }: { onAdd: (i: Macros & { name: string; amount: stri
         onAdd={(i) => {
           onAdd(i)
           setPicked(null)
+          reset('')
         }}
       />
     )
@@ -354,10 +413,7 @@ function SearchTab({ onAdd }: { onAdd: (i: Macros & { name: string; amount: stri
         <SearchField
           label={t('searchLabel')}
           value={q}
-          onChange={(v) => {
-            setQ(v)
-            setOnline(null)
-          }}
+          onChange={reset}
           onSubmit={() => void runOnline()}
           placeholder={t('searchPlaceholder')}
         />
@@ -371,7 +427,7 @@ function SearchTab({ onAdd }: { onAdd: (i: Macros & { name: string; amount: stri
         </Button>
       </div>
       {local.length > 0 && <ResultList title={t('builtIn')} rows={local} onPick={setPicked} />}
-      {q.trim() && online === null && !busy && (
+      {term && online === null && !busy && (!auto || error) && (
         <Button className="btn soft block" onPress={() => void runOnline()}>
           {t('searchOnline')}
         </Button>

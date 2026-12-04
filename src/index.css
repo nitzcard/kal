@@ -762,6 +762,27 @@ textarea:focus {
   flex-direction: column;
   gap: 14px;
 }
+.added-bar {
+  position: sticky;
+  bottom: -16px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-block: 8px;
+  padding-inline: 14px 8px;
+  background: var(--surface);
+  border: 1px solid var(--track);
+  border-radius: 16px;
+  box-shadow: 0 4px 16px rgb(0 0 0 / 0.15);
+}
+.added-text {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-weight: 600;
+}
 .tab-body {
   display: flex;
   flex-direction: column;

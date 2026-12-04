@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { useStore } from '../store'
 import { toastQueue } from '../lib/toast'
@@ -138,6 +138,37 @@ describe('Diary meals', () => {
       expect(screen.getByText(`✓ Added ${name}`)).toBeTruthy()
     }
     expect(useStore.getState().entries.map((e) => e.name)).toEqual(['Apple', 'Pear'])
+  })
+
+  it('undoes the last food from the add sheet and closes it with Done', () => {
+    useStore.setState({ entries: [entry(addDays(todayKey(), -1))] })
+    renderDiary(todayKey())
+    fireEvent.click(screen.getByRole('button', { name: 'Add to lunch' }))
+    fireEvent.click(screen.getByRole('tab', { name: 'Recent' }))
+    fireEvent.click(screen.getByRole('button', { name: /Salmon/ }))
+    expect(useStore.getState().entries).toHaveLength(2)
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }))
+    expect(useStore.getState().entries).toHaveLength(1)
+    fireEvent.click(screen.getByRole('button', { name: /Salmon/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Done' }))
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('searches Open Food Facts by itself when nothing built in matches', async () => {
+    vi.useFakeTimers()
+    const spy = vi.spyOn(globalThis, 'fetch').mockResolvedValue(Response.json({ hits: [] }))
+    renderDiary(todayKey())
+    fireEvent.click(screen.getByRole('button', { name: 'Add to lunch' }))
+    fireEvent.click(screen.getByRole('tab', { name: 'Search' }))
+    const box = screen.getByRole('searchbox')
+    fireEvent.change(box, { target: { value: 'banana' } })
+    await act(() => vi.advanceTimersByTimeAsync(2000))
+    expect(spy).not.toHaveBeenCalled()
+    fireEvent.change(box, { target: { value: 'zzqx' } })
+    await act(() => vi.advanceTimersByTimeAsync(2000))
+    expect(spy).toHaveBeenCalledTimes(1)
+    spy.mockRestore()
+    vi.useRealTimers()
   })
 
   it('restores a deleted entry from the Undo toast', () => {
