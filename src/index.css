@@ -685,28 +685,6 @@ textarea:focus {
 .meal-add .icon {
   color: var(--accent);
 }
-.meal-copy {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  align-self: flex-start;
-  min-height: 34px;
-  padding: 0 12px;
-  border: 0;
-  border-radius: 999px;
-  background: var(--surface-2);
-  color: var(--text);
-  font: inherit;
-  font-size: 0.82rem;
-  font-weight: 600;
-  cursor: pointer;
-}
-.meal-copy[data-hovered] {
-  background: var(--track);
-}
-.meal-copy .icon {
-  color: var(--muted);
-}
 .entries,
 .results,
 .day-list,
@@ -760,6 +738,37 @@ textarea:focus {
   }
 }
 
+.usual {
+  display: flex;
+  gap: 6px;
+  flex: none;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.usual-tag {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  max-width: 190px;
+  padding: 6px 14px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--surface-2);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.82rem;
+  cursor: pointer;
+}
+.usual-tag[data-hovered] {
+  background: var(--track);
+}
+.usual-tag span {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .add-food {
   display: flex;
   flex-direction: column;
@@ -1261,7 +1270,7 @@ textarea::placeholder {
   }
   .btn,
   .fab,
-  .meal-copy,
+  .usual-tag,
   .toast {
     border: 1px solid ButtonText;
   }

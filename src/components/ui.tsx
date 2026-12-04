@@ -15,7 +15,6 @@ type IconName =
   | 'close'
   | 'spark'
   | 'search'
-  | 'copy'
   | 'down'
   | 'bookmark'
 
@@ -54,12 +53,6 @@ const PATHS: Record<IconName, ReactNode> = {
     <>
       <circle cx="11" cy="11" r="7" />
       <path d="m20 20-4-4" />
-    </>
-  ),
-  copy: (
-    <>
-      <rect x="9" y="9" width="11" height="11" rx="2" />
-      <path d="M5 15V5a1 1 0 0 1 1-1h9" />
     </>
   ),
 }

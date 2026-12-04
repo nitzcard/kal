@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState, type TouchEvent } from 'react'
-import { uid, useStore } from '../store'
+import { useStore } from '../store'
 import { useT } from '../lib/i18n'
 import { addDays, formatLong, todayKey } from '../lib/date'
 import { computeTargets } from '../lib/tdee'
@@ -85,24 +85,6 @@ export default function Diary({
   const remaining = targets.kcal - totals.kcal
 
   const dayLabel = date === today ? t('today') : date === addDays(today, -1) ? t('yesterday') : formatLong(date, lang)
-
-  const yesterdayEntries = useMemo(() => {
-    const prev = addDays(date, -1)
-    return entries.filter((e) => e.date === prev).toSorted((a, b) => a.createdAt - b.createdAt)
-  }, [entries, date])
-
-  const copyYesterday = (meal: Meal) => {
-    const now = Date.now()
-    const copies = yesterdayEntries
-      .filter((e) => e.meal === meal)
-      .map((e, i) => ({ ...e, id: uid(), date, createdAt: now + i }))
-    if (!copies.length) return
-    addEntries(copies)
-    toast(t('copiedItems', { n: copies.length }), {
-      label: t('undo'),
-      run: () => copies.forEach((c) => deleteEntry(c.id)),
-    })
-  }
 
   const removeEntry = (entry: FoodEntry) => {
     deleteEntry(entry.id)
@@ -226,8 +208,6 @@ export default function Diary({
           const list = dayEntries.filter((e) => e.meal === meal)
           const kcal = list.reduce((s, e) => s + e.kcal, 0)
           const mealName = lang === 'en' ? t(meal).toLowerCase() : t(meal)
-          const yesterdayKcal = yesterdayEntries.reduce((s, e) => (e.meal === meal ? s + e.kcal : s), 0)
-          const canCopy = list.length === 0 && yesterdayEntries.some((e) => e.meal === meal)
           return (
             <section key={meal} className="card meal">
               <header className="meal-head">
@@ -253,12 +233,6 @@ export default function Diary({
                     <Icon name="plus" size={18} />
                     {t('addToMeal', { meal: mealName })}
                   </Button>
-                  {canCopy && (
-                    <Button className="meal-copy" onPress={() => copyYesterday(meal)}>
-                      <Icon name="copy" size={16} />
-                      <span className="num">{t('copyYesterdayKcal', { k: n(yesterdayKcal) })}</span>
-                    </Button>
-                  )}
                 </div>
               ) : (
                 <ul className="entries">

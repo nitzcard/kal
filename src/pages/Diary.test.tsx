@@ -106,19 +106,6 @@ const entry = (date: string, over: Partial<FoodEntry> = {}): FoodEntry => ({
 describe('Diary meals', () => {
   beforeEach(() => toastQueue.clear())
 
-  it('offers copying a meal from yesterday only when yesterday had it, and undoes the copy', () => {
-    const today = todayKey()
-    useStore.setState({ entries: [entry(addDays(today, -1))] })
-    renderDiary(today)
-    // Only dinner was logged yesterday.
-    const copy = screen.getAllByRole('button', { name: /Same as yesterday/ })
-    expect(copy).toHaveLength(1)
-    fireEvent.click(copy[0]!)
-    expect(useStore.getState().entries.filter((e) => e.date === today)).toHaveLength(1)
-    toastQueue.visibleToasts[0]?.content.action?.run()
-    expect(useStore.getState().entries.filter((e) => e.date === today)).toHaveLength(0)
-  })
-
   it('opens the add sheet from an empty meal row', () => {
     renderDiary(todayKey())
     fireEvent.click(screen.getByRole('button', { name: 'Add to lunch' }))

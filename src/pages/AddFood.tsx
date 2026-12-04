@@ -5,6 +5,7 @@ import { AiError, type AiErrorCode, estimateFood, fileToImage, hasKey, supportsI
 import { matchesFood, searchFoods } from '../lib/foods'
 import { MAX_PACKAGE_G } from '../lib/guards'
 import { toast } from '../lib/toast'
+import { usualFoods } from '../lib/usual'
 import { searchOff, type OffProduct } from '../lib/off'
 import { portionsTzameret, searchTzameret, type TzFood, type TzPortion } from '../lib/tzameret'
 import {
@@ -95,6 +96,8 @@ export default function AddFood({
         onChange={setMeal}
         options={MEALS.map((m) => ({ value: m, label: t(m) }))}
       />
+      {/* Only on the opening tab: Search and Recent have lists of their own. */}
+      {mode === 'ai' && <UsualFoods meal={meal} onAdd={(i) => add([i])} />}
       <SegmentedTabs
         label={t('addMethod')}
         value={mode}
@@ -152,6 +155,37 @@ export default function AddFood({
 }
 
 const round1 = (v: number) => Math.round(v * 10) / 10
+
+/* ---------------- Usual foods ---------------- */
+
+/** One-tap tags for what this person usually eats, each with its portion. */
+function UsualFoods({
+  meal,
+  onAdd,
+}: {
+  meal: Meal
+  onAdd: (i: Macros & { name: string; amount?: string; source: FoodSource }) => void
+}) {
+  const { t, n } = useT()
+  const foods = useStore((s) => s.foods)
+  // The history as it was when the sheet opened, so tags don't move under the thumb while adding.
+  const [entries] = useState(() => useStore.getState().entries)
+  const usual = useMemo(() => usualFoods(entries, foods, meal), [entries, foods, meal])
+  if (!usual.length) return null
+  return (
+    <div className="usual" role="group" aria-label={t('usualFoods')}>
+      {usual.map(({ key, ...food }) => (
+        <Button key={key} className="usual-tag" onPress={() => onAdd(food)}>
+          <span>{food.name}</span>
+          <span className="muted small">
+            {food.amount ? `${food.amount} · ` : ''}
+            {n(food.kcal)} {t('kcal')}
+          </span>
+        </Button>
+      ))}
+    </div>
+  )
+}
 
 /* ---------------- AI ---------------- */
 
