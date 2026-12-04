@@ -46,13 +46,7 @@ The diary lives only in D1 (SQLite); the app holds it in memory while open and n
 
 ### Database changes
 
-The `kal` D1 database already exists (`wrangler.jsonc`). The GitHub deploy does **not** change the database, so its token needs no D1 permission. When a change adds a file to `migrations/`, apply it from your machine **before** pushing:
-
-```bash
-npm run db:migrate    # applies new files in migrations/ to the live database (needs `npx wrangler login` once)
-```
-
-`npm run deploy` (a deploy from your machine) does this for you.
+The `kal` D1 database already exists (`wrangler.jsonc`). The GitHub deploy applies new files in `migrations/` to the live database **before** it deploys the code, so the two never get out of step. This needs the `CLOUDFLARE_API_TOKEN` to have the **D1 Edit** permission (add it once under Cloudflare → My Profile → API Tokens). From your machine, `npm run db:migrate` does the same (needs `npx wrangler login` once), and `npm run deploy` does it too.
 
 ## Adding people
 

@@ -1,5 +1,6 @@
 import { ToggleButton, ToggleButtonGroup } from 'react-aria-components'
 import { firstKey } from '../lib/selection'
+import { ripple } from './ripple'
 import s from './Chips.module.css'
 
 /**
@@ -33,7 +34,7 @@ export function Chips<T extends string>({
       }}
     >
       {options.map((o) => (
-        <ToggleButton key={o.value} id={o.value} className={s.chip}>
+        <ToggleButton key={o.value} id={o.value} className={s.chip} onPressStart={ripple}>
           {o.label}
         </ToggleButton>
       ))}

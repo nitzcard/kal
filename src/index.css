@@ -1168,6 +1168,26 @@ textarea::placeholder {
 :where(button, a, [role='button'], [role='option'])[data-pressed] {
   background-image: linear-gradient(color-mix(in srgb, currentColor 12%, transparent) 0 0);
 }
+/* Ripple (components/ripple.ts): clipped to the control only while one is running. */
+:where(button, a, [role='tab'], [role='option']):has(> .ripple) {
+  position: relative;
+  overflow: clip;
+}
+.ripple {
+  position: absolute;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.22;
+  pointer-events: none;
+  transform: translate(-50%, -50%) scale(0);
+  animation: ripple 0.55s ease-out forwards;
+}
+@keyframes ripple {
+  to {
+    transform: translate(-50%, -50%) scale(1);
+    opacity: 0;
+  }
+}
 :where(button, a)[data-disabled] {
   cursor: not-allowed;
 }

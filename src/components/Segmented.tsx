@@ -1,6 +1,7 @@
 import { useId, useState, type ReactNode } from 'react'
 import { Tab, TabList, TabPanel, Tabs, ToggleButton, ToggleButtonGroup } from 'react-aria-components'
 import { firstKey } from '../lib/selection'
+import { ripple } from './ripple'
 import s from './Segmented.module.css'
 
 interface Option<T extends string> {
@@ -39,7 +40,7 @@ export function Segmented<T extends string>({
       {...(showLabel ? { 'aria-labelledby': labelId } : { 'aria-label': label })}
     >
       {options.map((o) => (
-        <ToggleButton key={o.value} id={o.value} className={s.item}>
+        <ToggleButton key={o.value} id={o.value} className={s.item} onPressStart={ripple}>
           {o.label}
         </ToggleButton>
       ))}
@@ -82,7 +83,7 @@ export function SegmentedTabs<T extends string>({
     >
       <TabList aria-label={label} className={s.segmented}>
         {tabs.map((tab) => (
-          <Tab key={tab.value} id={tab.value} className={s.item}>
+          <Tab key={tab.value} id={tab.value} className={s.item} onPressStart={ripple}>
             {tab.label}
           </Tab>
         ))}
