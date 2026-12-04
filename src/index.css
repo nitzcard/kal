@@ -786,6 +786,14 @@ textarea:focus {
   text-overflow: ellipsis;
   font-weight: 600;
 }
+.added-bar .link {
+  align-self: stretch;
+  flex: none;
+  padding-inline: 8px;
+}
+.added-bar .btn {
+  min-height: 38px;
+}
 .tab-body {
   display: flex;
   flex-direction: column;
