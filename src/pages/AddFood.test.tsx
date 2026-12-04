@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { useStore } from '../store'
 import AddFood from './AddFood'
@@ -84,20 +84,6 @@ describe('Default amount', () => {
     })
     pickCottage()
     expect(useStore.getState().entries.at(-1)).toMatchObject({ amount: '180 g' })
-  })
-})
-
-describe('Usual foods', () => {
-  it('adds a food from history with its portion in one tap', () => {
-    const old = { id: 'a', date: '2026-12-04', meal: 'lunch', name: 'Rice', source: 'db' } as const
-    useStore.setState({
-      entries: [{ ...old, amount: '180 g', kcal: 234, protein: 5, carbs: 50, fat: 1, createdAt: 1 }],
-    })
-    render(<AddFood date="2026-12-05" initialMeal="dinner" onDone={() => {}} />)
-    fireEvent.click(screen.getByRole('tab', { name: 'Describe' }))
-    const tags = within(screen.getByRole('group', { name: 'Your usual foods' }))
-    fireEvent.click(tags.getByRole('button', { name: /^Rice/ }))
-    expect(useStore.getState().entries.at(-1)).toMatchObject({ date: '2026-12-05', meal: 'dinner', amount: '180 g' })
   })
 })
 

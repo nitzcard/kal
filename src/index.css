@@ -743,37 +743,6 @@ textarea:focus {
   }
 }
 
-.usual {
-  display: flex;
-  gap: 6px;
-  flex: none;
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-.usual-tag {
-  flex: none;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  max-width: 190px;
-  padding: 6px 14px;
-  border: 0;
-  border-radius: var(--radius-sm);
-  background: var(--surface-2);
-  color: var(--text);
-  font: inherit;
-  font-size: 0.82rem;
-  cursor: pointer;
-}
-.usual-tag[data-hovered] {
-  background: var(--track);
-}
-.usual-tag span {
-  max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
 .add-food {
   display: flex;
   flex-direction: column;
@@ -1275,7 +1244,6 @@ textarea::placeholder {
   }
   .btn,
   .fab,
-  .usual-tag,
   .toast {
     border: 1px solid ButtonText;
   }

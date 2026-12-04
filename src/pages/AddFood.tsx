@@ -6,7 +6,7 @@ import { AiError, type AiErrorCode, estimateFood, fileToImage, hasKey, supportsI
 import { matchesFood, searchFoods } from '../lib/foods'
 import { MAX_PACKAGE_G } from '../lib/guards'
 import { toast } from '../lib/toast'
-import { usualFoods } from '../lib/usual'
+import { foodHistory, type HistoryFood } from '../lib/history'
 import { searchOff, type OffProduct } from '../lib/off'
 import { portionsTzameret, searchTzameret, type TzFood, type TzPortion } from '../lib/tzameret'
 import {
@@ -97,14 +97,12 @@ export default function AddFood({
         onChange={setMeal}
         options={MEALS.map((m) => ({ value: m, label: t(m) }))}
       />
-      {/* Not on Search, which lists the history itself. */}
-      {mode === 'ai' && <UsualFoods meal={meal} onAdd={(i) => add([i])} />}
       <SegmentedTabs
         label={t('addMethod')}
         value={mode}
         onChange={setMode}
         tabs={[
-          { value: 'search', label: t('tabSearch'), content: <SearchTab onAdd={(i) => add([i])} /> },
+          { value: 'search', label: t('tabSearch'), content: <SearchTab meal={meal} onAdd={(i) => add([i])} /> },
           {
             value: 'ai',
             label: t('tabAi'),
@@ -155,37 +153,6 @@ export default function AddFood({
 }
 
 const round1 = (v: number) => Math.round(v * 10) / 10
-
-/* ---------------- Usual foods ---------------- */
-
-/** One-tap tags for what this person usually eats, each with its portion. */
-function UsualFoods({
-  meal,
-  onAdd,
-}: {
-  meal: Meal
-  onAdd: (i: Macros & { name: string; amount?: string; source: FoodSource }) => void
-}) {
-  const { t, n } = useT()
-  const foods = useStore((s) => s.foods)
-  // The history as it was when the sheet opened, so tags don't move under the thumb while adding.
-  const [entries] = useState(() => useStore.getState().entries)
-  const usual = useMemo(() => usualFoods(entries, foods, meal), [entries, foods, meal])
-  if (!usual.length) return null
-  return (
-    <div className="usual" role="group" aria-label={t('usualFoods')}>
-      {usual.map(({ key, ...food }) => (
-        <Button key={key} className="usual-tag" onPress={() => onAdd(food)}>
-          <span>{food.name}</span>
-          <span className="muted small">
-            {food.amount ? `${food.amount} · ` : ''}
-            {n(food.kcal)} {t('kcal')}
-          </span>
-        </Button>
-      ))}
-    </div>
-  )
-}
 
 /* ---------------- AI ---------------- */
 
@@ -400,7 +367,13 @@ function AiTab({ onAdd, autoFocus }: { onAdd: (items: EstimatedItem[]) => void; 
 const AUTO_SEARCH_MS = 800
 const TZ_SEARCH_MS = 400
 
-function SearchTab({ onAdd }: { onAdd: (i: Macros & { name: string; amount?: string; source: FoodSource }) => void }) {
+function SearchTab({
+  meal,
+  onAdd,
+}: {
+  meal: Meal
+  onAdd: (i: Macros & { name: string; amount?: string; source: FoodSource }) => void
+}) {
   const { t, lang } = useT()
   const foods = useStore((s) => s.foods)
   const [q, setQ] = useState('')
@@ -429,7 +402,7 @@ function SearchTab({ onAdd }: { onAdd: (i: Macros & { name: string; amount?: str
   )
 
   const mine = foods.filter((f) => matchesFood(f.name, q))
-  const history = useHistory(q)
+  const history = useHistory(q, meal)
 
   const reset = (next: string) => {
     abort.current?.abort()
@@ -798,19 +771,10 @@ function lastGrams(entries: FoodEntry[], name: string) {
 
 const MAX_HISTORY = 20
 
-/** What was logged before, newest first, one row per name and portion; the search narrows it. */
-function useHistory(q: string) {
+/** The history, best guesses for this meal first; the search narrows it. */
+function useHistory(q: string, meal: Meal) {
   const entries = useStore((s) => s.entries)
-  const all = useMemo(() => {
-    const seen = new Map<string, FoodEntry & { count: number }>()
-    for (const e of entries.toSorted((a, b) => b.createdAt - a.createdAt)) {
-      const k = `${e.name.toLowerCase()}|${e.amount ?? ''}|${e.kcal}`
-      const ex = seen.get(k)
-      if (ex) ex.count++
-      else seen.set(k, { ...e, count: 1 })
-    }
-    return [...seen.values()]
-  }, [entries])
+  const all = useMemo(() => foodHistory(entries, meal), [entries, meal])
   return all.filter((e) => matchesFood(e.name, q)).slice(0, MAX_HISTORY)
 }
 
@@ -819,7 +783,7 @@ function HistoryList({
   rows,
   onAdd,
 }: {
-  rows: (FoodEntry & { count: number })[]
+  rows: HistoryFood[]
   onAdd: (i: Macros & { name: string; amount?: string; source: FoodSource }) => void
 }) {
   const { t, n } = useT()
