@@ -38,6 +38,8 @@ export default function SettingsPage() {
   const setWeight = useStore((s) => s.setWeight)
   const importData = useStore((s) => s.importData)
   const resetData = useStore((s) => s.resetData)
+  const user = useStore((s) => s.user)
+  const signOut = useStore((s) => s.signOut)
 
   const [p, setP] = useState<Profile>(storedProfile ?? defaultProfile())
   const [firstWeight, setFirstWeight] = useState<number | ''>('')
@@ -336,6 +338,20 @@ export default function SettingsPage() {
           </>
         )}
       </section>
+
+      {user && (
+        <section className="card form">
+          <h3>{t('account')}</h3>
+          <div className="row wrap">
+            <p className="muted small" dir="auto">
+              {t('signedInAs', { email: user })}
+            </p>
+            <button className="btn soft small" onClick={() => void signOut()}>
+              {t('signOut')}
+            </button>
+          </div>
+        </section>
+      )}
 
       <section className="card form">
         <h3>{t('data')}</h3>

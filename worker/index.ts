@@ -1,0 +1,119 @@
+/**
+ * The diary API: `/api/*` only (wrangler.jsonc `run_worker_first`); everything else is the static app.
+ * Sign-in is email + password with a session cookie (`./auth`). Every body is validated with the app's own schemas
+ * (src/schema.ts) before it reaches the database.
+ */
+import { z } from 'zod/mini'
+import { dateKey, foodEntrySchema, parseBackup, profileSchema, weightEntrySchema } from '../src/schema'
+import { authenticate, login, logout } from './auth'
+import * as db from './db'
+
+export interface Env {
+  DB: D1Database
+  ASSETS: Fetcher
+}
+
+const json = (body: unknown, status = 200, headers: Record<string, string> = {}) =>
+  Response.json(body, { status, headers: { 'Cache-Control': 'no-store', ...headers } })
+const noContent = (headers: Record<string, string> = {}) =>
+  new Response(null, { status: 204, headers: { 'Cache-Control': 'no-store', ...headers } })
+
+class BadRequest extends Error {}
+
+async function readBody<T>(req: Request, schema: z.ZodMiniType<T>): Promise<T> {
+  const r = schema.safeParse(await req.json().catch(() => undefined))
+  if (!r.success) throw new BadRequest()
+  return r.data
+}
+
+/** Most entries one request may add; the app sends a handful at a time. */
+const MAX_ENTRIES = 200
+
+const loginBody = z.object({
+  email: z.string().check(z.maxLength(320)),
+  password: z.string().check(z.maxLength(1000)),
+})
+
+export async function handleApi(req: Request, env: Env): Promise<Response> {
+  const url = new URL(req.url)
+  const { pathname } = url
+  const route = `${req.method} ${pathname}`
+  const param = (prefix: string) => {
+    try {
+      return decodeURIComponent(pathname.slice(prefix.length))
+    } catch {
+      throw new BadRequest() // malformed percent-encoding
+    }
+  }
+  // The session cookie is SameSite=Lax already; also refuse any write another site's page tries to make.
+  const origin = req.headers.get('Origin')
+  if (req.method !== 'GET' && origin && origin !== url.origin) return json({ error: 'forbidden' }, 403)
+
+  try {
+    if (route === 'POST /api/login') {
+      const { email, password } = await readBody(req, loginBody)
+      const r = await login(req, env.DB, email, password)
+      if (!r.ok) return json({ error: r.reason }, r.reason === 'locked' ? 429 : 401)
+      return json({ user: r.email }, 200, { 'Set-Cookie': r.setCookie })
+    }
+    if (route === 'POST /api/logout') return noContent({ 'Set-Cookie': await logout(req, env.DB) })
+
+    const user = await authenticate(req, env.DB)
+    if (!user) return json({ error: 'unauthorized' }, 401)
+
+    if (route === 'GET /api/diary') return json({ user, ...(await db.loadDiary(env.DB, user)) })
+
+    if (route === 'POST /api/entries') {
+      const { entries } = await readBody(
+        req,
+        z.object({ entries: z.array(foodEntrySchema).check(z.minLength(1), z.maxLength(MAX_ENTRIES)) }),
+      )
+      await db.putEntries(env.DB, user, entries)
+      return noContent()
+    }
+    if (req.method === 'DELETE' && pathname.startsWith('/api/entries/')) {
+      await db.deleteEntry(env.DB, user, param('/api/entries/'))
+      return noContent()
+    }
+
+    if (pathname.startsWith('/api/weights/') && (req.method === 'PUT' || req.method === 'DELETE')) {
+      const date = dateKey.safeParse(param('/api/weights/'))
+      if (!date.success) throw new BadRequest()
+      if (req.method === 'DELETE') await db.deleteWeight(env.DB, user, date.data)
+      else
+        await db.putWeight(env.DB, user, date.data, (await readBody(req, z.pick(weightEntrySchema, { kg: true }))).kg)
+      return noContent()
+    }
+
+    if (route === 'PUT /api/profile') {
+      await db.putProfile(env.DB, user, (await readBody(req, z.object({ profile: profileSchema }))).profile)
+      return noContent()
+    }
+
+    if (route === 'POST /api/import') {
+      const raw = await req.json().catch(() => undefined)
+      const mode = z.object({ mode: z.enum(['replace', 'merge']) }).safeParse(raw)
+      if (!mode.success) throw new BadRequest()
+      let diary
+      try {
+        diary = parseBackup(raw)
+      } catch {
+        throw new BadRequest()
+      }
+      await db.importDiary(env.DB, user, diary, mode.data.mode)
+      return noContent()
+    }
+  } catch (e) {
+    if (e instanceof BadRequest) return json({ error: 'bad request' }, 400)
+    throw e
+  }
+
+  return json({ error: 'not found' }, 404)
+}
+
+export default {
+  async fetch(req, env) {
+    if (new URL(req.url).pathname.startsWith('/api/')) return handleApi(req, env)
+    return env.ASSETS.fetch(req)
+  },
+} satisfies ExportedHandler<Env>

@@ -2,28 +2,84 @@
 
 _kal_ — Hebrew for “light / easy”, and it sounds like “cal”. Icon source: `brand/icon.svg`.
 
-A mobile-first calorie & macro diary with weight tracking and a TDEE that learns from your own data. English and Hebrew (RTL). All data stays in your browser.
+A mobile-first calorie & macro diary with weight tracking and a TDEE that learns from your own data. English and Hebrew (RTL). The diary is saved to your account on the server (Cloudflare D1), so it's the same on every device; the browser keeps only settings.
 
 ```bash
 npm install
-npm run dev      # http://localhost:5173
-npm run build    # static site in dist/ — host anywhere (Netlify, Vercel, GitHub Pages…)
+npm run db:migrate:local                       # once, and after adding a migration: set up the local D1 database
+npm run user -- add you@example.com --local    # once: an account to sign in with locally
+npm run dev      # http://localhost:5173 — the app and the API (Worker + local D1) together
+npm run build    # app in dist/client, Worker in dist/kal
+npm run deploy   # apply D1 migrations, then deploy to Cloudflare Workers (pushing to main deploys too)
+npm run user -- add friend@example.com   # give someone an account (see "Adding people")
 npm run check    # format + lint + typecheck + tests + build — the same gate CI runs (staged files are also formatted/linted on commit)
 ```
 
 ## Quality gates
 
 - **TypeScript** in strict mode plus `noUncheckedIndexedAccess`, `noImplicitReturns` and `noImplicitOverride`.
-- **Runtime validation** (`src/schema.ts`, zod): everything that crosses a trust boundary (localStorage on load, backup files, AI responses) is parsed. Bad rows are dropped one at a time, so one corrupt record never breaks the app or wipes the rest. Forms validate with the same schemas, so they can't save what would be dropped on reload.
+- **Runtime validation** (`src/schema.ts`, zod): everything that crosses a trust boundary (API requests on the server, the diary as it arrives in the app, backup files, AI responses) is parsed. Bad rows are dropped one at a time, so one corrupt record never breaks the app or wipes the rest. Forms validate with the same schemas, so they can't save what would be dropped on reload.
 - **Tests** (Vitest + Testing Library, `*.test.ts(x)` next to the code): TDEE math, date handling across DST, AI/Open Food Facts parsing, backup import, store sanitizing, and an app smoke test. `npm run test:watch` while developing, `npm run coverage` for a report.
 - **Toolchain**: [Vite+](https://viteplus.dev) (`vp`) — dev/build, Vitest, oxlint and oxfmt, all configured in `vite.config.ts`. `npm run fmt` to format.
 - **Lint** (oxlint via `vp lint`, `--deny-warnings`): correctness rules plus hooks deps, no `any`, no in-place `sort`/`reverse`, no import cycles.
-- **Resilience**: error boundaries (root + per tab), timeouts on every network call, abortable searches, and a cross-tab storage sync.
+- **Resilience**: error boundaries (root + per tab), timeouts on every network call, abortable searches, saves that run in order and reload from the server on failure, and settings kept in step across tabs.
 - **Accessibility**: interactive primitives (`src/components/` — Sheet, Segmented/Tabs, Chips, Switch, fields) are built on [React Aria Components](https://react-spectrum.adobe.com/react-aria/), so focus management, keyboard/RTL navigation and ARIA wiring come from a tested library. Forms show errors next to the field (`aria-invalid` + `aria-describedby`) and focus the first invalid one.
 - **Styling**: `src/index.css` holds tokens, base element styles and page layout; each reusable component keeps its own CSS module next to it.
 - **CI**: `.github/workflows/ci.yml` runs the same gate on every push and PR.
 
-When the persisted shape changes, bump `STORAGE_VERSION` in `src/store.ts` and add a `migrate` step.
+When the shape of the settings kept in the browser changes, bump `STORAGE_VERSION` in `src/store.ts` and add a `migrate` step. Database changes go in a new file in `migrations/`.
+
+## Server and sign-in
+
+The diary lives only in D1 (SQLite); the app holds it in memory while open and never writes it to the browser.
+
+- **API** (`worker/index.ts`): a Cloudflare Worker serving `/api/*`; everything else is the static app. `GET /api/diary` loads the whole diary; adds, edits and deletes are small requests that the app sends in order in the background, showing the change at once. If a save fails, the app reloads the diary from the server and says so. It also reloads when it comes back to the foreground, so edits from another device show up.
+- **Database** (`migrations/`, `worker/db.ts`): `entries`, `weights` and `profiles`, every row keyed by the user's email; `users`, `sessions` and `login_failures` for sign-in.
+- **Sign-in** (`worker/auth.ts`, `worker/password.ts`): email + password. There is no sign-up: the owner adds people with `npm run user` (see [Adding people](#adding-people)) and tells them their password.
+  - Passwords are hashed with PBKDF2-SHA256 (100,000 iterations, a random salt each), on your machine when you add a user.
+  - Signing in sets an HttpOnly, Secure, SameSite cookie with a random token, valid 180 days; the database keeps only its SHA-256. Signing out ends that device's session.
+  - After 10 wrong passwords for an email within 15 minutes, that email is locked for the rest of the window. Unknown emails take as long to reject as wrong passwords, so they can't be told apart.
+  - Writes coming from another website's page are refused (Origin check), on top of the SameSite cookie.
+- **Moving from the old version**: a diary saved in a browser by the earlier local-only version is uploaded once on the first sign-in (merged into the account), then removed from the browser.
+- AI keys, theme and language stay in the browser and never reach the server.
+
+### Database changes
+
+The `kal` D1 database already exists (`wrangler.jsonc`). The GitHub deploy does **not** change the database, so its token needs no D1 permission. When a change adds a file to `migrations/`, apply it from your machine **before** pushing:
+
+```bash
+npm run db:migrate    # applies new files in migrations/ to the live database (needs `npx wrangler login` once)
+```
+
+`npm run deploy` (a deploy from your machine) does this for you.
+
+## Adding people
+
+There is no sign-up page: only people you add can sign in. Run these from the project folder on your machine. They change the live database, so you need to be logged in to Cloudflare once with `npx wrangler login`.
+
+**Add someone** (or reset their password):
+
+```bash
+npm run user -- add friend@example.com
+```
+
+It asks for the password twice; nothing is shown while you type. Use at least 8 characters. Then tell them the email and password, and they sign in on the site. Running `add` for an email that already exists sets a new password and signs that account out everywhere, so this is also how to reset a forgotten password.
+
+**See who has an account:**
+
+```bash
+npm run user -- list
+```
+
+**Remove someone:**
+
+```bash
+npm run user -- remove friend@example.com
+```
+
+This signs them out and stops them signing in. Their diary stays in the database; adding the same email again gives it back.
+
+Add `--local` to any of these to work on the local development database (`npm run dev`) instead of the live one.
 
 ## Features
 
@@ -49,7 +105,7 @@ When the persisted shape changes, bump `STORAGE_VERSION` in `src/store.ts` and a
 | OpenAI              | yours | yes    | model name editable (default `gpt-5-mini`)                                                                                                          |
 | Google Gemini       | yours | yes    | model name editable (default `gemini-2.5-flash`)                                                                                                    |
 
-Keys are stored in `localStorage` and sent straight from the browser to the provider — there is no backend. That's fine for a personal app; don't deploy it with a key baked in.
+Keys are stored in `localStorage` (they never go to the Kal server) and sent straight from the browser to the provider. That's fine for a personal app; don't deploy it with a key baked in.
 
 ## Code map
 
@@ -58,5 +114,8 @@ Keys are stored in `localStorage` and sent straight from the browser to the prov
 - `src/lib/off.ts` / `src/lib/foods.ts` — Open Food Facts + built-in DB
 - `src/lib/i18n.ts` — English/Hebrew strings
 - `src/schema.ts` — zod schemas for stored data, backups and parsing helpers
-- `src/store.ts` — zustand store persisted to localStorage (`calorie-diary-v1`), sanitized on load; the first save asks the browser for persistent storage (`src/lib/persistStorage.ts`)
+- `src/store.ts` — zustand store: the diary, loaded from and saved to the API (`src/lib/api.ts`); only settings persist in localStorage (`calorie-diary-v1`)
+- `src/components/DiaryGate.tsx` — loading / sign-in / retry screens until the diary has loaded
+- `worker/` — the API: routes (`index.ts`), sign-in and sessions (`auth.ts`, `password.ts`), D1 queries (`db.ts`); tests run the real SQL on Node's built-in SQLite (`worker/test/memoryD1.ts`)
+- `migrations/` — D1 schema
 - `src/pages/*` — Diary, AddFood, Weight, Stats, Settings

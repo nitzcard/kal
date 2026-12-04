@@ -2,37 +2,79 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import App from './App'
 import { ErrorBoundary } from './components/ErrorBoundary'
-import { STORAGE_KEY, useStore } from './store'
+import { useStore } from './store'
+import { FAKE_PASSWORD, fakeServer } from './test/fakeServer'
 
 beforeEach(() => {
   vi.stubGlobal('scrollTo', () => {}) // not implemented in jsdom
   localStorage.clear()
   location.hash = ''
-  useStore.setState({ entries: [], weights: [], profile: null })
+  useStore.setState({ entries: [], weights: [], profile: null, status: 'loading', user: null })
   useStore.getState().setSettings({ lang: 'en' })
 })
 afterEach(cleanup)
 
 describe('App smoke test', () => {
-  it('renders the diary and switches to settings', () => {
+  it('loads the diary from the server, then switches to settings', async () => {
     render(<App />)
-    expect(screen.getAllByText('Breakfast').length).toBeGreaterThan(0)
+    expect(screen.getByText('Loading your diary…')).toBeTruthy()
+    expect((await screen.findAllByText('Breakfast')).length).toBeGreaterThan(0)
     fireEvent.click(screen.getByRole('button', { name: /settings/i }))
     expect(location.hash).toBe('#/settings')
+    expect(await screen.findByText('Signed in as me@test')).toBeTruthy()
   })
 
-  it('survives corrupted storage', async () => {
-    localStorage.setItem(
-      STORAGE_KEY,
-      JSON.stringify({
-        state: { entries: [{ bogus: true }], weights: 'x', profile: 7 },
-        version: 1,
-      }),
-    )
-    await act(() => useStore.persist.rehydrate())
-    expect(useStore.getState().entries).toEqual([])
+  it('asks to sign in without a session, then loads the diary', async () => {
+    let signedIn = false
+    const server = fakeServer()
+    server.intercept((method, path) => {
+      if (path === '/api/login' && method === 'POST') signedIn = true
+      return path === '/api/diary' && !signedIn ? new Response(null, { status: 401 }) : undefined
+    })
     render(<App />)
-    expect(screen.getAllByText('Breakfast').length).toBeGreaterThan(0)
+    const email = await screen.findByLabelText('Email')
+    const password = screen.getByLabelText('Password')
+    expect(password.getAttribute('type')).toBe('password')
+
+    fireEvent.change(email, { target: { value: 'me@test' } })
+    fireEvent.change(password, { target: { value: FAKE_PASSWORD } })
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Sign in' })))
+    expect((await screen.findAllByText('Breakfast')).length).toBeGreaterThan(0)
+
+    fireEvent.click(screen.getByRole('button', { name: /settings/i }))
+    await act(async () => fireEvent.click(await screen.findByRole('button', { name: 'Sign out' })))
+    expect(await screen.findByLabelText('Email')).toBeTruthy()
+    expect(server.calls).toContain('POST /api/logout')
+    expect(useStore.getState()).toMatchObject({ entries: [], user: null })
+  })
+
+  it('says so when the password is wrong', async () => {
+    fakeServer().intercept((_, path) => (path === '/api/diary' ? new Response(null, { status: 401 }) : undefined))
+    render(<App />)
+    fireEvent.change(await screen.findByLabelText('Email'), { target: { value: 'me@test' } })
+    fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'wrong pass' } })
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Sign in' })))
+    expect((await screen.findByRole('alert')).textContent).toBe('Wrong email or password.')
+  })
+
+  it('offers a retry when the server cannot be reached', async () => {
+    const server = fakeServer()
+    let down = true
+    server.intercept(() => (down ? new Response(null, { status: 404 }) : undefined))
+    render(<App />)
+    await screen.findByText('Can’t reach the server')
+    down = false
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Try again' })))
+    expect((await screen.findAllByText('Breakfast')).length).toBeGreaterThan(0)
+  })
+
+  it('survives a corrupted diary from the server', async () => {
+    fakeServer().intercept(() =>
+      Response.json({ user: 'me@test', entries: [{ bogus: true }], weights: 'x', profile: 7 }),
+    )
+    render(<App />)
+    expect((await screen.findAllByText('Breakfast')).length).toBeGreaterThan(0)
+    expect(useStore.getState().entries).toEqual([])
   })
 
   it('shows a recovery screen instead of a blank page on a render error', () => {

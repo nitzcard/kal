@@ -1,11 +1,24 @@
-// Cloudflare Workers: the built app as static assets. No server code: AI calls go straight from the browser with
-// the user's own keys. Deploy: `npm run deploy` (or .github/workflows/deploy.yml on every push to main).
+// Cloudflare Workers: the static app, plus a small API under /api/* that syncs the diary to D1 (SQLite).
+// AI calls still go straight from the browser with the user's own keys; those keys never reach the server.
+// Sign-in is email + password, with accounts added by the owner (`npm run user`, README → "Server and sign-in").
+// Deploy: `npm run deploy` (or .github/workflows/deploy.yml on every push to main).
 {
   "name": "kal",
   "compatibility_date": "2026-11-01",
+  "main": "./worker/index.ts",
   "assets": {
-    "directory": "./dist",
+    "binding": "ASSETS",
     "not_found_handling": "single-page-application",
+    // Only the API runs code; every other request is served straight from the static assets.
+    "run_worker_first": ["/api/*"],
   },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "kal",
+      "database_id": "96c6d758-2f01-4eba-906d-889e0b3be300",
+      "migrations_dir": "./migrations",
+    },
+  ],
   "observability": { "enabled": true },
 }

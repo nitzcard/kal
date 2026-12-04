@@ -12,7 +12,7 @@ interface State {
 
 /**
  * Last line of defence: a render error shows a recovery screen instead of a
- * blank page. Data lives in localStorage, so reloading is always safe.
+ * blank page. The diary lives on the server, so reloading is always safe.
  */
 export class ErrorBoundary extends Component<Props, State> {
   override state: State = { error: null }

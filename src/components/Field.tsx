@@ -9,6 +9,8 @@ export function TextField({
   name,
   isRequired,
   autoFocus,
+  type,
+  autoComplete,
 }: {
   label: string
   value: string
@@ -16,6 +18,8 @@ export function TextField({
   name?: string
   isRequired?: boolean
   autoFocus?: boolean
+  type?: 'text' | 'email' | 'password'
+  autoComplete?: string
 }) {
   return (
     <AriaTextField
@@ -25,9 +29,12 @@ export function TextField({
       name={name}
       isRequired={isRequired}
       autoFocus={autoFocus}
+      type={type}
+      autoComplete={autoComplete}
     >
       <Label>{label}</Label>
-      <Input className={s.input} dir={value ? 'auto' : undefined} />
+      {/* Emails and passwords are always left-to-right, even in the Hebrew UI. */}
+      <Input className={s.input} dir={type && type !== 'text' ? 'ltr' : value ? 'auto' : undefined} />
       <FieldError className={s.error} />
     </AriaTextField>
   )

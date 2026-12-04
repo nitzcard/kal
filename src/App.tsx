@@ -7,6 +7,7 @@ import { oneOf } from './lib/guards'
 import { Icon } from './components/ui'
 import { ErrorBoundary } from './components/ErrorBoundary'
 import { Toaster } from './components/Toast'
+import { DiaryGate } from './components/DiaryGate'
 import Diary from './pages/Diary'
 import SettingsPage from './pages/Settings'
 
@@ -104,19 +105,21 @@ export default function App() {
         </nav>
         <main className="main">
           <ErrorBoundary key={tab}>
-            <Suspense fallback={null}>
-              {tab === 'diary' && <Diary date={date} setDate={setDate} goSettings={() => setTab('settings')} />}
-              {tab === 'weight' && <WeightPage />}
-              {tab === 'stats' && (
-                <Stats
-                  openDay={(d) => {
-                    setDate(d)
-                    setTab('diary')
-                  }}
-                />
-              )}
-              {tab === 'settings' && <SettingsPage />}
-            </Suspense>
+            <DiaryGate>
+              <Suspense fallback={null}>
+                {tab === 'diary' && <Diary date={date} setDate={setDate} goSettings={() => setTab('settings')} />}
+                {tab === 'weight' && <WeightPage />}
+                {tab === 'stats' && (
+                  <Stats
+                    openDay={(d) => {
+                      setDate(d)
+                      setTab('diary')
+                    }}
+                  />
+                )}
+                {tab === 'settings' && <SettingsPage />}
+              </Suspense>
+            </DiaryGate>
           </ErrorBoundary>
         </main>
         <Toaster />

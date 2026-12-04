@@ -1,0 +1,116 @@
+/**
+ * The diary in D1, one user at a time. Rows arrive already validated (src/schema.ts) and are checked again on the
+ * way out, so one bad row can never break loading the diary.
+ */
+import { z } from 'zod/mini'
+import type { DataSnapshot, FoodEntry, Profile } from '../src/types'
+import { foodEntrySchema, parseRows, profileSchema } from '../src/schema'
+
+/** Rows per INSERT: they travel as one JSON parameter, which D1 caps at 2 MB. */
+const CHUNK = 1000
+
+const entryRow = z.object({ data: z.string() })
+const weightRow = z.object({ date: z.string(), kg: z.number() })
+
+function parseJson<T>(schema: z.ZodMiniType<T>, json: string): T | null {
+  try {
+    const r = schema.safeParse(JSON.parse(json))
+    return r.success ? r.data : null
+  } catch {
+    return null
+  }
+}
+
+export async function loadDiary(db: D1Database, user: string): Promise<DataSnapshot> {
+  const [entries, weights, profile] = await db.batch([
+    db.prepare("SELECT data FROM entries WHERE user_id = ?1 ORDER BY date, data ->> '$.createdAt'").bind(user),
+    db.prepare('SELECT date, kg FROM weights WHERE user_id = ?1 ORDER BY date').bind(user),
+    db.prepare('SELECT data FROM profiles WHERE user_id = ?1').bind(user),
+  ])
+  return {
+    entries: parseRows(entryRow, entries?.results)
+      .rows.map((r) => parseJson(foodEntrySchema, r.data))
+      .filter((e) => e !== null),
+    weights: parseRows(weightRow, weights?.results).rows,
+    profile: parseRows(entryRow, profile?.results).rows.map((r) => parseJson(profileSchema, r.data))[0] ?? null,
+  }
+}
+
+function chunks<T>(rows: T[]): T[][] {
+  const out: T[][] = []
+  for (let i = 0; i < rows.length; i += CHUNK) out.push(rows.slice(i, i + CHUNK))
+  return out
+}
+
+const upsertEntries = (db: D1Database, user: string, entries: FoodEntry[]) =>
+  chunks(entries).map((rows) =>
+    db
+      .prepare(
+        `INSERT INTO entries (user_id, id, date, data)
+         SELECT ?1, j.value ->> 'id', j.value ->> 'date', j.value FROM json_each(?2) AS j WHERE true
+         ON CONFLICT (user_id, id) DO UPDATE SET date = excluded.date, data = excluded.data`,
+      )
+      .bind(user, JSON.stringify(rows)),
+  )
+
+const upsertWeights = (db: D1Database, user: string, weights: { date: string; kg: number }[]) =>
+  chunks(weights).map((rows) =>
+    db
+      .prepare(
+        `INSERT INTO weights (user_id, date, kg)
+         SELECT ?1, j.value ->> 'date', j.value ->> 'kg' FROM json_each(?2) AS j WHERE true
+         ON CONFLICT (user_id, date) DO UPDATE SET kg = excluded.kg`,
+      )
+      .bind(user, JSON.stringify(rows)),
+  )
+
+const upsertProfile = (db: D1Database, user: string, profile: Profile) =>
+  db
+    .prepare(
+      'INSERT INTO profiles (user_id, data) VALUES (?1, ?2) ON CONFLICT (user_id) DO UPDATE SET data = excluded.data',
+    )
+    .bind(user, JSON.stringify(profile))
+
+export async function putEntries(db: D1Database, user: string, entries: FoodEntry[]) {
+  if (entries.length > 0) await db.batch(upsertEntries(db, user, entries))
+}
+
+export async function deleteEntry(db: D1Database, user: string, id: string) {
+  await db.prepare('DELETE FROM entries WHERE user_id = ?1 AND id = ?2').bind(user, id).run()
+}
+
+export async function putWeight(db: D1Database, user: string, date: string, kg: number) {
+  await db.batch(upsertWeights(db, user, [{ date, kg }]))
+}
+
+export async function deleteWeight(db: D1Database, user: string, date: string) {
+  await db.prepare('DELETE FROM weights WHERE user_id = ?1 AND date = ?2').bind(user, date).run()
+}
+
+export async function putProfile(db: D1Database, user: string, profile: Profile) {
+  await upsertProfile(db, user, profile).run()
+}
+
+/**
+ * Write a whole diary in one transaction. `replace` makes the stored diary exactly `d` (backup import, reset);
+ * `merge` adds it to what's stored and keeps a stored profile (the one-time upload of a browser's old local diary).
+ */
+export async function importDiary(db: D1Database, user: string, d: DataSnapshot, mode: 'replace' | 'merge') {
+  const stmts: D1PreparedStatement[] = []
+  if (mode === 'replace') {
+    for (const table of ['entries', 'weights', 'profiles']) {
+      stmts.push(db.prepare(`DELETE FROM ${table} WHERE user_id = ?1`).bind(user))
+    }
+  }
+  stmts.push(...upsertEntries(db, user, d.entries), ...upsertWeights(db, user, d.weights))
+  if (d.profile) {
+    stmts.push(
+      mode === 'replace'
+        ? upsertProfile(db, user, d.profile)
+        : db
+            .prepare('INSERT INTO profiles (user_id, data) VALUES (?1, ?2) ON CONFLICT (user_id) DO NOTHING')
+            .bind(user, JSON.stringify(d.profile)),
+    )
+  }
+  await db.batch(stmts)
+}

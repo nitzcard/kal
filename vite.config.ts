@@ -14,12 +14,13 @@ export default defineConfig({
   },
   test: {
     environment: 'jsdom',
-    include: ['src/**/*.test.{ts,tsx}'],
+    include: ['src/**/*.test.{ts,tsx}', 'worker/**/*.test.ts'],
+    setupFiles: ['src/test/setup.ts'],
     restoreMocks: true,
     unstubGlobals: true,
     coverage: {
       provider: 'v8',
-      include: ['src/lib/**', 'src/schema.ts', 'src/store.ts'],
+      include: ['src/lib/**', 'src/schema.ts', 'src/store.ts', 'worker/**'],
       reporter: ['text', 'html'],
     },
   },
@@ -90,5 +91,11 @@ export default defineConfig({
       },
     ],
   },
-  plugins: lazyPlugins(() => [react()]),
+  plugins: lazyPlugins(async () => {
+    // The Cloudflare plugin runs the Worker (worker/index.ts) and a local D1 inside `vp dev`, and builds it with the
+    // app. Unit tests don't need it: the Worker's tests use an in-memory SQLite instead.
+    if (process.env.VITEST) return [react()]
+    const { cloudflare } = await import('@cloudflare/vite-plugin')
+    return [react(), cloudflare()]
+  }),
 })

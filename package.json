@@ -7,7 +7,7 @@
     "dev": "vp dev",
     "build": "tsc -b && vp build",
     "preview": "vp preview",
-    "deploy": "npm run build && npx -y wrangler@4 deploy",
+    "deploy": "npm run build && npm run db:migrate && wrangler deploy",
     "typecheck": "tsc -b",
     "lint": "vp lint --deny-warnings",
     "lint:fix": "vp lint --fix",
@@ -16,7 +16,10 @@
     "test:watch": "vp test",
     "coverage": "vp test run --coverage",
     "check": "vp check && vp lint --deny-warnings && vp test run && vp build",
-    "prepare": "vp config"
+    "prepare": "vp config",
+    "db:migrate:local": "wrangler d1 migrations apply kal --local",
+    "user": "vpx scripts/user.ts",
+    "db:migrate": "wrangler d1 migrations apply kal --remote"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.14.0",
@@ -28,6 +31,8 @@
     "zustand": "^5.1.0"
   },
   "devDependencies": {
+    "@cloudflare/vite-plugin": "^1.72.1",
+    "@cloudflare/workers-types": "^5.20261202.1",
     "@testing-library/react": "^16.3.3",
     "@types/node": "^24.19.2",
     "@types/react": "^19.3.0",
@@ -38,7 +43,8 @@
     "typescript": "~7.0.2",
     "vite": "npm:@voidzero-dev/vite-plus-core@8.3.8001",
     "vite-plus": "1.8.0",
-    "vitest": "5.1.1"
+    "vitest": "5.1.1",
+    "wrangler": "^4.171.0"
   },
   "overrides": {
     "vite": "npm:@voidzero-dev/vite-plus-core@8.3.8001",
@@ -46,5 +52,9 @@
   },
   "engines": {
     "node": "^22.18.0 || ^24.11.0 || >=26.0.0"
+  },
+  "allowScripts": {
+    "workerd@1.20261201.1": true,
+    "esbuild@0.28.2": true
   }
 }

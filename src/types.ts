@@ -74,3 +74,10 @@ export interface EstimatedItem extends Macros {
   name: string
   amount: string
 }
+
+/** The whole diary: what the server stores per user and a backup file holds. */
+export interface DataSnapshot {
+  entries: FoodEntry[]
+  weights: WeightEntry[]
+  profile: Profile | null
+}

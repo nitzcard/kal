@@ -1,9 +1,11 @@
 import { create } from 'zustand'
 import { createJSONStorage, persist } from 'zustand/middleware'
-import type { FoodEntry, Profile, Settings, WeightEntry } from './types'
-import { requestPersistentStorage } from './lib/persistStorage'
+import type { DataSnapshot, FoodEntry, Profile, Settings, WeightEntry } from './types'
+export type { DataSnapshot } from './types'
+import { api, ApiError, signOut as signOutRequest } from './lib/api'
 import { isRecord } from './lib/guards'
 import {
+  BACKUP_APP,
   dedupeEntries,
   dedupeWeights,
   foodEntrySchema,
@@ -19,8 +21,14 @@ export const DEFAULT_MODELS = {
   gemini: 'gemini-2.5-flash',
 } as const satisfies Settings['models']
 
+/** Only settings are kept in the browser (the name is from when the whole diary lived here). */
 export const STORAGE_KEY = 'calorie-diary-v1'
-const STORAGE_VERSION = 1
+const STORAGE_VERSION = 2
+/**
+ * A diary saved in this browser before the server held it, waiting for its one-time upload. Set by the version 1 →
+ * 2 migration below, removed once the server has it.
+ */
+export const LEGACY_DIARY_KEY = 'kal-legacy-diary'
 
 export const defaultSettings = (): Settings => ({
   lang: typeof navigator !== 'undefined' && navigator.language?.startsWith('he') ? 'he' : 'en',
@@ -30,17 +38,28 @@ export const defaultSettings = (): Settings => ({
   models: { ...DEFAULT_MODELS },
 })
 
-export interface DataSnapshot {
-  entries: FoodEntry[]
-  weights: WeightEntry[]
-  profile: Profile | null
-}
-
-interface PersistedState extends DataSnapshot {
+interface PersistedState {
   settings: Settings
 }
 
-interface State extends PersistedState {
+/**
+ * - `loading`: the diary hasn't arrived yet
+ * - `ready`: the diary is loaded; edits show at once and are saved to the server in the background
+ * - `signedOut`: no valid session; the sign-in form shows
+ * - `unreachable` / `error`: the first load failed (no connection or no API here / the server failed)
+ */
+export type DiaryStatus = 'loading' | 'ready' | 'signedOut' | 'unreachable' | 'error'
+
+interface State extends PersistedState, DataSnapshot {
+  status: DiaryStatus
+  /** The signed-in email. */
+  user: string | null
+  /** Counts failed saves, so the UI can say so. */
+  saveErrors: number
+  /** Fetch the diary from the server, replacing what's shown. */
+  load: () => Promise<void>
+  /** End this device's session and forget the diary shown. */
+  signOut: () => Promise<void>
   addEntries: (e: FoodEntry[]) => void
   updateEntry: (id: string, patch: Partial<Omit<FoodEntry, 'id'>>) => void
   deleteEntry: (id: string) => void
@@ -61,10 +80,10 @@ export const uid = (): string =>
 const byDate = (a: WeightEntry, b: WeightEntry) => a.date.localeCompare(b.date)
 
 /**
- * Turn whatever is in localStorage into a valid state. Invalid rows are dropped
+ * Turn whatever is in storage (or comes from the server) into a valid diary and settings. Invalid rows are dropped
  * individually so a single corrupt record can't break the app or lose the rest.
  */
-export function sanitizePersisted(persisted: unknown): PersistedState {
+export function sanitizePersisted(persisted: unknown): PersistedState & DataSnapshot {
   const p = isRecord(persisted) ? persisted : {}
   const base = defaultSettings()
   const s = settingsPatchSchema.safeParse(p.settings)
@@ -83,48 +102,192 @@ export function sanitizePersisted(persisted: unknown): PersistedState {
   }
 }
 
+/*
+ * Saving: the diary is shown from memory and the server is the only copy. Each edit updates the screen at once and
+ * queues its request; requests run one at a time, in order, so an add is saved before its edit. When a save fails,
+ * the diary is reloaded from the server, so the screen never shows something that wasn't saved. A reload asked for
+ * while saves are queued waits for them, so it can't bring back a row that is about to be deleted.
+ */
+let queue: Promise<void> = Promise.resolve()
+let queued = 0
+let reloadAfterSaves = false
+/** Saves ever started; a load that sees this change while in flight knows its answer may be stale. */
+let savesStarted = 0
+/** Loads ever started; only the latest one may apply its answer. */
+let loads = 0
+
+function save(request: () => Promise<unknown>) {
+  queued++
+  savesStarted++
+  queue = queue
+    .then(request)
+    .then(
+      () => {},
+      (e: unknown) => {
+        console.warn('Save failed', e)
+        reloadAfterSaves = true
+        useStore.setState((s) => ({
+          saveErrors: s.saveErrors + 1,
+          ...(e instanceof ApiError && e.failure === 'signedOut' ? { status: 'signedOut' as const } : {}),
+        }))
+      },
+    )
+    .finally(() => {
+      queued--
+      if (queued === 0 && reloadAfterSaves) void useStore.getState().load()
+    })
+}
+
+/** Resolves once every save queued so far has finished (or failed). */
+export const savesSettled = (): Promise<void> => queue
+
+/** Upload a diary this browser kept before the server held it; it merges into whatever the account has. */
+async function uploadLegacyDiary(): Promise<boolean> {
+  const raw = localStorage.getItem(LEGACY_DIARY_KEY)
+  if (raw == null) return false
+  let d: DataSnapshot | null = null
+  try {
+    d = sanitizePersisted(JSON.parse(raw))
+  } catch {
+    // Unreadable: nothing to upload.
+  }
+  if (d && (d.entries.length > 0 || d.weights.length > 0 || d.profile)) {
+    const { entries, weights, profile } = d
+    await api('POST', '/api/import', { app: BACKUP_APP, entries, weights, profile, mode: 'merge' })
+  }
+  localStorage.removeItem(LEGACY_DIARY_KEY)
+  return true
+}
+
 export const useStore = create<State>()(
-  persist(
-    (set) => ({
+  persist<State, [], [], PersistedState>(
+    (set, get) => ({
       entries: [],
       weights: [],
       profile: null,
       settings: defaultSettings(),
+      status: 'loading',
+      user: null,
+      saveErrors: 0,
+      load: async () => {
+        if (queued > 0) {
+          reloadAfterSaves = true
+          return
+        }
+        reloadAfterSaves = false
+        const load = ++loads
+        const savesBefore = savesStarted
+        try {
+          if (await uploadLegacyDiary()) {
+            if (load === loads) await get().load()
+            return
+          }
+          const body: unknown = await (await api('GET', '/api/diary')).json()
+          // A newer load is on its way and will answer instead.
+          if (load !== loads) return
+          // An edit made while this was loading is newer than what arrived: load again once it is saved (or now,
+          // if it already is), so the screen never goes back to the older diary.
+          if (savesStarted !== savesBefore) {
+            if (queued > 0) reloadAfterSaves = true
+            else await get().load()
+            return
+          }
+          const { entries, weights, profile } = sanitizePersisted(body)
+          const user = isRecord(body) && typeof body.user === 'string' ? body.user : null
+          set({ entries, weights, profile, user, status: 'ready' })
+        } catch (e) {
+          if (load !== loads) return
+          console.warn('Loading the diary failed', e)
+          const failure = e instanceof ApiError ? e.failure : 'server'
+          const status: DiaryStatus =
+            failure === 'signedOut' ? 'signedOut' : failure === 'unreachable' ? 'unreachable' : 'error'
+          // A failed refresh keeps the diary on screen; only a sign-out (or a failed first load) replaces it.
+          if (get().status !== 'ready' || status === 'signedOut') set({ status })
+        }
+      },
       addEntries: (e) => {
-        requestPersistentStorage()
+        if (e.length === 0) return
         set((s) => ({ entries: [...s.entries, ...e] }))
+        // The server caps one request at 200 entries.
+        for (let i = 0; i < e.length; i += 200) {
+          const entries = e.slice(i, i + 200)
+          save(() => api('POST', '/api/entries', { entries }))
+        }
       },
-      updateEntry: (id, patch) =>
-        set((s) => ({ entries: s.entries.map((x) => (x.id === id ? { ...x, ...patch, id } : x)) })),
-      deleteEntry: (id) => set((s) => ({ entries: s.entries.filter((x) => x.id !== id) })),
+      updateEntry: (id, patch) => {
+        const old = get().entries.find((x) => x.id === id)
+        if (!old) return
+        const next = { ...old, ...patch, id }
+        set((s) => ({ entries: s.entries.map((x) => (x.id === id ? next : x)) }))
+        save(() => api('POST', '/api/entries', { entries: [next] }))
+      },
+      deleteEntry: (id) => {
+        set((s) => ({ entries: s.entries.filter((x) => x.id !== id) }))
+        save(() => api('DELETE', `/api/entries/${encodeURIComponent(id)}`))
+      },
       setWeight: (date, kg) => {
-        requestPersistentStorage()
         set((s) => ({ weights: [...s.weights.filter((w) => w.date !== date), { date, kg }].toSorted(byDate) }))
+        save(() => api('PUT', `/api/weights/${date}`, { kg }))
       },
-      deleteWeight: (date) => set((s) => ({ weights: s.weights.filter((w) => w.date !== date) })),
-      setProfile: (profile) => set({ profile }),
+      deleteWeight: (date) => {
+        set((s) => ({ weights: s.weights.filter((w) => w.date !== date) }))
+        save(() => api('DELETE', `/api/weights/${date}`))
+      },
+      setProfile: (profile) => {
+        set({ profile })
+        save(() => api('PUT', '/api/profile', { profile }))
+      },
       setSettings: (patch) => set((s) => ({ settings: { ...s.settings, ...patch } })),
-      importData: (d) => set({ entries: d.entries, weights: d.weights.toSorted(byDate), profile: d.profile }),
-      resetData: () => set({ entries: [], weights: [], profile: null }),
+      importData: (d) => {
+        const weights = d.weights.toSorted(byDate)
+        set({ entries: d.entries, weights, profile: d.profile })
+        save(() => api('POST', '/api/import', { app: BACKUP_APP, ...d, weights, mode: 'replace' }))
+      },
+      resetData: () => {
+        set({ entries: [], weights: [], profile: null })
+        save(() => api('POST', '/api/import', { entries: [], weights: [], profile: null, mode: 'replace' }))
+      },
+      signOut: async () => {
+        // Let pending edits reach the server while the session still works.
+        await queue
+        try {
+          await signOutRequest()
+        } catch (e) {
+          console.warn('Signing out failed', e)
+        }
+        set({ entries: [], weights: [], profile: null, user: null, status: 'signedOut' })
+      },
     }),
     {
       name: STORAGE_KEY,
       version: STORAGE_VERSION,
       storage: createJSONStorage(() => localStorage),
-      partialize: (s): PersistedState => ({
-        entries: s.entries,
-        weights: s.weights,
-        profile: s.profile,
-        settings: s.settings,
-      }),
+      // Only settings stay in the browser: the diary is never written here.
+      partialize: (s): PersistedState => ({ settings: s.settings }),
       // Add a case here whenever the persisted shape changes, and bump STORAGE_VERSION.
-      migrate: (persisted) => sanitizePersisted(persisted),
-      merge: (persisted, current) => ({ ...current, ...sanitizePersisted(persisted) }),
+      migrate: (persisted, version) => {
+        const p = sanitizePersisted(persisted)
+        // Version 1 kept the whole diary here. Hand it to the one-time upload instead of dropping it.
+        if (version < 2 && (p.entries.length > 0 || p.weights.length > 0 || p.profile)) {
+          const { entries, weights, profile } = p
+          const legacy = JSON.stringify({ entries, weights, profile })
+          try {
+            localStorage.setItem(LEGACY_DIARY_KEY, legacy)
+          } catch {
+            // No room for a second copy next to the old one (a diary near the storage quota). The old one is about
+            // to be replaced with settings anyway, so make room by dropping it first; the data is in `legacy`.
+            localStorage.removeItem(STORAGE_KEY)
+            localStorage.setItem(LEGACY_DIARY_KEY, legacy)
+          }
+        }
+        return { settings: p.settings }
+      },
+      merge: (persisted, current) => ({ ...current, settings: sanitizePersisted(persisted).settings }),
     },
   ),
 )
 
-// Keep tabs in sync: another tab writing the diary would otherwise be overwritten by this one.
+// Keep settings in step across tabs.
 if (typeof window !== 'undefined') {
   window.addEventListener('storage', (e) => {
     if (e.key === STORAGE_KEY) void useStore.persist.rehydrate()
