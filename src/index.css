@@ -1,18 +1,19 @@
 /* ==========================================================================
-   Design tokens — neutral greys + one sea-blue accent (Ghostty "Analyzed Dark" cursor, #5dd5d9). Dark mode is true OLED black;
-   no pure white anywhere. Red only means "over".
+   Design tokens — fig: plum-tinted neutrals with a fig-purple accent, and leaf green for fiber.
+   Dark mode is true OLED black; no pure white anywhere. Red only means "over".
    ========================================================================== */
 :root {
-  --bg: #ececea;
-  --surface: #f8f8f6;
-  --surface-2: #e5e5e3;
-  --text: #161616;
-  --muted: #575757;
-  --border: #dcdcda;
-  --track: #e0e0de;
-  --accent: #0b6a6d;
-  --accent-text: #f8f8f6;
-  --danger: #b02a21;
+  --bg: #f1eef4;
+  --surface: #fdfcfe;
+  --surface-2: #ebe6f0;
+  --text: #1e1724;
+  --muted: #5f5668;
+  --border: #e2dce8;
+  --track: #e2dbe9;
+  --accent: #74308f;
+  --leaf: #37722f;
+  --accent-text: #fdfcfe;
+  --danger: #b3261e;
   --shadow-lg: 0 8px 30px -10px rgb(0 0 0 / 0.18);
   --radius: 20px;
   --nav-h: 64px;
@@ -27,14 +28,15 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) {
     --bg: #000000;
-    --surface: #111111;
-    --surface-2: #1e1e1e;
-    --text: #cfcfcf;
-    --muted: #9a9a9a;
-    --border: #262626;
-    --track: #2a2a2a;
-    --accent: #5dd5d9;
-    --accent-text: #000000;
+    --surface: #131017;
+    --surface-2: #211c28;
+    --text: #d6d1dc;
+    --muted: #a199ac;
+    --border: #29232f;
+    --track: #302938;
+    --accent: #c79bf2;
+    --leaf: #93cf7e;
+    --accent-text: #17081f;
     --danger: #ff6a5c;
     --shadow-lg: 0 0 0 1px var(--border);
     color-scheme: dark;
@@ -42,14 +44,15 @@
 }
 :root[data-theme='dark'] {
   --bg: #000000;
-  --surface: #111111;
-  --surface-2: #1e1e1e;
-  --text: #cfcfcf;
-  --muted: #9a9a9a;
-  --border: #262626;
-  --track: #2a2a2a;
-  --accent: #5dd5d9;
-  --accent-text: #000000;
+  --surface: #131017;
+  --surface-2: #211c28;
+  --text: #d6d1dc;
+  --muted: #a199ac;
+  --border: #29232f;
+  --track: #302938;
+  --accent: #c79bf2;
+  --leaf: #93cf7e;
+  --accent-text: #17081f;
   --danger: #ff6a5c;
   --shadow-lg: 0 0 0 1px var(--border);
   color-scheme: dark;

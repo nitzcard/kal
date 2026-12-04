@@ -188,7 +188,7 @@ export default function Diary({
               target={targets.protein}
               color="var(--accent)"
             />
-            <MacroBar label={t('fiberMinShort')} value={totals.fiber} target={targets.fiber} color="var(--accent)" />
+            <MacroBar label={t('fiberMinShort')} value={totals.fiber} target={targets.fiber} color="var(--leaf)" />
             <div className="macro-plain">
               <span>{t('carbs')}</span>
               <strong className="num">
