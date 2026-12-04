@@ -11,8 +11,8 @@ export function InfoTip({ label, children }: { label: string; children: ReactNod
       <Button className="icon-btn small" aria-label={label}>
         <Icon name="info" size={18} />
       </Button>
-      <Popover className={s.popover} offset={10}>
-        <OverlayArrow className={s.arrow}>
+      <Popover className={`${s.popover} pop-bottom`} offset={10}>
+        <OverlayArrow className={`${s.arrow} pop-arrow`}>
           <svg width={16} height={8} viewBox="0 0 16 8" aria-hidden="true">
             <path d="M0 0L8 8L16 0" />
           </svg>

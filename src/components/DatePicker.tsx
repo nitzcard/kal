@@ -77,7 +77,7 @@ export function DateField({
           <Icon name="diary" size={18} />
         </Button>
       </Group>
-      <Popover className={s.popover}>
+      <Popover className={`${s.popover} pop-bottom`}>
         <Dialog className={s.dialog}>
           <MonthCalendar max={max} />
         </Dialog>
@@ -109,7 +109,7 @@ export function DateButton({
         {children}
       </Button>
       {/* No <Dialog> inside: the popover is then the dialog itself, so its hidden dismiss buttons are inside it too. */}
-      <Popover className={`${s.popover} ${s.dialog}`} aria-label={label}>
+      <Popover className={`${s.popover} ${s.dialog} pop-bottom`} aria-label={label}>
         <MonthCalendar
           value={value}
           max={max}
