@@ -79,6 +79,16 @@ export const settingsPatchSchema = z.partial(
   }),
 ) satisfies z.ZodMiniType<Partial<Record<keyof Settings, unknown>>>
 
+/** The preferences kept on the server (API keys stay in the browser). */
+export const syncedSettingsSchema = z.partial(
+  z.object({
+    lang: z.enum(['en', 'he']),
+    theme: z.enum(['system', 'light', 'dark']),
+    provider: z.enum(['anthropic', 'openai', 'gemini', 'free']),
+    models: providerStrings,
+  }),
+)
+
 /**
  * Parse a list leniently: keep valid rows and drop the rest, so one corrupt
  * record never wipes or crashes the whole diary.

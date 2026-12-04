@@ -60,7 +60,8 @@ export default function App() {
   useEffect(() => {
     if (lastTab.current === tab) return
     lastTab.current = tab
-    window.scrollTo({ top: 0 })
+    const app = document.querySelector('.app')
+    if (app) app.scrollTop = 0
     focusPageTitle()
   }, [tab])
 

@@ -13,6 +13,7 @@ import {
   profileSchema,
   savedFoodSchema,
   settingsPatchSchema,
+  syncedSettingsSchema,
   weightEntrySchema,
 } from './schema'
 
@@ -147,6 +148,9 @@ function save(request: () => Promise<unknown>) {
 /** Resolves once every save queued so far has finished (or failed). */
 export const savesSettled = (): Promise<void> => queue
 
+/** The preferences that live on the account too; API keys never leave the browser. */
+const syncedSettings = ({ lang, theme, provider, models }: Settings) => ({ lang, theme, provider, models })
+
 /** Upload a diary this browser kept before the server held it; it merges into whatever the account has. */
 async function uploadLegacyDiary(): Promise<boolean> {
   const raw = localStorage.getItem(LEGACY_DIARY_KEY)
@@ -201,6 +205,22 @@ export const useStore = create<State>()(
           }
           const { entries, weights, profile, foods } = sanitizePersisted(body)
           const user = isRecord(body) && typeof body.user === 'string' ? body.user : null
+          const remote = syncedSettingsSchema.safeParse(isRecord(body) ? body.settings : null)
+          if (remote.success && Object.keys(remote.data).length > 0) {
+            // The account's preferences win over this browser's; keys stay as they are here.
+            const { settings } = get()
+            set({
+              settings: { ...settings, ...remote.data, models: { ...settings.models, ...remote.data.models } },
+            })
+          } else if (
+            JSON.stringify(syncedSettings(get().settings)) !== JSON.stringify(syncedSettings(defaultSettings()))
+          ) {
+            // First time: keep this browser's changed preferences on the account.
+            const mine = syncedSettings(get().settings)
+            void api('PUT', '/api/settings', { settings: mine }).catch((e: unknown) =>
+              console.warn('Saving preferences failed', e),
+            )
+          }
           set({ entries, weights, profile, foods, user, status: 'ready' })
         } catch (e) {
           if (load !== loads) return
@@ -252,7 +272,13 @@ export const useStore = create<State>()(
         set({ profile })
         save(() => api('PUT', '/api/profile', { profile }))
       },
-      setSettings: (patch) => set((s) => ({ settings: { ...s.settings, ...patch } })),
+      setSettings: (patch) => {
+        const before = syncedSettings(get().settings)
+        set((s) => ({ settings: { ...s.settings, ...patch } }))
+        const mine = syncedSettings(get().settings)
+        if (get().status === 'ready' && JSON.stringify(mine) !== JSON.stringify(before))
+          save(() => api('PUT', '/api/settings', { settings: mine }))
+      },
       importData: (d) => {
         const weights = d.weights.toSorted(byDate)
         set({ entries: d.entries, weights, profile: d.profile, ...(d.foods ? { foods: d.foods } : {}) })

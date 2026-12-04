@@ -4,7 +4,15 @@
  * (src/schema.ts) before it reaches the database.
  */
 import { z } from 'zod/mini'
-import { dateKey, foodEntrySchema, parseBackup, profileSchema, savedFoodSchema, weightEntrySchema } from '../src/schema'
+import {
+  dateKey,
+  foodEntrySchema,
+  parseBackup,
+  profileSchema,
+  savedFoodSchema,
+  syncedSettingsSchema,
+  weightEntrySchema,
+} from '../src/schema'
 import { authenticate, login, logout } from './auth'
 import * as db from './db'
 
@@ -96,6 +104,11 @@ export async function handleApi(req: Request, env: Env): Promise<Response> {
 
     if (route === 'PUT /api/profile') {
       await db.putProfile(env.DB, user, (await readBody(req, z.object({ profile: profileSchema }))).profile)
+      return noContent()
+    }
+
+    if (route === 'PUT /api/settings') {
+      await db.putSettings(env.DB, user, (await readBody(req, z.object({ settings: syncedSettingsSchema }))).settings)
       return noContent()
     }
 

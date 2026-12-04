@@ -35,14 +35,14 @@ When the shape of the settings kept in the browser changes, bump `STORAGE_VERSIO
 The diary lives only in D1 (SQLite); the app holds it in memory while open and never writes it to the browser.
 
 - **API** (`worker/index.ts`): a Cloudflare Worker serving `/api/*`; everything else is the static app. `GET /api/diary` loads the whole diary; adds, edits and deletes are small requests that the app sends in order in the background, showing the change at once. If a save fails, the app reloads the diary from the server and says so. It also reloads when it comes back to the foreground, so edits from another device show up.
-- **Database** (`migrations/`, `worker/db.ts`): `entries`, `weights`, `profiles` and `foods`, every row keyed by the username; `users`, `sessions` and `login_failures` for sign-in.
+- **Database** (`migrations/`, `worker/db.ts`): `entries`, `weights`, `profiles`, `foods` and `settings`, every row keyed by the username; `users`, `sessions` and `login_failures` for sign-in.
 - **Sign-in** (`worker/auth.ts`, `worker/password.ts`): username + password. There is no sign-up: the owner adds people with `npm run user` (see [Adding people](#adding-people)) and tells them their password.
   - Passwords are hashed with PBKDF2-SHA256 (100,000 iterations, a random salt each), on your machine when you add a user.
   - Signing in sets an HttpOnly, Secure, SameSite cookie with a random token, valid 180 days; the database keeps only its SHA-256. Signing out ends that device's session.
   - After 10 wrong passwords for a username within 15 minutes, that username is locked for the rest of the window. Unknown usernames take as long to reject as wrong passwords, so they can't be told apart.
   - Writes coming from another website's page are refused (Origin check), on top of the SameSite cookie.
 - **Moving from the old version**: a diary saved in a browser by the earlier local-only version is uploaded once on the first sign-in (merged into the account), then removed from the browser.
-- AI keys, theme and language stay in the browser and never reach the server.
+- Preferences (language, theme, AI provider and models) are kept in the browser and also on the account (`settings` table, `PUT /api/settings`), so a new device gets them on sign-in; the account's copy wins, and the first sign-in uploads this browser's. AI keys stay in the browser and never reach the server.
 
 ### Database changes
 

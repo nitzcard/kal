@@ -66,10 +66,14 @@
 * {
   box-sizing: border-box;
 }
+html,
+body {
+  height: 100%;
+  overflow: hidden; /* the page scrolls inside .app, so the mobile browser bar never moves the fixed nav */
+}
 body {
   margin: 0;
   background: var(--bg);
-  min-height: 100dvh;
 }
 button,
 input,
@@ -129,7 +133,9 @@ p {
 
 /* ---------- layout ---------- */
 .app {
-  min-height: 100dvh;
+  height: 100dvh;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
 }
 .main {
   padding: 12px 16px calc(var(--nav-h) + 110px + env(safe-area-inset-bottom));

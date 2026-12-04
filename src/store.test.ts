@@ -309,13 +309,13 @@ describe('browser storage', () => {
 
     const server = fakeServer({ entries: [egg('remote', { createdAt: 2 })] })
     await useStore.getState().load()
-    expect(server.calls).toEqual(['POST /api/import', 'GET /api/diary'])
+    expect(server.calls).toEqual(['POST /api/import', 'GET /api/diary', 'PUT /api/settings'])
     expect(useStore.getState().entries.map((e) => e.id)).toEqual(['remote', 'local'])
     expect(useStore.getState().weights).toEqual([{ date: '2026-06-01', kg: 70 }])
     expect(localStorage.getItem(LEGACY_DIARY_KEY)).toBeNull()
 
     await useStore.getState().load()
-    expect(server.calls).toEqual(['POST /api/import', 'GET /api/diary', 'GET /api/diary'])
+    expect(server.calls).toEqual(['POST /api/import', 'GET /api/diary', 'PUT /api/settings', 'GET /api/diary'])
   })
 
   it('keeps the old local diary for later when its upload fails', async () => {

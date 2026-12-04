@@ -12,6 +12,8 @@ export const FAKE_PASSWORD = 'secret pass'
 type Handler = (method: string, path: string) => Response | undefined
 
 export interface FakeServer extends DataSnapshot {
+  /** The account's saved preferences, if any. */
+  settings?: Record<string, unknown>
   user: string
   /** "METHOD path" of every request, in order. */
   calls: string[]
@@ -51,8 +53,8 @@ export function fakeServer(seed: Partial<DataSnapshot> = {}): FakeServer {
       }
       if (method === 'POST' && path === '/api/logout') return noContent()
       if (method === 'GET' && path === '/api/diary') {
-        const { entries, weights, profile, user } = server
-        return Response.json(structuredClone({ user, entries, weights, profile }))
+        const { entries, weights, profile, user, settings } = server
+        return Response.json(structuredClone({ user, entries, weights, profile, settings }))
       }
       if (method === 'POST' && path === '/api/entries') {
         for (const e of body.entries) server.entries = [...server.entries.filter((x) => x.id !== e.id), e]
@@ -65,6 +67,10 @@ export function fakeServer(seed: Partial<DataSnapshot> = {}): FakeServer {
       if (path.startsWith('/api/weights/')) {
         server.weights = server.weights.filter((w) => w.date !== param)
         if (method === 'PUT') server.weights = [...server.weights, { date: param, kg: body.kg }]
+        return noContent()
+      }
+      if (method === 'PUT' && path === '/api/settings') {
+        server.settings = body.settings
         return noContent()
       }
       if (method === 'PUT' && path === '/api/profile') {

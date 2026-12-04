@@ -176,6 +176,18 @@ describe('diary routes', () => {
     expect(await (await api('GET', '/api/diary')).json()).toMatchObject({ weights: [] })
   })
 
+  it('keeps preferences, but never API keys', async () => {
+    const api = await signedIn()
+    const settings = { lang: 'he', theme: 'dark', provider: 'openai', models: { openai: 'm' } }
+    expect((await api('PUT', '/api/settings', { settings: { ...settings, keys: { openai: 'sk-x' } } })).status).toBe(
+      204,
+    )
+    const body = await (await api('GET', '/api/diary')).json()
+    expect(body).toMatchObject({ settings })
+    expect(JSON.stringify(body)).not.toContain('sk-x')
+    expect((await api('PUT', '/api/settings', { settings: { lang: 'fr' } })).status).toBe(400)
+  })
+
   it('imports a backup, replacing or merging', async () => {
     const api = await signedIn()
     const diary = async () => (await api('GET', '/api/diary')).json()

@@ -4,7 +4,7 @@
  */
 import { z } from 'zod/mini'
 import type { DataSnapshot, FoodEntry, Profile, SavedFood } from '../src/types'
-import { foodEntrySchema, parseRows, profileSchema, savedFoodSchema } from '../src/schema'
+import { foodEntrySchema, parseRows, profileSchema, savedFoodSchema, syncedSettingsSchema } from '../src/schema'
 
 /** Rows per INSERT: they travel as one JSON parameter, which D1 caps at 2 MB. */
 const CHUNK = 1000
@@ -21,16 +21,23 @@ function parseJson<T>(schema: z.ZodMiniType<T>, json: string): T | null {
   }
 }
 
-export async function loadDiary(db: D1Database, user: string): Promise<DataSnapshot> {
-  const [entries, weights, profile, foods] = await db.batch([
+export async function loadDiary(
+  db: D1Database,
+  user: string,
+): Promise<DataSnapshot & { settings?: z.infer<typeof syncedSettingsSchema> }> {
+  const [entries, weights, profile, foods, settings] = await db.batch([
     db.prepare("SELECT data FROM entries WHERE user_id = ?1 ORDER BY date, data ->> '$.createdAt'").bind(user),
     db.prepare('SELECT date, kg FROM weights WHERE user_id = ?1 ORDER BY date').bind(user),
     db.prepare('SELECT data FROM profiles WHERE user_id = ?1').bind(user),
     db.prepare("SELECT data FROM foods WHERE user_id = ?1 ORDER BY data ->> '$.createdAt' DESC").bind(user),
+    db.prepare('SELECT data FROM settings WHERE user_id = ?1').bind(user),
   ])
   const saved = parseRows(entryRow, foods?.results)
     .rows.map((r) => parseJson(savedFoodSchema, r.data))
     .filter((f) => f !== null)
+  const savedSettings = parseRows(entryRow, settings?.results).rows.map((r) =>
+    parseJson(syncedSettingsSchema, r.data),
+  )[0]
   return {
     ...(saved.length > 0 ? { foods: saved } : {}),
     entries: parseRows(entryRow, entries?.results)
@@ -38,7 +45,17 @@ export async function loadDiary(db: D1Database, user: string): Promise<DataSnaps
       .filter((e) => e !== null),
     weights: parseRows(weightRow, weights?.results).rows,
     profile: parseRows(entryRow, profile?.results).rows.map((r) => parseJson(profileSchema, r.data))[0] ?? null,
+    ...(savedSettings ? { settings: savedSettings } : {}),
   }
+}
+
+export async function putSettings(db: D1Database, user: string, settings: z.infer<typeof syncedSettingsSchema>) {
+  await db
+    .prepare(
+      'INSERT INTO settings (user_id, data) VALUES (?1, ?2) ON CONFLICT (user_id) DO UPDATE SET data = excluded.data',
+    )
+    .bind(user, JSON.stringify(settings))
+    .run()
 }
 
 function chunks<T>(rows: T[]): T[][] {
