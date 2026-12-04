@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Design tokens — fig: plum-tinted neutrals with a fig-purple accent, and leaf green for fiber.
+   Design tokens — fig: plum-tinted neutrals with a fig-purple accent, teal for protein and leaf green for fiber.
    Dark mode is true OLED black; no pure white anywhere. Red only means "over".
    ========================================================================== */
 :root {
@@ -12,6 +12,7 @@
   --track: #e2dbe9;
   --accent: #74308f;
   --leaf: #37722f;
+  --teal: #0d6e75;
   --accent-text: #fdfcfe;
   --danger: #b3261e;
   --shadow-lg: 0 8px 30px -10px rgb(0 0 0 / 0.18);
@@ -38,6 +39,7 @@
     --track: #302938;
     --accent: #c79bf2;
     --leaf: #93cf7e;
+    --teal: #55d3cc;
     --accent-text: #17081f;
     --danger: #ff6a5c;
     --shadow-lg: 0 0 0 1px var(--border);
@@ -54,6 +56,7 @@
   --track: #302938;
   --accent: #c79bf2;
   --leaf: #93cf7e;
+  --teal: #55d3cc;
   --accent-text: #17081f;
   --danger: #ff6a5c;
   --shadow-lg: 0 0 0 1px var(--border);

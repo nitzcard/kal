@@ -84,7 +84,7 @@ Add `--local` to any of these to work on the local development database (`npm ru
 
 ## Features
 
-- **Diary** — per-day meals (breakfast / lunch / dinner / snacks), calories ring, protein/carbs/fat bars, tap an entry to edit.
+- **Diary** — per-day meals (breakfast / lunch / dinner / snacks), calories ring (eaten in the middle; remaining or over, and the target, beside it), protein (teal) and fiber bars, carbs and fat totals, tap an entry to edit.
 - **Add food**
   - **Default amount** — the weight you logged for that food last time; otherwise, for a packaged food of up to 500 g, the package (cottage cheese: 250 g; from Open Food Facts' package size or Tzameret's tub / package / can portion); otherwise a typical serving.
   - The tabs are Search (opens first), Describe and Manual.

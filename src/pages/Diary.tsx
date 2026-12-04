@@ -155,14 +155,14 @@ export default function Diary({
       >
         <section className="card summary">
           <Ring value={totals.kcal} max={targets.kcal}>
-            <strong className="big num">{n(Math.abs(remaining))}</strong>
-            <span className="muted">{remaining >= 0 ? t('remaining') : t('over')}</span>
+            <strong className="big num">{n(totals.kcal)}</strong>
+            <span className="muted">{t('eaten')}</span>
           </Ring>
           <div className="summary-side">
             <div className="kv">
-              <span className="muted">{t('eaten')}</span>
+              <span className="muted">{remaining >= 0 ? t('remaining') : t('over')}</span>
               <strong className="num">
-                {n(totals.kcal)} <small>{t('kcal')}</small>
+                {n(Math.abs(remaining))} <small>{t('kcal')}</small>
               </strong>
             </div>
             <div className="kv">
@@ -186,7 +186,7 @@ export default function Diary({
               label={t('proteinMinShort')}
               value={totals.protein}
               target={targets.protein}
-              color="var(--accent)"
+              color="var(--teal)"
             />
             <MacroBar label={t('fiberMinShort')} value={totals.fiber} target={targets.fiber} color="var(--leaf)" />
             <div className="macro-plain">

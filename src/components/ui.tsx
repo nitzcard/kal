@@ -104,18 +104,21 @@ export function Ring({
     <div className="ring" style={{ width: size, height: size }}>
       <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} aria-hidden="true">
         <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--track)" strokeWidth={stroke} />
-        <circle
-          cx={size / 2}
-          cy={size / 2}
-          r={r}
-          fill="none"
-          stroke={over ? 'var(--danger)' : 'var(--accent)'}
-          strokeWidth={stroke}
-          strokeLinecap="round"
-          strokeDasharray={`${pct * c} ${c}`}
-          transform={`rotate(-90 ${size / 2} ${size / 2})`}
-          style={{ transition: 'stroke-dasharray .6s cubic-bezier(.2,.8,.2,1)' }}
-        />
+        {/* A round cap draws a dot even for an empty arc. */}
+        {pct > 0 && (
+          <circle
+            cx={size / 2}
+            cy={size / 2}
+            r={r}
+            fill="none"
+            stroke={over ? 'var(--danger)' : 'var(--accent)'}
+            strokeWidth={stroke}
+            strokeLinecap="round"
+            strokeDasharray={`${pct * c} ${c}`}
+            transform={`rotate(-90 ${size / 2} ${size / 2})`}
+            style={{ transition: 'stroke-dasharray .6s cubic-bezier(.2,.8,.2,1)' }}
+          />
+        )}
       </svg>
       <div className="ring-label">{children}</div>
     </div>
