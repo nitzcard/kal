@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { DEFAULT_MODELS, useStore } from '../store'
 import { BACKUP_APP, BACKUP_VERSION, parseBackup, profileSchema, weightEntrySchema } from '../schema'
 import { useT, type DictKey } from '../lib/i18n'
-import { todayKey } from '../lib/date'
+import { formatDateTime, todayKey } from '../lib/date'
 import { ageFromBirthYear, computeTargets, latestWeight } from '../lib/tdee'
 import { DEFAULT_PROTEIN_PER_KG, defaultFiber, type Activity, type Goal, type Profile, type Provider } from '../types'
 import { NumberField, TextField } from '../components/Field'
@@ -369,6 +369,8 @@ export default function SettingsPage() {
           </Button>
         </div>
       </section>
+
+      <p className="muted small num">{t('versionBuilt', { d: formatDateTime(__BUILT_AT__, settings.lang) })}</p>
 
       <ConfirmDialog question={question} onClose={() => setQuestion(null)} />
     </div>
