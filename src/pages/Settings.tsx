@@ -370,7 +370,7 @@ export default function SettingsPage() {
         </div>
       </section>
 
-      <p className="muted small num">{t('versionBuilt', { d: formatDateTime(__BUILT_AT__, settings.lang) })}</p>
+      <p className="muted small num">{t('versionFrom', { d: formatDateTime(__BUILT_AT__, settings.lang) })}</p>
 
       <ConfirmDialog question={question} onClose={() => setQuestion(null)} />
     </div>

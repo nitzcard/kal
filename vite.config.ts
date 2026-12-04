@@ -5,10 +5,12 @@ import { defineConfig, lazyPlugins } from 'vite-plus'
 /** The app's version: the time of the commit being built, so rebuilding the same code doesn't change it. */
 function versionTime() {
   try {
-    return execSync('git log -1 --format=%cI', { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim()
+    const time = execSync('git log -1 --format=%cI', { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim()
+    if (!Number.isNaN(Date.parse(time))) return time
   } catch {
-    return new Date().toISOString()
+    // No git: fall back to the build time.
   }
+  return new Date().toISOString()
 }
 
 // https://vite.dev/config/
