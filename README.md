@@ -98,7 +98,9 @@ Add `--local` to any of these to work on the local development database (`npm ru
   - Measured (adaptive): `avg intake − weight slope × 7700 kcal/kg` over the last 28 days, once there are ≥10 logged days and ≥4 weigh-ins spanning ≥14 days. The first week after your first weigh-in is ignored (water weight), and days logged under half your median intake are skipped. Your target uses it only if you choose Measured; until there is enough data it uses the formula.
   - Skipped weigh-ins: no weight is filled in for those days. The trend uses real weigh-ins only (after a gap the next one counts for more), and the target keeps using the latest trend weight.
   - Target = TDEE ± goal rate (kg/week × 7700 / 7), floored at 1200/1500 kcal; or a fixed target you set. Protein (g/kg) and fiber have daily minimums; carbs and fat are tracked without a target.
-- Light/dark/system theme, installable (web manifest), export/import JSON backup.
+- Light/dark/system theme, installable (web manifest + service worker), export/import JSON backup.
+- Offline: `public/sw.js` caches the app shell and built files, so the app opens without a connection and installs cleanly. Pages load network-first (a deploy shows up on the next open), assets cache-first; `/api` and other sites are never cached. Data syncs once you're back online.
+- Swipe a day left/right in the diary: the page follows your finger and an arrow badge shows where it leads (dimmed when there is no later day). Touches starting at the screen edge are ignored so the browser's own back swipe still works.
 
 ## AI providers (Settings → AI food estimation)
 

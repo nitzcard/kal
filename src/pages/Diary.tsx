@@ -14,6 +14,9 @@ import { Button } from '../components/Button'
 import { DateButton } from '../components/DatePicker'
 import { PageTitle } from '../components/PageTitle'
 
+const SWIPE_MIN = 60
+const EDGE = 24
+
 export default function Diary({
   date,
   setDate,
@@ -47,24 +50,41 @@ export default function Diary({
   // Mirror the slide in RTL, where "forward" points left.
   const slide = (lang === 'he' ? -1 : 1) * dir
   const rtl = lang === 'he'
+  // Content follows the finger: swipe left goes forward in LTR, right in RTL.
+  const swipeForward = (dx: number) => dx < 0 !== rtl
 
   // Horizontal swipe on the day body steps one day, like flipping a page.
+  // While the finger drags, the body follows it and an arrow badge shows where it leads, so it can't be mistaken for
+  // the browser's own back/forward swipe (which starts at the screen edge, so edge touches are ignored).
   const swipeStart = useRef<{ x: number; y: number } | null>(null)
+  const [dragX, setDragX] = useState(0)
+  const endSwipe = () => {
+    swipeStart.current = null
+    setDragX(0)
+  }
   const onTouchStart = (e: TouchEvent) => {
     const touch = e.touches[0]
-    swipeStart.current = touch ? { x: touch.clientX, y: touch.clientY } : null
+    const edge = touch && (touch.clientX < EDGE || touch.clientX > window.innerWidth - EDGE)
+    swipeStart.current = touch && !edge ? { x: touch.clientX, y: touch.clientY } : null
+  }
+  const onTouchMove = (e: TouchEvent) => {
+    const start = swipeStart.current
+    const touch = e.touches[0]
+    if (!start || !touch) return
+    const dx = touch.clientX - start.x
+    const horizontal = Math.abs(dx) > 12 && Math.abs(dx) >= Math.abs(touch.clientY - start.y) * 1.5
+    setDragX(horizontal ? dx : 0)
   }
   const onTouchEnd = (e: TouchEvent) => {
     const start = swipeStart.current
-    swipeStart.current = null
+    endSwipe()
     const end = e.changedTouches[0]
     if (!start || !end) return
     const dx = end.clientX - start.x
     const dy = end.clientY - start.y
     // Ignore short or mostly-vertical gestures so normal scrolling never changes the day.
-    if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.5) return
-    // Content follows the finger: swipe left goes forward in LTR, right in RTL.
-    const forward = dx < 0 !== rtl
+    if (Math.abs(dx) < SWIPE_MIN || Math.abs(dx) < Math.abs(dy) * 1.5) return
+    const forward = swipeForward(dx)
     goTo(addDays(date, forward ? 1 : -1))
   }
   const dayEntries = useMemo(
@@ -148,11 +168,27 @@ export default function Diary({
       <div
         key={date}
         className="day-body"
-        style={{ '--slide': slide }}
+        style={{
+          '--slide': slide,
+          '--drag': `${Math.round(Math.sign(dragX) * Math.min(Math.abs(dragX) * 0.4, 56))}px`,
+        }}
+        data-dragging={dragX !== 0 || undefined}
         onTouchStart={onTouchStart}
+        onTouchMove={onTouchMove}
         onTouchEnd={onTouchEnd}
-        onTouchCancel={() => (swipeStart.current = null)}
+        onTouchCancel={endSwipe}
       >
+        {dragX !== 0 && (
+          <span
+            className="swipe-cue"
+            data-side={dragX > 0 ? 'left' : 'right'}
+            data-ready={Math.abs(dragX) >= SWIPE_MIN || undefined}
+            data-blocked={swipeForward(dragX) && date >= today ? true : undefined}
+            aria-hidden="true"
+          >
+            <Icon name={swipeForward(dragX) ? 'next' : 'prev'} />
+          </span>
+        )}
         <section className="card summary">
           <Ring value={totals.kcal} max={targets.kcal}>
             <strong className="big num">{n(totals.kcal)}</strong>

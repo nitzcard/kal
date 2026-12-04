@@ -14,3 +14,10 @@ createRoot(root).render(
     </ErrorBoundary>
   </StrictMode>,
 )
+
+// Offline shell (public/sw.js). Production only, so `vp dev` never serves stale files.
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw.js').catch((err) => console.error('Service worker failed', err))
+  })
+}
