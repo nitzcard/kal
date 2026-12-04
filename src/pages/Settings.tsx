@@ -198,17 +198,17 @@ export default function SettingsPage() {
           onChange={(v) => upd('goal', v)}
           options={GOALS.map((g) => ({ value: g, label: t(`goal_${g}` as DictKey) }))}
         />
-        <div className="grid2">
-          {p.goal !== 'maintain' && (
+        {p.goal !== 'maintain' && (
+          <div className="grid2">
             <NumberField label={t('rate')} value={p.rate} onChange={(v) => upd('rate', Number(v))} step="0.05" />
-          )}
-          <NumberField
-            label={t('targetWeight')}
-            value={p.targetWeightKg}
-            onChange={(v) => upd('targetWeightKg', v === '' ? undefined : v)}
-            step="0.1"
-          />
-        </div>
+            <NumberField
+              label={t('targetWeight')}
+              value={p.targetWeightKg}
+              onChange={(v) => upd('targetWeightKg', v === '' ? undefined : v)}
+              step="0.1"
+            />
+          </div>
+        )}
         <NumberField
           label={t('proteinMin')}
           value={p.proteinPerKg}

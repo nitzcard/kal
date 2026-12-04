@@ -58,6 +58,9 @@ export interface Profile {
   customCalories?: number
 }
 
+/** The goal weight to show; none when maintaining. The saved value is kept for switching back. */
+export const goalWeight = (p: Profile | null) => (p && p.goal !== 'maintain' ? p.targetWeightKg : undefined)
+
 export type Provider = 'anthropic' | 'openai' | 'gemini' | 'free'
 export type Lang = 'en' | 'he'
 export type Theme = 'system' | 'light' | 'dark'

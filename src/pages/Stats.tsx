@@ -1,3 +1,4 @@
+import { goalWeight } from '../types'
 import { useMemo, useState } from 'react'
 import { useStore } from '../store'
 import { useT } from '../lib/i18n'
@@ -236,7 +237,7 @@ export default function Stats({ openDay }: { openDay: (d: string) => void }) {
       {trend.length > 1 && (
         <section className="card">
           <h2>{t('weightOverTime')}</h2>
-          <WeightChart data={trend} goal={profile?.targetWeightKg} />
+          <WeightChart data={trend} goal={goalWeight(profile)} />
         </section>
       )}
 

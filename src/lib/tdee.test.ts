@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
-import type { FoodEntry, Profile, WeightEntry } from '../types'
+import type { Profile, WeightEntry } from '../types'
+import { goalWeight, type FoodEntry } from '../types'
 import { addDays } from './date'
 import { adaptiveTdee, bmr, computeTargets, KCAL_PER_KG, latestWeight, median, totalsByDay, weightTrend } from './tdee'
 
@@ -191,5 +192,14 @@ describe('default fiber target', () => {
 
   it('yields to a manual minimum', () => {
     expect(computeTargets({ ...small, fiberMin: 33 }, [], weights, '2026-06-01').fiber).toBe(33)
+  })
+})
+
+describe('goal weight', () => {
+  it('is shown only when losing or gaining', () => {
+    const p: Profile = { ...profile, targetWeightKg: 70 }
+    expect(goalWeight({ ...p, goal: 'lose' })).toBe(70)
+    expect(goalWeight({ ...p, goal: 'gain' })).toBe(70)
+    expect(goalWeight({ ...p, goal: 'maintain' })).toBeUndefined()
   })
 })

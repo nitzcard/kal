@@ -1,3 +1,4 @@
+import { goalWeight } from '../types'
 import { useMemo, useState } from 'react'
 import { useStore } from '../store'
 import { weightEntrySchema } from '../schema'
@@ -107,7 +108,7 @@ export default function WeightPage() {
           </section>
           {trend.length > 1 && (
             <section className="card">
-              <WeightChart data={trend} goal={profile?.targetWeightKg} />
+              <WeightChart data={trend} goal={goalWeight(profile)} />
             </section>
           )}
           <section className="card">
