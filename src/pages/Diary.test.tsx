@@ -28,13 +28,13 @@ describe('Diary day navigation', () => {
   it('shows a Today button on past days that jumps back to today', () => {
     const today = todayKey()
     const setDate = renderDiary(addDays(today, -3))
-    fireEvent.click(screen.getByRole('button', { name: 'Today' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Back to today' }))
     expect(setDate).toHaveBeenCalledWith(today)
   })
 
   it('hides the Today button when already on today', () => {
     renderDiary(todayKey())
-    expect(screen.queryByRole('button', { name: 'Today' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Back to today' })).toBeNull()
   })
 
   it('moves one day back and forward from the arrows', () => {

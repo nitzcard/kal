@@ -129,12 +129,13 @@ export default function Diary({
               {dayLabel}
             </span>
           </DateButton>
-          {/* Second line always shows the full date; the Today chip joins it on past days. */}
+          {/* Second line always shows the full date; the back-to-today chip joins it on past days. */}
           <div key={date} className="date-sub">
             <small className="muted">{formatLong(date, lang)}</small>
             {date !== today && (
               <Button className="today-chip" onPress={() => goTo(today)}>
-                {t('today')}
+                {t('backToToday')}
+                <Icon name="next" size={14} />
               </Button>
             )}
           </div>

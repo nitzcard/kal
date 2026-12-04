@@ -497,6 +497,9 @@ textarea:focus {
   letter-spacing: 0;
 }
 .today-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
   border: 1px solid var(--accent);
   border-radius: 999px;
   background: none;
