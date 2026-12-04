@@ -12,8 +12,8 @@ const BASE = 'https://kal.test'
 async function server() {
   const { d1, sqlite } = memoryD1()
   sqlite
-    .prepare('INSERT INTO users (email, password_hash, created_at) VALUES (?, ?, 0)')
-    .run('me@x.com', await hashPassword('correct horse'))
+    .prepare('INSERT INTO users (username, password_hash, created_at) VALUES (?, ?, 0)')
+    .run('me', await hashPassword('correct horse'))
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- ASSETS is never called by handleApi
   const env: Env = { DB: d1, ASSETS: {} as Fetcher }
   return { env, sqlite }
@@ -36,8 +36,8 @@ function cookieFrom(res: Response): string {
   return set.split(';')[0] ?? ''
 }
 
-async function signIn(env: Env, email = 'me@x.com', password = 'correct horse') {
-  const res = await call(env, 'POST', '/api/login', { email, password })
+async function signIn(env: Env, username = 'me', password = 'correct horse') {
+  const res = await call(env, 'POST', '/api/login', { username, password })
   return { res, cookie: cookieFrom(res) }
 }
 
@@ -64,14 +64,14 @@ describe('sign-in', () => {
 
   it('signs in with the right password and sets a secure session cookie', async () => {
     const { env } = await server()
-    const { res, cookie } = await signIn(env, '  Me@X.com ')
+    const { res, cookie } = await signIn(env, '  Me ')
     expect(res.status).toBe(200)
-    expect(await res.json()).toEqual({ user: 'me@x.com' })
+    expect(await res.json()).toEqual({ user: 'me' })
     expect(res.headers.get('Set-Cookie')).toMatch(
       /^kal_session=[0-9a-f]{64}; Path=\/api; HttpOnly; SameSite=Lax;.*Secure$/,
     )
     const diary = await call(env, 'GET', '/api/diary', undefined, { Cookie: `other=1; ${cookie}` })
-    expect(await diary.json()).toMatchObject({ user: 'me@x.com' })
+    expect(await diary.json()).toMatchObject({ user: 'me' })
   })
 
   it('stores only a hash of the session token', async () => {
@@ -84,24 +84,24 @@ describe('sign-in', () => {
   })
 
   it.each([
-    ['a wrong password', 'me@x.com', 'wrong'],
-    ['an unknown email', 'nobody@x.com', 'correct horse'],
-  ])('rejects %s the same way', async (_, email, password) => {
+    ['a wrong password', 'me', 'wrong'],
+    ['an unknown username', 'nobody', 'correct horse'],
+  ])('rejects %s the same way', async (_, username, password) => {
     const { env } = await server()
-    const { res } = await signIn(env, email, password)
+    const { res } = await signIn(env, username, password)
     expect(res.status).toBe(401)
     expect(await res.json()).toEqual({ error: 'invalid' })
     expect(res.headers.get('Set-Cookie')).toBeNull()
   })
 
-  it('locks an email after too many failures, then lets it try again later', async () => {
+  it('locks a username after too many failures, then lets it try again later', async () => {
     const { env } = await server()
     const req = new Request(`${BASE}/api/login`)
-    for (let i = 0; i < MAX_FAILURES; i++) await login(req, env.DB, 'me@x.com', 'wrong', 1_000)
-    expect(await login(req, env.DB, 'me@x.com', 'correct horse', 1_000)).toEqual({ ok: false, reason: 'locked' })
-    expect(await login(req, env.DB, 'me@x.com', 'correct horse', 1_000 + FAILURE_WINDOW_MS)).toMatchObject({ ok: true })
-    // Over HTTP a lockout is a 429; other emails aren't affected.
-    for (let i = 0; i < MAX_FAILURES; i++) await signIn(env, 'me@x.com', 'wrong')
+    for (let i = 0; i < MAX_FAILURES; i++) await login(req, env.DB, 'me', 'wrong', 1_000)
+    expect(await login(req, env.DB, 'me', 'correct horse', 1_000)).toEqual({ ok: false, reason: 'locked' })
+    expect(await login(req, env.DB, 'me', 'correct horse', 1_000 + FAILURE_WINDOW_MS)).toMatchObject({ ok: true })
+    // Over HTTP a lockout is a 429; other usernames aren't affected.
+    for (let i = 0; i < MAX_FAILURES; i++) await signIn(env, 'me', 'wrong')
     expect((await signIn(env)).res.status).toBe(429)
   })
 
@@ -141,13 +141,13 @@ describe('sign-in', () => {
   it('keeps each account to its own diary', async () => {
     const { env, sqlite } = await server()
     sqlite
-      .prepare('INSERT INTO users (email, password_hash, created_at) VALUES (?, ?, 0)')
-      .run('you@x.com', await hashPassword('another pass'))
+      .prepare('INSERT INTO users (username, password_hash, created_at) VALUES (?, ?, 0)')
+      .run('you', await hashPassword('another pass'))
     const me = await signIn(env)
-    const you = await signIn(env, 'you@x.com', 'another pass')
+    const you = await signIn(env, 'you', 'another pass')
     await call(env, 'POST', '/api/entries', { entries: [entry('e1')] }, { Cookie: me.cookie })
     const theirs = await call(env, 'GET', '/api/diary', undefined, { Cookie: you.cookie })
-    expect(await theirs.json()).toEqual({ user: 'you@x.com', entries: [], weights: [], profile: null })
+    expect(await theirs.json()).toEqual({ user: 'you', entries: [], weights: [], profile: null })
   })
 })
 
@@ -167,7 +167,7 @@ describe('diary routes', () => {
     expect((await api('PUT', '/api/profile', { profile })).status).toBe(204)
     expect((await api('DELETE', `/api/entries/${encodeURIComponent('e 2')}`)).status).toBe(204)
     expect(await (await api('GET', '/api/diary')).json()).toEqual({
-      user: 'me@x.com',
+      user: 'me',
       entries: [entry('e1')],
       weights: [{ date: '2026-12-01', kg: 70 }],
       profile,
@@ -201,7 +201,7 @@ describe('diary routes', () => {
     ['a broken import', 'POST', '/api/import', { mode: 'replace' }],
     ['a non-JSON body', 'POST', '/api/entries', 'nope'],
     ['malformed percent-encoding', 'DELETE', '/api/entries/%E0%A4', undefined],
-    ['a sign-in without a password', 'POST', '/api/login', { email: 'me@x.com' }],
+    ['a sign-in without a password', 'POST', '/api/login', { username: 'me' }],
   ])('rejects %s', async (_, method, path, body) => {
     const api = await signedIn()
     expect((await api(method, path, body)).status).toBe(400)

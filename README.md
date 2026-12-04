@@ -7,11 +7,11 @@ A mobile-first calorie & macro diary with weight tracking and a TDEE that learns
 ```bash
 npm install
 npm run db:migrate:local                       # once, and after adding a migration: set up the local D1 database
-npm run user -- add you@example.com --local    # once: an account to sign in with locally
+npm run user -- add you --local                # once: an account to sign in with locally
 npm run dev      # http://localhost:5173 — the app and the API (Worker + local D1) together
 npm run build    # app in dist/client, Worker in dist/kal
 npm run deploy   # apply D1 migrations, then deploy to Cloudflare Workers (pushing to main deploys too)
-npm run user -- add friend@example.com   # give someone an account (see "Adding people")
+npm run user -- add dana   # give someone an account (see "Adding people")
 npm run check    # format + lint + typecheck + tests + build — the same gate CI runs (staged files are also formatted/linted on commit)
 ```
 
@@ -34,11 +34,11 @@ When the shape of the settings kept in the browser changes, bump `STORAGE_VERSIO
 The diary lives only in D1 (SQLite); the app holds it in memory while open and never writes it to the browser.
 
 - **API** (`worker/index.ts`): a Cloudflare Worker serving `/api/*`; everything else is the static app. `GET /api/diary` loads the whole diary; adds, edits and deletes are small requests that the app sends in order in the background, showing the change at once. If a save fails, the app reloads the diary from the server and says so. It also reloads when it comes back to the foreground, so edits from another device show up.
-- **Database** (`migrations/`, `worker/db.ts`): `entries`, `weights` and `profiles`, every row keyed by the user's email; `users`, `sessions` and `login_failures` for sign-in.
-- **Sign-in** (`worker/auth.ts`, `worker/password.ts`): email + password. There is no sign-up: the owner adds people with `npm run user` (see [Adding people](#adding-people)) and tells them their password.
+- **Database** (`migrations/`, `worker/db.ts`): `entries`, `weights` and `profiles`, every row keyed by the username; `users`, `sessions` and `login_failures` for sign-in.
+- **Sign-in** (`worker/auth.ts`, `worker/password.ts`): username + password. There is no sign-up: the owner adds people with `npm run user` (see [Adding people](#adding-people)) and tells them their password.
   - Passwords are hashed with PBKDF2-SHA256 (100,000 iterations, a random salt each), on your machine when you add a user.
   - Signing in sets an HttpOnly, Secure, SameSite cookie with a random token, valid 180 days; the database keeps only its SHA-256. Signing out ends that device's session.
-  - After 10 wrong passwords for an email within 15 minutes, that email is locked for the rest of the window. Unknown emails take as long to reject as wrong passwords, so they can't be told apart.
+  - After 10 wrong passwords for a username within 15 minutes, that username is locked for the rest of the window. Unknown usernames take as long to reject as wrong passwords, so they can't be told apart.
   - Writes coming from another website's page are refused (Origin check), on top of the SameSite cookie.
 - **Moving from the old version**: a diary saved in a browser by the earlier local-only version is uploaded once on the first sign-in (merged into the account), then removed from the browser.
 - AI keys, theme and language stay in the browser and never reach the server.
@@ -60,10 +60,10 @@ There is no sign-up page: only people you add can sign in. Run these from the pr
 **Add someone** (or reset their password):
 
 ```bash
-npm run user -- add friend@example.com
+npm run user -- add dana
 ```
 
-It asks for the password twice; nothing is shown while you type. Use at least 8 characters. Then tell them the email and password, and they sign in on the site. Running `add` for an email that already exists sets a new password and signs that account out everywhere, so this is also how to reset a forgotten password.
+Usernames are 4–32 characters: lowercase letters, digits, `.`, `_` and `-` (capitals are turned into lowercase, also when signing in). It asks for the password twice; nothing is shown while you type. Use at least 8 characters. Then tell them the username and password, and they sign in on the site. Running `add` for a username that already exists sets a new password and signs that account out everywhere, so this is also how to reset a forgotten password.
 
 **See who has an account:**
 
@@ -74,10 +74,10 @@ npm run user -- list
 **Remove someone:**
 
 ```bash
-npm run user -- remove friend@example.com
+npm run user -- remove dana
 ```
 
-This signs them out and stops them signing in. Their diary stays in the database; adding the same email again gives it back.
+This signs them out and stops them signing in. Their diary stays in the database; adding the same username again gives it back.
 
 Add `--local` to any of these to work on the local development database (`npm run dev`) instead of the live one.
 

@@ -52,7 +52,7 @@ export type DiaryStatus = 'loading' | 'ready' | 'signedOut' | 'unreachable' | 'e
 
 interface State extends PersistedState, DataSnapshot {
   status: DiaryStatus
-  /** The signed-in email. */
+  /** The signed-in username. */
   user: string | null
   /** Counts failed saves, so the UI can say so. */
   saveErrors: number

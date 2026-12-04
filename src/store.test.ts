@@ -112,7 +112,7 @@ describe('loading from the server', () => {
     await useStore.getState().load()
     expect(useStore.getState()).toMatchObject({
       status: 'ready',
-      user: 'me@test',
+      user: 'me',
       entries: [egg()],
       weights: [{ date: '2026-06-01', kg: 70 }],
       profile,

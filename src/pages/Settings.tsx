@@ -344,7 +344,7 @@ export default function SettingsPage() {
           <h3>{t('account')}</h3>
           <div className="row wrap">
             <p className="muted small" dir="auto">
-              {t('signedInAs', { email: user })}
+              {t('signedInAs', { name: user })}
             </p>
             <button className="btn soft small" onClick={() => void signOut()}>
               {t('signOut')}

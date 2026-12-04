@@ -69,7 +69,7 @@ const signInErrors = {
 function SignIn() {
   const { t } = useT()
   const load = useStore((s) => s.load)
-  const [email, setEmail] = useState('')
+  const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<Exclude<SignInResult, 'ok'> | null>(null)
@@ -77,7 +77,7 @@ function SignIn() {
   const submit = async () => {
     setBusy(true)
     setError(null)
-    const r = await signIn(email, password)
+    const r = await signIn(username, password)
     if (r === 'ok') {
       await load()
     } else {
@@ -98,11 +98,11 @@ function SignIn() {
         <h3>{t('signInTitle')}</h3>
         <p className="muted">{t('signInBody')}</p>
         <TextField
-          label={t('email')}
-          type="email"
+          label={t('username')}
+          type="username"
           autoComplete="username"
-          value={email}
-          onChange={setEmail}
+          value={username}
+          onChange={setUsername}
           isRequired
           autoFocus
         />
@@ -120,7 +120,7 @@ function SignIn() {
           </p>
         )}
         <div className="row-end">
-          <button className="btn primary" type="submit" disabled={busy || !email || !password}>
+          <button className="btn primary" type="submit" disabled={busy || !username || !password}>
             {t('signIn')}
           </button>
         </div>

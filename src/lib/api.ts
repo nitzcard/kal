@@ -44,9 +44,9 @@ export async function api(method: string, path: string, body?: unknown): Promise
 export type SignInResult = 'ok' | 'invalid' | 'locked' | 'unreachable' | 'error'
 
 /** Sign in; on success the server sets the session cookie. */
-export async function signIn(email: string, password: string): Promise<SignInResult> {
+export async function signIn(username: string, password: string): Promise<SignInResult> {
   try {
-    await api('POST', '/api/login', { email, password })
+    await api('POST', '/api/login', { username, password })
     return 'ok'
   } catch (e) {
     if (!(e instanceof ApiError)) return 'error'

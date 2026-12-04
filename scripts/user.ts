@@ -2,8 +2,8 @@
  * Manage who can sign in. There is no sign-up in the app: the owner adds each person here and tells them their
  * password. The password is hashed on this machine; only the hash goes to the database.
  *
- *   npm run user -- add someone@example.com           # asks for the password (twice); also resets a password
- *   npm run user -- remove someone@example.com        # deletes the account and signs it out (keeps the diary)
+ *   npm run user -- add dana                           # asks for the password (twice); also resets a password
+ *   npm run user -- remove dana                        # deletes the account and signs it out (keeps the diary)
  *   npm run user -- list
  *
  * Add --local to work on the local development database instead of the deployed one.
@@ -15,7 +15,7 @@ import { hashPassword, MIN_PASSWORD_LENGTH } from '../worker/password.ts'
 
 const args = process.argv.slice(2)
 const target = args.includes('--local') ? '--local' : '--remote'
-const [command, emailArg] = args.filter((a) => !a.startsWith('--'))
+const [command, usernameArg] = args.filter((a) => !a.startsWith('--'))
 
 function d1(sql: string) {
   execFileSync('npx', ['wrangler', 'd1', 'execute', 'kal', target, '--command', sql], { stdio: 'inherit' })
@@ -61,29 +61,30 @@ async function askHidden(prompt: string): Promise<string> {
   })
 }
 
-// Emails go into SQL text, so allow only plain addresses: no quotes, spaces or other specials.
-const email = emailArg?.trim().toLowerCase()
-const validEmail = (e: string | undefined): e is string => !!e && /^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/.test(e)
+// Usernames go into SQL text, so allow only letters, digits, '.', '_' and '-': no quotes, spaces or other specials.
+const username = usernameArg?.trim().toLowerCase()
+const validUsername = (u: string | undefined): u is string => !!u && /^[a-z0-9._-]{4,32}$/.test(u)
 
 if (command === 'add') {
-  if (!validEmail(email)) fail('Usage: npm run user -- add <email> [--local]')
-  const password = await askHidden(`Password for ${email}: `)
+  if (!validUsername(username))
+    fail('Usage: npm run user -- add <username> [--local]   (4-32 characters: a-z, 0-9, . _ -)')
+  const password = await askHidden(`Password for ${username}: `)
   if (password.length < MIN_PASSWORD_LENGTH) fail(`Use at least ${MIN_PASSWORD_LENGTH} characters.`)
   if (stdin.isTTY && (await askHidden('Again: ')) !== password) fail('The passwords did not match.')
   const hash = await hashPassword(password)
-  // Adding an existing email resets its password and signs out its devices.
+  // Adding an existing username resets its password and signs out its devices.
   d1(
-    `INSERT INTO users (email, password_hash, created_at) VALUES ('${email}', '${hash}', ${Date.now()}) ` +
-      `ON CONFLICT (email) DO UPDATE SET password_hash = excluded.password_hash; ` +
-      `DELETE FROM sessions WHERE email = '${email}'; DELETE FROM login_failures WHERE email = '${email}';`,
+    `INSERT INTO users (username, password_hash, created_at) VALUES ('${username}', '${hash}', ${Date.now()}) ` +
+      `ON CONFLICT (username) DO UPDATE SET password_hash = excluded.password_hash; ` +
+      `DELETE FROM sessions WHERE username = '${username}'; DELETE FROM login_failures WHERE username = '${username}';`,
   )
-  stdout.write(`${email} can sign in.\n`)
+  stdout.write(`${username} can sign in.\n`)
 } else if (command === 'remove') {
-  if (!validEmail(email)) fail('Usage: npm run user -- remove <email> [--local]')
-  d1(`DELETE FROM users WHERE email = '${email}'; DELETE FROM sessions WHERE email = '${email}';`)
-  stdout.write(`${email} removed. Their diary is kept; adding the email again restores access to it.\n`)
+  if (!validUsername(username)) fail('Usage: npm run user -- remove <username> [--local]')
+  d1(`DELETE FROM users WHERE username = '${username}'; DELETE FROM sessions WHERE username = '${username}';`)
+  stdout.write(`${username} removed. Their diary is kept; adding the username again restores access to it.\n`)
 } else if (command === 'list') {
-  d1("SELECT email, datetime(created_at / 1000, 'unixepoch') AS added FROM users ORDER BY email")
+  d1("SELECT username, datetime(created_at / 1000, 'unixepoch') AS added FROM users ORDER BY username")
 } else {
-  fail('Usage: npm run user -- add|remove <email> [--local]  |  npm run user -- list [--local]')
+  fail('Usage: npm run user -- add|remove <username> [--local]  |  npm run user -- list [--local]')
 }

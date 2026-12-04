@@ -21,7 +21,7 @@ describe('App smoke test', () => {
     expect((await screen.findAllByText('Breakfast')).length).toBeGreaterThan(0)
     fireEvent.click(screen.getByRole('button', { name: /settings/i }))
     expect(location.hash).toBe('#/settings')
-    expect(await screen.findByText('Signed in as me@test')).toBeTruthy()
+    expect(await screen.findByText('Signed in as me')).toBeTruthy()
   })
 
   it('asks to sign in without a session, then loads the diary', async () => {
@@ -32,18 +32,18 @@ describe('App smoke test', () => {
       return path === '/api/diary' && !signedIn ? new Response(null, { status: 401 }) : undefined
     })
     render(<App />)
-    const email = await screen.findByLabelText('Email')
+    const username = await screen.findByLabelText('Username')
     const password = screen.getByLabelText('Password')
     expect(password.getAttribute('type')).toBe('password')
 
-    fireEvent.change(email, { target: { value: 'me@test' } })
+    fireEvent.change(username, { target: { value: 'me' } })
     fireEvent.change(password, { target: { value: FAKE_PASSWORD } })
     await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Sign in' })))
     expect((await screen.findAllByText('Breakfast')).length).toBeGreaterThan(0)
 
     fireEvent.click(screen.getByRole('button', { name: /settings/i }))
     await act(async () => fireEvent.click(await screen.findByRole('button', { name: 'Sign out' })))
-    expect(await screen.findByLabelText('Email')).toBeTruthy()
+    expect(await screen.findByLabelText('Username')).toBeTruthy()
     expect(server.calls).toContain('POST /api/logout')
     expect(useStore.getState()).toMatchObject({ entries: [], user: null })
   })
@@ -51,10 +51,10 @@ describe('App smoke test', () => {
   it('says so when the password is wrong', async () => {
     fakeServer().intercept((_, path) => (path === '/api/diary' ? new Response(null, { status: 401 }) : undefined))
     render(<App />)
-    fireEvent.change(await screen.findByLabelText('Email'), { target: { value: 'me@test' } })
+    fireEvent.change(await screen.findByLabelText('Username'), { target: { value: 'me' } })
     fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'wrong pass' } })
     await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Sign in' })))
-    expect((await screen.findByRole('alert')).textContent).toBe('Wrong email or password.')
+    expect((await screen.findByRole('alert')).textContent).toBe('Wrong username or password.')
   })
 
   it('offers a retry when the server cannot be reached', async () => {
@@ -69,9 +69,7 @@ describe('App smoke test', () => {
   })
 
   it('survives a corrupted diary from the server', async () => {
-    fakeServer().intercept(() =>
-      Response.json({ user: 'me@test', entries: [{ bogus: true }], weights: 'x', profile: 7 }),
-    )
+    fakeServer().intercept(() => Response.json({ user: 'me', entries: [{ bogus: true }], weights: 'x', profile: 7 }))
     render(<App />)
     expect((await screen.findAllByText('Breakfast')).length).toBeGreaterThan(0)
     expect(useStore.getState().entries).toEqual([])

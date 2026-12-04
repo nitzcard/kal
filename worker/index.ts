@@ -1,6 +1,6 @@
 /**
  * The diary API: `/api/*` only (wrangler.jsonc `run_worker_first`); everything else is the static app.
- * Sign-in is email + password with a session cookie (`./auth`). Every body is validated with the app's own schemas
+ * Sign-in is username + password with a session cookie (`./auth`). Every body is validated with the app's own schemas
  * (src/schema.ts) before it reaches the database.
  */
 import { z } from 'zod/mini'
@@ -30,7 +30,7 @@ async function readBody<T>(req: Request, schema: z.ZodMiniType<T>): Promise<T> {
 const MAX_ENTRIES = 200
 
 const loginBody = z.object({
-  email: z.string().check(z.maxLength(320)),
+  username: z.string().check(z.maxLength(64)),
   password: z.string().check(z.maxLength(1000)),
 })
 
@@ -51,10 +51,10 @@ export async function handleApi(req: Request, env: Env): Promise<Response> {
 
   try {
     if (route === 'POST /api/login') {
-      const { email, password } = await readBody(req, loginBody)
-      const r = await login(req, env.DB, email, password)
+      const { username, password } = await readBody(req, loginBody)
+      const r = await login(req, env.DB, username, password)
       if (!r.ok) return json({ error: r.reason }, r.reason === 'locked' ? 429 : 401)
-      return json({ user: r.email }, 200, { 'Set-Cookie': r.setCookie })
+      return json({ user: r.username }, 200, { 'Set-Cookie': r.setCookie })
     }
     if (route === 'POST /api/logout') return noContent({ 'Set-Cookie': await logout(req, env.DB) })
 

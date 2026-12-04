@@ -18,7 +18,8 @@ export function TextField({
   name?: string
   isRequired?: boolean
   autoFocus?: boolean
-  type?: 'text' | 'email' | 'password'
+  /** 'username': plain text that phone keyboards shouldn't capitalize or correct. */
+  type?: 'text' | 'username' | 'password'
   autoComplete?: string
 }) {
   return (
@@ -29,12 +30,16 @@ export function TextField({
       name={name}
       isRequired={isRequired}
       autoFocus={autoFocus}
-      type={type}
+      type={type === 'username' ? 'text' : type}
       autoComplete={autoComplete}
     >
       <Label>{label}</Label>
-      {/* Emails and passwords are always left-to-right, even in the Hebrew UI. */}
-      <Input className={s.input} dir={type && type !== 'text' ? 'ltr' : value ? 'auto' : undefined} />
+      {/* Usernames and passwords are always left-to-right, even in the Hebrew UI. */}
+      <Input
+        className={s.input}
+        dir={type && type !== 'text' ? 'ltr' : value ? 'auto' : undefined}
+        {...(type === 'username' ? { autoCapitalize: 'none', autoCorrect: 'off', spellCheck: false } : {})}
+      />
       <FieldError className={s.error} />
     </AriaTextField>
   )

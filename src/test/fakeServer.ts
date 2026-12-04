@@ -6,7 +6,7 @@
 import { vi } from 'vite-plus/test'
 import type { DataSnapshot } from '../types'
 
-/** The fake account is `me@test` with this password. */
+/** The fake account is `me` with this password. */
 export const FAKE_PASSWORD = 'secret pass'
 
 type Handler = (method: string, path: string) => Response | undefined
@@ -24,7 +24,7 @@ export function fakeServer(seed: Partial<DataSnapshot> = {}): FakeServer {
     entries: [],
     weights: [],
     profile: null,
-    user: 'me@test',
+    user: 'me',
     calls: [],
     intercept: (h) => handlers.push(h),
     ...structuredClone(seed),
@@ -45,7 +45,7 @@ export function fakeServer(seed: Partial<DataSnapshot> = {}): FakeServer {
       const body = typeof init.body === 'string' ? JSON.parse(init.body) : undefined
       const param = decodeURIComponent(path.split('/').pop() ?? '')
       if (method === 'POST' && path === '/api/login') {
-        return body.email === server.user && body.password === FAKE_PASSWORD
+        return body.username === server.user && body.password === FAKE_PASSWORD
           ? Response.json({ user: server.user })
           : Response.json({ error: 'invalid' }, { status: 401 })
       }
