@@ -17,6 +17,7 @@ type IconName =
   | 'search'
   | 'down'
   | 'bookmark'
+  | 'info'
 
 const PATHS: Record<IconName, ReactNode> = {
   diary: <path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3V4Zm0 13a3 3 0 0 1 3-3h11M9 8h6" />,
@@ -37,6 +38,12 @@ const PATHS: Record<IconName, ReactNode> = {
   prev: <path d="m15 18-6-6 6-6" />,
   next: <path d="m9 18 6-6-6-6" />,
   down: <path d="m6 9 6 6 6-6" />,
+  info: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 11v5M12 8h.01" />
+    </>
+  ),
   bookmark: <path d="M6 4h12v17l-6-4-6 4Z" />,
   trash: <path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" />,
   camera: (

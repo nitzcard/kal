@@ -62,6 +62,8 @@ const en = {
   aiEstimating: 'Estimating…',
   aiAddSelected: { one: 'Add 1 item', other: 'Add {n} items' },
   aiNoKey: 'Add an API key in Settings, or switch to the free AI service.',
+  aiAbout: 'About the AI provider',
+  aiKeyInfo: 'Your text and photo are sent from this browser straight to {provider}, using your API key from Settings.',
   aiUsing: 'Using {provider}',
   aiHint:
     'Describe portions if you can — "200 g", "a handful", "a large bowl". Results are estimates; edit them before adding.',
@@ -313,6 +315,8 @@ const he: Record<DictKey, Msg> = {
   aiEstimating: 'מעריך…',
   aiAddSelected: { one: 'הוספת פריט אחד', two: 'הוספת שני פריטים', other: 'הוספת {n} פריטים' },
   aiNoKey: 'הוסיפו מפתח API בהגדרות, או עברו לשירות ה-AI החינמי.',
+  aiAbout: 'על ספק ה-AI',
+  aiKeyInfo: 'הטקסט והתמונה נשלחים מהדפדפן ישירות אל {provider}, עם מפתח ה-API שהוגדר בהגדרות.',
   aiUsing: 'באמצעות {provider}',
   aiHint: 'כדאי לציין כמויות — "200 גרם", "חופן", "קערה גדולה". התוצאות הן הערכה; אפשר לערוך לפני ההוספה.',
   aiPhotoUnsupported: 'תמונות דורשות מפתח של Claude,‏ OpenAI או Gemini.',

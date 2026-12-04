@@ -1,0 +1,14 @@
+.popover {
+  max-width: min(300px, calc(100vw - 24px));
+  overflow: auto;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-lg);
+}
+.dialog {
+  display: grid;
+  gap: 8px;
+  padding: 12px 14px;
+  outline: none;
+}

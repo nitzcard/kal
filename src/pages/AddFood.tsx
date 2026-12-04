@@ -1,6 +1,7 @@
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
 import { uid, useStore } from '../store'
 import { useT, type DictKey } from '../lib/i18n'
+import { InfoTip } from '../components/InfoTip'
 import { AiError, type AiErrorCode, estimateFood, fileToImage, hasKey, supportsImages, type AiImage } from '../lib/ai'
 import { matchesFood, searchFoods } from '../lib/foods'
 import { MAX_PACKAGE_G } from '../lib/guards'
@@ -301,13 +302,20 @@ function AiTab({ onAdd, autoFocus }: { onAdd: (items: EstimatedItem[]) => void; 
             <Icon name="camera" size={18} /> {t('aiPhoto')}
           </Button>
         </FileTrigger>
-        <span className="muted small grow">{t('aiUsing', { provider: providerName })}</span>
+        <span className="row grow">
+          <span className="muted small">{t('aiUsing', { provider: providerName })}</span>
+          <InfoTip label={t('aiAbout')}>
+            <p className="small">
+              {settings.provider === 'free' ? t('freeNote') : t('aiKeyInfo', { provider: providerName })}
+            </p>
+            {!canPhoto && <p className="small">{t('aiPhotoUnsupported')}</p>}
+            <p className="muted small">{t('aiHint')}</p>
+          </InfoTip>
+        </span>
         <Button className="btn primary" onPress={() => void run()} isDisabled={busy || (!text.trim() && !image)}>
           <Icon name="spark" size={18} /> {busy ? t('aiEstimating') : t('aiEstimate')}
         </Button>
       </div>
-      {!canPhoto && <p className="muted small">{t('aiPhotoUnsupported')}</p>}
-      <p className="muted small">{t('aiHint')}</p>
       {error && (
         <p className="error" role="alert">
           {error}
