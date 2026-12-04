@@ -81,4 +81,15 @@ describe('mapPortions', () => {
     ])
     expect(mapPortions(rows, 'he')[0]?.label).toBe('כף')
   })
+
+  it('adds the missing spoon: 1 tbsp = 3 tsp', () => {
+    expect(mapPortions([{ mida: '300', mishkal: '15' }], 'en')).toEqual([
+      { label: 'tbsp', grams: 15 },
+      { label: 'tsp', grams: 5 },
+    ])
+    expect(mapPortions([{ mida: '401', mishkal: '4' }], 'en')).toEqual([
+      { label: 'tbsp', grams: 12 },
+      { label: 'level tsp', grams: 4 },
+    ])
+  })
 })

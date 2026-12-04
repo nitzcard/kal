@@ -220,14 +220,22 @@ const isPack = (code: number) => /^(6\d\d|9\d\d|11\d\d|10[67]|12(19|2[0-3]))$/.t
 
 /** Map raw (untrusted) serving rows to named portions, in Tzameret's unit order; unknown units and grams are dropped. */
 export function mapPortions(records: unknown[], lang: string): TzPortion[] {
-  const out: (TzPortion & { code: number })[] = []
+  const weights = new Map<number, number>()
   for (const r of records) {
     if (!isRecord(r)) continue
-    const unit = UNITS[String(num(r.mida))]
-    const grams = Math.round(num(r.mishkal) * 10) / 10
-    if (!unit || grams <= 0) continue
-    out.push({ code: num(r.mida), label: lang === 'he' ? unit[1] : unit[0], grams })
+    const code = num(r.mida)
+    const grams = num(r.mishkal)
+    if (UNITS[String(code)] && grams > 0) weights.set(code, grams)
   }
+  // A food measured by the spoon gets both spoons: 1 tbsp = 3 tsp. Prefer the plain spoon, else the level one.
+  const tbsp = weights.get(300) ?? weights.get(301)
+  const tsp = weights.get(400) ?? weights.get(401)
+  if (tbsp && !tsp) weights.set(400, tbsp / 3)
+  if (tsp && !tbsp) weights.set(300, tsp * 3)
+  const out = [...weights].map(([code, grams]) => {
+    const unit = UNITS[String(code)] ?? ['', '']
+    return { code, label: lang === 'he' ? unit[1] : unit[0], grams: Math.round(grams * 10) / 10 }
+  })
   return out
     .toSorted((a, b) => a.code - b.code)
     .map(({ code, label, grams }) => (isPack(code) ? { label, grams, pack: true } : { label, grams }))
