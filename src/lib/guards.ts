@@ -1,0 +1,8 @@
+/** Narrow untrusted values (JSON, storage, DOM strings) without type assertions. */
+
+export const isRecord = (v: unknown): v is Record<string, unknown> =>
+  typeof v === 'object' && v !== null && !Array.isArray(v)
+
+/** `v` as one of `options`, or undefined when it isn't one of them. */
+export const oneOf = <T extends string>(options: readonly T[], v: unknown): T | undefined =>
+  options.find((o) => o === v)

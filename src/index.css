@@ -168,7 +168,9 @@ p {
   font-size: 0.68rem;
   font-weight: 500;
   cursor: pointer;
-  transition: background 0.2s, color 0.2s;
+  transition:
+    background 0.2s,
+    color 0.2s;
 }
 .nav-item .icon {
   width: 20px;
@@ -264,7 +266,10 @@ p {
   font-weight: 600;
   cursor: pointer;
   white-space: nowrap;
-  transition: transform 0.12s, filter 0.15s, background 0.15s;
+  transition:
+    transform 0.12s,
+    filter 0.15s,
+    background 0.15s;
 }
 .btn:active:not(:disabled) {
   transform: scale(0.97);
@@ -394,7 +399,9 @@ textarea {
   background: var(--surface-2);
   font-size: 16px; /* prevents iOS zoom */
   outline: none;
-  transition: border-color 0.15s, background 0.15s;
+  transition:
+    border-color 0.15s,
+    background 0.15s;
 }
 textarea {
   resize: vertical;
@@ -643,9 +650,63 @@ input[type='number']::-webkit-outer-spin-button {
   font-size: 0.85rem;
   font-weight: 500;
 }
-.empty {
-  padding: 6px 4px 8px;
-  font-size: 0.9rem;
+.meal-head .icon-btn.small {
+  color: var(--accent);
+  background: var(--surface-2);
+}
+.meal-empty {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 0 6px;
+}
+/* The whole empty row is the tap target, not a small button in the corner. */
+.meal-add {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 46px;
+  padding: 0 14px;
+  border: 1px dashed var(--border);
+  border-radius: 14px;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+  transition:
+    background 0.15s,
+    color 0.15s,
+    border-color 0.15s;
+}
+.meal-add:hover {
+  background: var(--surface-2);
+  color: var(--text);
+}
+.meal-add .icon {
+  color: var(--accent);
+}
+.meal-copy {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  align-self: flex-start;
+  min-height: 34px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.meal-copy:hover {
+  background: var(--track);
+}
+.meal-copy .icon {
+  color: var(--muted);
 }
 .entries,
 .results,
@@ -1075,6 +1136,20 @@ textarea::placeholder {
   font-weight: 500;
   box-shadow: var(--shadow-lg);
   animation: up 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  pointer-events: auto;
+}
+.toast-action {
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  font-weight: 700;
+  padding: 6px 4px;
+  margin: -6px -4px;
+  cursor: pointer;
 }
 @media (min-width: 900px) {
   .toast-region {

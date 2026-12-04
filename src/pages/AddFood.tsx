@@ -21,7 +21,15 @@ interface Per100 extends Macros {
   source: FoodSource
 }
 
-export default function AddFood({ date, initialMeal, onDone }: { date: string; initialMeal: Meal; onDone: () => void }) {
+export default function AddFood({
+  date,
+  initialMeal,
+  onDone,
+}: {
+  date: string
+  initialMeal: Meal
+  onDone: () => void
+}) {
   const { t } = useT()
   const addEntries = useStore((s) => s.addEntries)
   const [meal, setMeal] = useState<Meal>(initialMeal)
@@ -49,16 +57,30 @@ export default function AddFood({ date, initialMeal, onDone }: { date: string; i
 
   return (
     <div className="add-food">
-      <Chips label={t('meal')} layout="grid" value={meal} onChange={setMeal} options={MEALS.map((m) => ({ value: m, label: t(m) }))} />
+      <Chips
+        label={t('meal')}
+        layout="grid"
+        value={meal}
+        onChange={setMeal}
+        options={MEALS.map((m) => ({ value: m, label: t(m) }))}
+      />
       <SegmentedTabs
         label={t('addMethod')}
         value={mode}
         onChange={setMode}
         tabs={[
-          { value: 'ai', label: t('tabAi'), content: <AiTab onAdd={(items) => add(items.map((i) => ({ ...i, source: 'ai' })))} /> },
+          {
+            value: 'ai',
+            label: t('tabAi'),
+            content: <AiTab onAdd={(items) => add(items.map((i) => ({ ...i, source: 'ai' })))} />,
+          },
           { value: 'search', label: t('tabSearch'), content: <SearchTab onAdd={(i) => add([i])} /> },
           { value: 'recent', label: t('tabRecent'), content: <RecentTab onAdd={(i) => add([i])} /> },
-          { value: 'manual', label: t('tabManual'), content: <EntryForm onSave={(d) => add([{ ...d, source: 'manual' }])} /> },
+          {
+            value: 'manual',
+            label: t('tabManual'),
+            content: <EntryForm onSave={(d) => add([{ ...d, source: 'manual' }])} />,
+          },
         ]}
       />
     </div>
@@ -92,7 +114,10 @@ function AiTab({ onAdd }: { onAdd: (items: EstimatedItem[]) => void }) {
   const [items, setItems] = useState<(EstimatedItem & { on: boolean })[] | null>(null)
   const fileRef = useRef<HTMLInputElement>(null)
 
-  const providerName = t(`prov_${settings.provider}` as DictKey).split(' — ')[0]?.split(' (')[0] ?? settings.provider
+  const providerName =
+    t(`prov_${settings.provider}` as DictKey)
+      .split(' — ')[0]
+      ?.split(' (')[0] ?? settings.provider
   const canPhoto = supportsImages(settings)
 
   const showError = (e: unknown) => {
@@ -132,7 +157,7 @@ function AiTab({ onAdd }: { onAdd: (items: EstimatedItem[]) => void }) {
         onChange={(e) => setText(e.target.value)}
         placeholder={t('aiPlaceholder')}
         onKeyDown={(e) => {
-          if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) run()
+          if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) void run()
         }}
       />
       {image && (
@@ -159,7 +184,12 @@ function AiTab({ onAdd }: { onAdd: (items: EstimatedItem[]) => void }) {
             fileToImage(f).then(setImage, showError)
           }}
         />
-        <button className="btn soft" onClick={() => fileRef.current?.click()} disabled={!canPhoto} title={canPhoto ? '' : t('aiPhotoUnsupported')}>
+        <button
+          className="btn soft"
+          onClick={() => fileRef.current?.click()}
+          disabled={!canPhoto}
+          title={canPhoto ? '' : t('aiPhotoUnsupported')}
+        >
           <Icon name="camera" size={18} /> {t('aiPhoto')}
         </button>
         <span className="muted small grow">{t('aiUsing', { provider: providerName })}</span>
@@ -177,16 +207,48 @@ function AiTab({ onAdd }: { onAdd: (items: EstimatedItem[]) => void }) {
             {items.map((it, i) => (
               <li key={i} className={it.on ? '' : 'off'}>
                 <div className="est-head">
-                  <input type="checkbox" checked={it.on} onChange={(e) => patch(i, { on: e.target.checked })} aria-label={it.name} />
-                  <input dir={it.name ? 'auto' : undefined} className="est-name" aria-label={t('name')} value={it.name} onChange={(e) => patch(i, { name: e.target.value })} />
-                  <input dir={it.amount ? 'auto' : undefined} className="est-amount" aria-label={t('amount')} value={it.amount} onChange={(e) => patch(i, { amount: e.target.value })} />
+                  <input
+                    type="checkbox"
+                    checked={it.on}
+                    onChange={(e) => patch(i, { on: e.target.checked })}
+                    aria-label={it.name}
+                  />
+                  <input
+                    dir={it.name ? 'auto' : undefined}
+                    className="est-name"
+                    aria-label={t('name')}
+                    value={it.name}
+                    onChange={(e) => patch(i, { name: e.target.value })}
+                  />
+                  <input
+                    dir={it.amount ? 'auto' : undefined}
+                    className="est-amount"
+                    aria-label={t('amount')}
+                    value={it.amount}
+                    onChange={(e) => patch(i, { amount: e.target.value })}
+                  />
                 </div>
                 <div className="grid5">
-                  <NumberField compact label={t('kcal')} value={it.kcal} onChange={(v) => patch(i, { kcal: Number(v || 0) })} />
-                  <NumberField compact label={t('protein')} value={it.protein} onChange={(v) => patch(i, { protein: Number(v || 0) })} />
-                  <NumberField compact label={t('carbs')} value={it.carbs} onChange={(v) => patch(i, { carbs: Number(v || 0) })} />
-                  <NumberField compact label={t('fat')} value={it.fat} onChange={(v) => patch(i, { fat: Number(v || 0) })} />
-                  <NumberField compact label={t('fiber')} value={it.fiber} onChange={(v) => patch(i, { fiber: Number(v || 0) })} />
+                  <NumberField compact label={t('kcal')} value={it.kcal} onChange={(v) => patch(i, { kcal: v || 0 })} />
+                  <NumberField
+                    compact
+                    label={t('protein')}
+                    value={it.protein}
+                    onChange={(v) => patch(i, { protein: v || 0 })}
+                  />
+                  <NumberField
+                    compact
+                    label={t('carbs')}
+                    value={it.carbs}
+                    onChange={(v) => patch(i, { carbs: v || 0 })}
+                  />
+                  <NumberField compact label={t('fat')} value={it.fat} onChange={(v) => patch(i, { fat: v || 0 })} />
+                  <NumberField
+                    compact
+                    label={t('fiber')}
+                    value={it.fiber}
+                    onChange={(v) => patch(i, { fiber: v || 0 })}
+                  />
                 </div>
               </li>
             ))}
@@ -271,7 +333,7 @@ function SearchTab({ onAdd }: { onAdd: (i: Macros & { name: string; amount: stri
         className="search-row"
         onSubmit={(e) => {
           e.preventDefault()
-          runOnline()
+          void runOnline()
         }}
       >
         <div className="input-wrap grow">
@@ -300,7 +362,12 @@ function SearchTab({ onAdd }: { onAdd: (i: Macros & { name: string; amount: stri
       )}
       {busy && <p className="muted">{t('searching')}</p>}
       {error && <p className="error">{error}</p>}
-      {online !== null && (onlineRows.length ? <ResultList title={t('online')} rows={onlineRows} onPick={setPicked} /> : <p className="muted">{t('noResults')}</p>)}
+      {online !== null &&
+        (onlineRows.length ? (
+          <ResultList title={t('online')} rows={onlineRows} onPick={setPicked} />
+        ) : (
+          <p className="muted">{t('noResults')}</p>
+        ))}
     </div>
   )
 }
@@ -341,8 +408,14 @@ function PortionPicker({
 }) {
   const { t, n } = useT()
   const [grams, setGrams] = useState<number | ''>(food.serving)
-  const f = Number(grams || 0) / 100
-  const m = { kcal: food.kcal * f, protein: food.protein * f, carbs: food.carbs * f, fat: food.fat * f, fiber: (food.fiber ?? 0) * f }
+  const f = (grams || 0) / 100
+  const m = {
+    kcal: food.kcal * f,
+    protein: food.protein * f,
+    carbs: food.carbs * f,
+    fat: food.fat * f,
+    fiber: (food.fiber ?? 0) * f,
+  }
   return (
     <div className="tab-body">
       <button className="link" onClick={onBack}>
@@ -354,7 +427,10 @@ function PortionPicker({
         label={t('grams')}
         value={grams === '' ? null : String(grams)}
         onChange={(g) => setGrams(Number(g))}
-        options={[...new Set([food.serving, 50, 100, 150, 200])].map((g) => ({ value: String(g), label: `${n(g)} ${t('g')}` }))}
+        options={[...new Set([food.serving, 50, 100, 150, 200])].map((g) => ({
+          value: String(g),
+          label: `${n(g)} ${t('g')}`,
+        }))}
       />
       <NumberField label={t('grams')} value={grams} onChange={setGrams} suffix={t('g')} />
       <div className="portion-summary">
@@ -362,7 +438,8 @@ function PortionPicker({
           <strong className="big num">{n(m.kcal)}</strong> <span className="muted">{t('kcal')}</span>
         </div>
         <div className="muted small num">
-          {t('protein')} {n(m.protein, 1)} · {t('fiber')} {n(m.fiber, 1)} · {t('carbs')} {n(m.carbs, 1)} · {t('fat')} {n(m.fat, 1)}
+          {t('protein')} {n(m.protein, 1)} · {t('fiber')} {n(m.fiber, 1)} · {t('carbs')} {n(m.carbs, 1)} · {t('fat')}{' '}
+          {n(m.fat, 1)}
         </div>
       </div>
       <button
@@ -397,7 +474,21 @@ function RecentTab({ onAdd }: { onAdd: (i: Macros & { name: string; amount?: str
     <ul className="results tab-body">
       {recent.map((e) => (
         <li key={e.id}>
-          <button className="entry" onClick={() => onAdd({ name: e.name, amount: e.amount, kcal: e.kcal, protein: e.protein, carbs: e.carbs, fat: e.fat, fiber: e.fiber, source: e.source })}>
+          <button
+            className="entry"
+            onClick={() =>
+              onAdd({
+                name: e.name,
+                amount: e.amount,
+                kcal: e.kcal,
+                protein: e.protein,
+                carbs: e.carbs,
+                fat: e.fat,
+                fiber: e.fiber,
+                source: e.source,
+              })
+            }
+          >
             <span className="entry-main">
               <span className="entry-name">{e.name}</span>
               <span className="muted small">

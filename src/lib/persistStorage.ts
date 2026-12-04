@@ -10,7 +10,7 @@ let requested = false
 export function requestPersistentStorage() {
   if (requested) return
   requested = true
-  const storage = (globalThis.navigator as Navigator | undefined)?.storage as StorageManager | undefined
+  const storage = (globalThis.navigator as Navigator | undefined)?.storage
   if (typeof storage?.persist !== 'function') return
   storage
     .persisted()

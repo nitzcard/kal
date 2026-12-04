@@ -28,8 +28,8 @@ export function Chips<T extends string>({
       selectionMode="single"
       selectedKeys={value === null ? [] : [value]}
       onSelectionChange={(keys) => {
-        const k = firstKey(keys)
-        if (k !== undefined) onChange(String(k) as T)
+        const picked = options.find((o) => o.value === firstKey(keys))
+        if (picked) onChange(picked.value)
       }}
     >
       {options.map((o) => (

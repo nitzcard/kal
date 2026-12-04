@@ -50,7 +50,13 @@ export function WeightChart({ data, goal }: { data: { date: string; kg: number; 
             formatter={(v, name) => [`${n(Number(v), 1)} ${t('kg')}`, name === 'trend' ? t('trend') : t('weightTitle')]}
           />
           {goal && <ReferenceLine y={goal} stroke="var(--muted)" strokeDasharray="4 4" />}
-          <Line dataKey="kg" stroke="none" dot={{ r: 3, fill: 'var(--muted)', strokeWidth: 0 }} activeDot={{ r: 5 }} isAnimationActive={false} />
+          <Line
+            dataKey="kg"
+            stroke="none"
+            dot={{ r: 3, fill: 'var(--muted)', strokeWidth: 0 }}
+            activeDot={{ r: 5 }}
+            isAnimationActive={false}
+          />
           <Line dataKey="trend" stroke="var(--accent)" strokeWidth={2.5} dot={false} isAnimationActive={false} />
         </ComposedChart>
       </ResponsiveContainer>
@@ -66,16 +72,31 @@ export function CaloriesChart({ data }: { data: { date: string; kcal: number; ta
       <ResponsiveContainer width="100%" height={220}>
         <ComposedChart data={data} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
           <CartesianGrid stroke="var(--border)" vertical={false} />
-          <XAxis dataKey="date" tickFormatter={(k) => formatShort(k, lang)} tick={axis} tickLine={false} axisLine={false} minTickGap={20} />
+          <XAxis
+            dataKey="date"
+            tickFormatter={(k) => formatShort(k, lang)}
+            tick={axis}
+            tickLine={false}
+            axisLine={false}
+            minTickGap={20}
+          />
           <YAxis tick={axis} tickLine={false} axisLine={false} width={48} />
           <Tooltip
             {...tooltipStyle}
             cursor={{ fill: 'var(--track)' }}
-            labelFormatter={(k) => formatShort(String(k), lang)}
+            labelFormatter={(k) => (typeof k === 'string' ? formatShort(k, lang) : k)}
             formatter={(v, name) => [`${n(Number(v))} ${t('kcal')}`, name === 'target' ? t('target') : t('eaten')]}
           />
           <Bar dataKey="kcal" fill="var(--accent)" radius={[6, 6, 6, 6]} maxBarSize={28} isAnimationActive={false} />
-          <Line dataKey="target" type="stepAfter" stroke="var(--muted)" strokeDasharray="4 4" strokeWidth={1.5} dot={false} isAnimationActive={false} />
+          <Line
+            dataKey="target"
+            type="stepAfter"
+            stroke="var(--muted)"
+            strokeDasharray="4 4"
+            strokeWidth={1.5}
+            dot={false}
+            isAnimationActive={false}
+          />
         </ComposedChart>
       </ResponsiveContainer>
     </div>
@@ -89,14 +110,28 @@ export function TdeeChart({ data }: { data: { date: string; tdee: number; intake
       <ResponsiveContainer width="100%" height={200}>
         <ComposedChart data={data} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
           <CartesianGrid stroke="var(--border)" vertical={false} />
-          <XAxis dataKey="date" tickFormatter={(k) => formatShort(k, lang)} tick={axis} tickLine={false} axisLine={false} minTickGap={24} />
+          <XAxis
+            dataKey="date"
+            tickFormatter={(k) => formatShort(k, lang)}
+            tick={axis}
+            tickLine={false}
+            axisLine={false}
+            minTickGap={24}
+          />
           <YAxis domain={['auto', 'auto']} tick={axis} tickLine={false} axisLine={false} width={48} />
           <Tooltip
             {...tooltipStyle}
-            labelFormatter={(k) => formatShort(String(k), lang)}
+            labelFormatter={(k) => (typeof k === 'string' ? formatShort(k, lang) : k)}
             formatter={(v, name) => [`${n(Number(v))} ${t('kcal')}`, name === 'tdee' ? t('tdee') : t('avgIntake')]}
           />
-          <Line dataKey="intake" stroke="var(--muted)" strokeDasharray="4 4" strokeWidth={1.5} dot={false} isAnimationActive={false} />
+          <Line
+            dataKey="intake"
+            stroke="var(--muted)"
+            strokeDasharray="4 4"
+            strokeWidth={1.5}
+            dot={false}
+            isAnimationActive={false}
+          />
           <Line dataKey="tdee" stroke="var(--accent)" strokeWidth={2.5} dot={false} isAnimationActive={false} />
         </ComposedChart>
       </ResponsiveContainer>

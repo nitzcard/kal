@@ -1,4 +1,12 @@
-import { DEFAULT_PROTEIN_PER_KG, defaultFiber, type Activity, type FoodEntry, type Macros, type Profile, type WeightEntry } from '../types'
+import {
+  DEFAULT_PROTEIN_PER_KG,
+  defaultFiber,
+  type Activity,
+  type FoodEntry,
+  type Macros,
+  type Profile,
+  type WeightEntry,
+} from '../types'
 import { addDays, daysBetween, fromKey } from './date'
 
 /** Energy in one kg of body-weight change (mixed fat / lean tissue). */

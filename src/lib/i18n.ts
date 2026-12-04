@@ -6,7 +6,7 @@ import { useStore } from '../store'
  * Intl.PluralRules. English uses one/other; Hebrew also has `two` (e.g. יומיים).
  * Missing categories fall back to `other`.
  */
-type Plural = { one: string; two?: string; other: string }
+type Plural = { other: string } & Partial<Record<Intl.LDMLPluralRule, string>>
 type Msg = string | Plural
 
 const en = {
@@ -42,8 +42,11 @@ const en = {
   close: 'Close',
   edit: 'Edit',
   copyYesterday: 'Copy from yesterday',
-  nothingYesterday: 'Nothing logged for this meal yesterday',
-  emptyMeal: 'Nothing yet',
+  copyYesterdayKcal: 'Same as yesterday · {k} kcal',
+  addToMeal: 'Add to {meal}',
+  entryDeleted: 'Deleted {name}',
+  copiedItems: { one: 'Copied 1 item', other: 'Copied {n} items' },
+  undo: 'Undo',
   setupTitle: 'Set up your profile',
   setupBody: 'Add your height, age, activity and a first weigh-in to get a personal calorie target.',
   setupCta: 'Set up',
@@ -60,7 +63,8 @@ const en = {
   aiAddSelected: { one: 'Add 1 item', other: 'Add {n} items' },
   aiNoKey: 'Add an API key in Settings, or switch to the free AI service.',
   aiUsing: 'Using {provider}',
-  aiHint: 'Describe portions if you can — "200 g", "a handful", "a large bowl". Results are estimates; edit them before adding.',
+  aiHint:
+    'Describe portions if you can — "200 g", "a handful", "a large bowl". Results are estimates; edit them before adding.',
   aiPhotoUnsupported: 'Photos need a Claude, OpenAI or Gemini key.',
   searchPlaceholder: 'Food name or barcode',
   searchOnline: 'Search Open Food Facts',
@@ -116,7 +120,8 @@ const en = {
   tdeeModeFormula: 'Formula',
   tdeeModeMeasured: 'Measured',
   measuredAvailable: 'Measured TDEE: {v} kcal ({c}% confidence) · formula: {f} kcal',
-  measuredNotYet: 'Measured TDEE isn’t available yet — keep logging food and weighing in. Until then the formula is used.',
+  measuredNotYet:
+    'Measured TDEE isn’t available yet — keep logging food and weighing in. Until then the formula is used.',
   usedTdee: 'TDEE used for target',
   confidence: 'Confidence',
   weighIns: 'weigh-ins',
@@ -162,7 +167,8 @@ const en = {
   fiber: 'Fiber',
   fiberMin: 'Minimum fiber (per day)',
   fiberMinShort: 'Fiber (min.)',
-  fiberMinHint: 'Leave empty for the recommended {d} g for your sex and age. Carbs and fat are tracked without targets.',
+  fiberMinHint:
+    'Leave empty for the recommended {d} g for your sex and age. Carbs and fat are tracked without targets.',
   avgFiber: 'Avg fiber',
   gPerKg: 'g/kg',
   targetWeight: 'Goal weight (kg)',
@@ -180,7 +186,8 @@ const en = {
   apiKey: 'API key',
   model: 'Model',
   keyNote: 'Keys are stored only in this browser and sent directly to the provider.',
-  freeNote: 'The free service needs no key but is limited to about one estimate per 45 seconds, and is less accurate. Your food descriptions are sent to pollinations.ai.',
+  freeNote:
+    'The free service needs no key but is limited to about one estimate per 45 seconds, and is less accurate. Your food descriptions are sent to pollinations.ai.',
   data: 'Data',
   export: 'Export backup',
   import: 'Import backup',
@@ -201,12 +208,16 @@ const en = {
   errorKey: 'The API key was rejected. Check it in Settings.',
   errorRate: 'Rate limit reached. Try again in a moment.',
   errorRefusal: 'The model declined this request.',
-  errorFreeRate: 'The free AI service is busy (it allows about one estimate per 45 seconds). Try again shortly, or add your own API key in Settings.',
+  errorFreeRate:
+    'The free AI service is busy (it allows about one estimate per 45 seconds). Try again shortly, or add your own API key in Settings.',
   errorParse: 'Could not read the AI response. Try again or rephrase.',
   errorTimeout: 'The AI took too long to answer. Try again.',
   errorImage: 'Could not read that photo. Try a JPEG or PNG.',
   errorOffline: 'Open Food Facts didn’t respond. Check your connection and try again.',
-  importPartial: { one: 'Backup imported. 1 invalid row was skipped.', other: 'Backup imported. {n} invalid rows were skipped.' },
+  importPartial: {
+    one: 'Backup imported. 1 invalid row was skipped.',
+    other: 'Backup imported. {n} invalid rows were skipped.',
+  },
   errorBoundaryTitle: 'Something went wrong',
   errorBoundaryBody: 'Your data is safe in this browser. Reload to continue.',
   reload: 'Reload',
@@ -252,8 +263,11 @@ const he: Record<DictKey, Msg> = {
   close: 'סגירה',
   edit: 'עריכה',
   copyYesterday: 'העתקה מאתמול',
-  nothingYesterday: 'לא נרשם דבר בארוחה הזו אתמול',
-  emptyMeal: 'עדיין ריק',
+  copyYesterdayKcal: 'כמו אתמול · {k} קק״ל',
+  addToMeal: 'הוספה ל{meal}',
+  entryDeleted: '{name} נמחק',
+  copiedItems: { one: 'הועתק פריט אחד', two: 'הועתקו שני פריטים', other: 'הועתקו {n} פריטים' },
+  undo: 'ביטול פעולה',
   setupTitle: 'הגדרת פרופיל',
   setupBody: 'הוסיפו גובה, גיל, רמת פעילות ושקילה ראשונה כדי לקבל יעד קלוריות אישי.',
   setupCta: 'להגדרה',
@@ -391,7 +405,8 @@ const he: Record<DictKey, Msg> = {
   apiKey: 'מפתח API',
   model: 'מודל',
   keyNote: 'המפתחות נשמרים רק בדפדפן הזה ונשלחים ישירות לספק.',
-  freeNote: 'השירות החינמי לא דורש מפתח אך מוגבל להערכה אחת לכ-45 שניות, ופחות מדויק. תיאורי המזון נשלחים ל-pollinations.ai.',
+  freeNote:
+    'השירות החינמי לא דורש מפתח אך מוגבל להערכה אחת לכ-45 שניות, ופחות מדויק. תיאורי המזון נשלחים ל-pollinations.ai.',
   data: 'נתונים',
   export: 'ייצוא גיבוי',
   import: 'ייבוא גיבוי',
@@ -412,12 +427,17 @@ const he: Record<DictKey, Msg> = {
   errorKey: 'מפתח ה-API נדחה. בדקו אותו בהגדרות.',
   errorRate: 'הגעתם למגבלת הבקשות. נסו שוב בעוד רגע.',
   errorRefusal: 'המודל סירב לבקשה.',
-  errorFreeRate: 'שירות ה-AI החינמי עמוס (מאפשר הערכה אחת לכ-45 שניות). נסו שוב בעוד רגע, או הוסיפו מפתח API משלכם בהגדרות.',
+  errorFreeRate:
+    'שירות ה-AI החינמי עמוס (מאפשר הערכה אחת לכ-45 שניות). נסו שוב בעוד רגע, או הוסיפו מפתח API משלכם בהגדרות.',
   errorParse: 'לא ניתן לקרוא את תשובת ה-AI. נסו שוב או נסחו אחרת.',
   errorTimeout: 'ה-AI לא ענה בזמן. נסו שוב.',
   errorImage: 'לא ניתן לקרוא את התמונה. נסו JPEG או PNG.',
   errorOffline: 'Open Food Facts לא הגיב. בדקו את החיבור ונסו שוב.',
-  importPartial: { one: 'הגיבוי יובא. רשומה לא תקינה אחת דולגה.', two: 'הגיבוי יובא. שתי רשומות לא תקינות דולגו.', other: 'הגיבוי יובא. {n} רשומות לא תקינות דולגו.' },
+  importPartial: {
+    one: 'הגיבוי יובא. רשומה לא תקינה אחת דולגה.',
+    two: 'הגיבוי יובא. שתי רשומות לא תקינות דולגו.',
+    other: 'הגיבוי יובא. {n} רשומות לא תקינות דולגו.',
+  },
   errorBoundaryTitle: 'משהו השתבש',
   errorBoundaryBody: 'הנתונים שלכם שמורים בדפדפן הזה. טענו מחדש כדי להמשיך.',
   reload: 'טעינה מחדש',
@@ -434,7 +454,7 @@ const pluralRules = { en: new Intl.PluralRules('en-US'), he: new Intl.PluralRule
 
 export function translate(lang: 'en' | 'he', key: DictKey, params?: Record<string, string | number>) {
   const msg: Msg = dicts[lang][key] ?? en[key]
-  let s = typeof msg === 'string' ? msg : (msg[pluralRules[lang].select(Number(params?.n ?? 0)) as keyof Plural] ?? msg.other)
+  let s = typeof msg === 'string' ? msg : (msg[pluralRules[lang].select(Number(params?.n ?? 0))] ?? msg.other)
   if (params) for (const [k, v] of Object.entries(params)) s = s.replaceAll(`{${k}}`, String(v))
   return s
 }
@@ -447,7 +467,10 @@ export function formatNumber(lang: 'en' | 'he', v: number, digits = 0) {
   const id = `${lang}:${digits}`
   let f = formatters.get(id)
   if (!f) {
-    f = new Intl.NumberFormat(lang === 'he' ? 'he-IL' : 'en-US', { maximumFractionDigits: digits, minimumFractionDigits: digits })
+    f = new Intl.NumberFormat(lang === 'he' ? 'he-IL' : 'en-US', {
+      maximumFractionDigits: digits,
+      minimumFractionDigits: digits,
+    })
     formatters.set(id, f)
   }
   // Avoid "-0" after rounding tiny negatives.

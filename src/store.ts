@@ -2,7 +2,16 @@ import { create } from 'zustand'
 import { createJSONStorage, persist } from 'zustand/middleware'
 import type { FoodEntry, Profile, Settings, WeightEntry } from './types'
 import { requestPersistentStorage } from './lib/persistStorage'
-import { dedupeEntries, dedupeWeights, foodEntrySchema, parseRows, profileSchema, settingsPatchSchema, weightEntrySchema } from './schema'
+import { isRecord } from './lib/guards'
+import {
+  dedupeEntries,
+  dedupeWeights,
+  foodEntrySchema,
+  parseRows,
+  profileSchema,
+  settingsPatchSchema,
+  weightEntrySchema,
+} from './schema'
 
 export const DEFAULT_MODELS = {
   anthropic: 'claude-opus-5-5',
@@ -56,7 +65,7 @@ const byDate = (a: WeightEntry, b: WeightEntry) => a.date.localeCompare(b.date)
  * individually so a single corrupt record can't break the app or lose the rest.
  */
 export function sanitizePersisted(persisted: unknown): PersistedState {
-  const p = (persisted && typeof persisted === 'object' ? persisted : {}) as Record<string, unknown>
+  const p = isRecord(persisted) ? persisted : {}
   const base = defaultSettings()
   const s = settingsPatchSchema.safeParse(p.settings)
   const sp = s.success ? s.data : {}
@@ -85,7 +94,8 @@ export const useStore = create<State>()(
         requestPersistentStorage()
         set((s) => ({ entries: [...s.entries, ...e] }))
       },
-      updateEntry: (id, patch) => set((s) => ({ entries: s.entries.map((x) => (x.id === id ? { ...x, ...patch, id } : x)) })),
+      updateEntry: (id, patch) =>
+        set((s) => ({ entries: s.entries.map((x) => (x.id === id ? { ...x, ...patch, id } : x)) })),
       deleteEntry: (id) => set((s) => ({ entries: s.entries.filter((x) => x.id !== id) })),
       setWeight: (date, kg) => {
         requestPersistentStorage()
@@ -101,9 +111,14 @@ export const useStore = create<State>()(
       name: STORAGE_KEY,
       version: STORAGE_VERSION,
       storage: createJSONStorage(() => localStorage),
-      partialize: (s): PersistedState => ({ entries: s.entries, weights: s.weights, profile: s.profile, settings: s.settings }),
+      partialize: (s): PersistedState => ({
+        entries: s.entries,
+        weights: s.weights,
+        profile: s.profile,
+        settings: s.settings,
+      }),
       // Add a case here whenever the persisted shape changes, and bump STORAGE_VERSION.
-      migrate: (persisted) => persisted as PersistedState,
+      migrate: (persisted) => sanitizePersisted(persisted),
       merge: (persisted, current) => ({ ...current, ...sanitizePersisted(persisted) }),
     },
   ),

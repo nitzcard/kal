@@ -37,7 +37,10 @@ export default function Stats({ openDay }: { openDay: (d: string) => void }) {
   const from = range === 'all' ? firstKey : addDays(today, -(Number(range) - 1))
   const keys = useMemo(() => rangeKeys(from, today), [from, today])
 
-  const targetsNow = useMemo(() => computeTargets(profile, entries, weights, today, daily), [profile, entries, weights, today, daily])
+  const targetsNow = useMemo(
+    () => computeTargets(profile, entries, weights, today, daily),
+    [profile, entries, weights, today, daily],
+  )
 
   const calorieRows = useMemo(
     () =>
@@ -52,7 +55,8 @@ export default function Stats({ openDay }: { openDay: (d: string) => void }) {
   const targetByDay = useMemo(() => new Map(calorieRows.map((r) => [r.date, r.target])), [calorieRows])
 
   const logged = keys.filter((k) => (daily.get(k)?.kcal ?? 0) > 0)
-  const avg = (f: 'kcal' | 'protein' | 'fiber') => (logged.length ? logged.reduce((s, k) => s + (daily.get(k)?.[f] ?? 0), 0) / logged.length : 0)
+  const avg = (f: 'kcal' | 'protein' | 'fiber') =>
+    logged.length ? logged.reduce((s, k) => s + (daily.get(k)?.[f] ?? 0), 0) / logged.length : 0
 
   const streak = useMemo(() => {
     let k = (daily.get(today)?.kcal ?? 0) > 0 ? today : addDays(today, -1)
@@ -99,7 +103,8 @@ export default function Stats({ openDay }: { openDay: (d: string) => void }) {
                 <div style={{ width: `${Math.round(a.confidence * 100)}%` }} />
               </div>
               <span className="muted small">
-                {t('confidence')} {Math.round(a.confidence * 100)}% · {a.loggedDays} {t('days')} · {a.weighIns} {t('weighIns')}
+                {t('confidence')} {Math.round(a.confidence * 100)}% · {a.loggedDays} {t('days')} · {a.weighIns}{' '}
+                {t('weighIns')}
               </span>
             </>
           ) : (
@@ -151,14 +156,21 @@ export default function Stats({ openDay }: { openDay: (d: string) => void }) {
             onChange={(v) => setProfile({ ...profile, tdeeMode: v ? 'measured' : 'formula' })}
           >
             <strong>{t('useMeasured')}</strong>
-            <span className="muted small">{profile.tdeeMode === 'measured' && !a ? t('measuredFallback') : t('useMeasuredHint')}</span>
+            <span className="muted small">
+              {profile.tdeeMode === 'measured' && !a ? t('measuredFallback') : t('useMeasuredHint')}
+            </span>
           </Switch>
         )}
         <details className="explain">
           <summary>{t('howCalculated')}</summary>
           <p className="muted small">
-          {t('tdeeExplain', { window: ADAPTIVE_WINDOW, minDays: ADAPTIVE_MIN_LOGGED_DAYS, minW: ADAPTIVE_MIN_WEIGH_INS, span: ADAPTIVE_MIN_SPAN })}
-          {a && a.skippedDays > 0 && <> {t('skippedDays', { n: a.skippedDays })}</>}
+            {t('tdeeExplain', {
+              window: ADAPTIVE_WINDOW,
+              minDays: ADAPTIVE_MIN_LOGGED_DAYS,
+              minW: ADAPTIVE_MIN_WEIGH_INS,
+              span: ADAPTIVE_MIN_SPAN,
+            })}
+            {a && a.skippedDays > 0 && <> {t('skippedDays', { n: a.skippedDays })}</>}
           </p>
         </details>
       </section>
@@ -234,30 +246,34 @@ export default function Stats({ openDay }: { openDay: (d: string) => void }) {
           <p className="muted">{t('noData')}</p>
         ) : (
           <ul className="day-list">
-            {logged.toReversed().slice(0, showAll ? undefined : 21).map((k) => {
-              const d = daily.get(k)!
-              const target = targetByDay.get(k) ?? targetsNow.kcal
-              const diff = d.kcal - target
-              return (
-                <li key={k}>
-                  <button className="entry" onClick={() => openDay(k)}>
-                    <span className="entry-main">
-                      <span className="entry-name">{formatLong(k, lang)}</span>
-                      <span className="muted small">
-                        {t('protein')} {n(d.protein)} · {t('fiber')} {n(d.fiber ?? 0)} · {t('carbs')} {n(d.carbs)} · {t('fat')} {n(d.fat)}
+            {logged
+              .toReversed()
+              .slice(0, showAll ? undefined : 21)
+              .map((k) => {
+                const d = daily.get(k)!
+                const target = targetByDay.get(k) ?? targetsNow.kcal
+                const diff = d.kcal - target
+                return (
+                  <li key={k}>
+                    <button className="entry" onClick={() => openDay(k)}>
+                      <span className="entry-main">
+                        <span className="entry-name">{formatLong(k, lang)}</span>
+                        <span className="muted small">
+                          {t('protein')} {n(d.protein)} · {t('fiber')} {n(d.fiber ?? 0)} · {t('carbs')} {n(d.carbs)} ·{' '}
+                          {t('fat')} {n(d.fat)}
+                        </span>
                       </span>
-                    </span>
-                    <span className="day-kcal">
-                      <span className="num">{n(d.kcal)}</span>
-                      <span className={`num small ${diff > 0 ? 'pos' : 'neg'}`} dir="ltr">
-                        {diff > 0 ? '+' : '−'}
-                        {n(Math.abs(diff))}
+                      <span className="day-kcal">
+                        <span className="num">{n(d.kcal)}</span>
+                        <span className={`num small ${diff > 0 ? 'pos' : 'neg'}`} dir="ltr">
+                          {diff > 0 ? '+' : '−'}
+                          {n(Math.abs(diff))}
+                        </span>
                       </span>
-                    </span>
-                  </button>
-                </li>
-              )
-            })}
+                    </button>
+                  </li>
+                )
+              })}
           </ul>
         )}
         {!showAll && logged.length > 21 && (

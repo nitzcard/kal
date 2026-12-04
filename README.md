@@ -1,6 +1,6 @@
 # Kal · קל
 
-*kal* — Hebrew for “light / easy”, and it sounds like “cal”. Icon source: `brand/icon.svg`.
+_kal_ — Hebrew for “light / easy”, and it sounds like “cal”. Icon source: `brand/icon.svg`.
 
 A mobile-first calorie & macro diary with weight tracking and a TDEE that learns from your own data. English and Hebrew (RTL). All data stays in your browser.
 
@@ -8,14 +8,16 @@ A mobile-first calorie & macro diary with weight tracking and a TDEE that learns
 npm install
 npm run dev      # http://localhost:5173
 npm run build    # static site in dist/ — host anywhere (Netlify, Vercel, GitHub Pages…)
-npm run check    # typecheck + lint + tests + build — the same gate CI runs
+npm run check    # format + lint + typecheck + tests + build — the same gate CI runs (staged files are also formatted/linted on commit)
 ```
 
 ## Quality gates
+
 - **TypeScript** in strict mode plus `noUncheckedIndexedAccess`, `noImplicitReturns` and `noImplicitOverride`.
 - **Runtime validation** (`src/schema.ts`, zod): everything that crosses a trust boundary (localStorage on load, backup files, AI responses) is parsed. Bad rows are dropped one at a time, so one corrupt record never breaks the app or wipes the rest. Forms validate with the same schemas, so they can't save what would be dropped on reload.
 - **Tests** (Vitest + Testing Library, `*.test.ts(x)` next to the code): TDEE math, date handling across DST, AI/Open Food Facts parsing, backup import, store sanitizing, and an app smoke test. `npm run test:watch` while developing, `npm run coverage` for a report.
-- **Lint** (oxlint, `--deny-warnings`): correctness rules plus hooks deps, no `any`, no in-place `sort`/`reverse`, no import cycles.
+- **Toolchain**: [Vite+](https://viteplus.dev) (`vp`) — dev/build, Vitest, oxlint and oxfmt, all configured in `vite.config.ts`. `npm run fmt` to format.
+- **Lint** (oxlint via `vp lint`, `--deny-warnings`): correctness rules plus hooks deps, no `any`, no in-place `sort`/`reverse`, no import cycles.
 - **Resilience**: error boundaries (root + per tab), timeouts on every network call, abortable searches, and a cross-tab storage sync.
 - **Accessibility**: interactive primitives (`src/components/` — Sheet, Segmented/Tabs, Chips, Switch, fields) are built on [React Aria Components](https://react-spectrum.adobe.com/react-aria/), so focus management, keyboard/RTL navigation and ARIA wiring come from a tested library. Forms show errors next to the field (`aria-invalid` + `aria-describedby`) and focus the first invalid one.
 - **Styling**: `src/index.css` holds tokens, base element styles and page layout; each reusable component keeps its own CSS module next to it.
@@ -24,6 +26,7 @@ npm run check    # typecheck + lint + tests + build — the same gate CI runs
 When the persisted shape changes, bump `STORAGE_VERSION` in `src/store.ts` and add a `migrate` step.
 
 ## Features
+
 - **Diary** — per-day meals (breakfast / lunch / dinner / snacks), calories ring, protein/carbs/fat bars, copy a meal from yesterday, tap an entry to edit.
 - **Add food**
   - **Describe** — free-text (and photo) → AI splits it into items with portions + macros, editable before adding.
@@ -38,16 +41,18 @@ When the persisted shape changes, bump `STORAGE_VERSION` in `src/store.ts` and a
 - Light/dark/system theme, installable (web manifest), export/import JSON backup.
 
 ## AI providers (Settings → AI food estimation)
-| Provider | Key | Photos | Notes |
-|---|---|---|---|
-| Free (Pollinations) | none | no | ~1 estimate / 45 s per IP, less accurate |
-| Claude (Anthropic) | yours | yes | default `claude-opus-5-5`; Sonnet 5.5 / Haiku 5.5 selectable (Haiku is far cheaper). Uses structured JSON output and server-side refusal fallbacks. |
-| OpenAI | yours | yes | model name editable (default `gpt-5-mini`) |
-| Google Gemini | yours | yes | model name editable (default `gemini-2.5-flash`) |
+
+| Provider            | Key   | Photos | Notes                                                                                                                                               |
+| ------------------- | ----- | ------ | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Free (Pollinations) | none  | no     | ~1 estimate / 45 s per IP, less accurate                                                                                                            |
+| Claude (Anthropic)  | yours | yes    | default `claude-opus-5-5`; Sonnet 5.5 / Haiku 5.5 selectable (Haiku is far cheaper). Uses structured JSON output and server-side refusal fallbacks. |
+| OpenAI              | yours | yes    | model name editable (default `gpt-5-mini`)                                                                                                          |
+| Google Gemini       | yours | yes    | model name editable (default `gemini-2.5-flash`)                                                                                                    |
 
 Keys are stored in `localStorage` and sent straight from the browser to the provider — there is no backend. That's fine for a personal app; don't deploy it with a key baked in.
 
 ## Code map
+
 - `src/lib/tdee.ts` — BMR, trend, adaptive TDEE, targets
 - `src/lib/ai.ts` — provider calls + prompt + JSON schema
 - `src/lib/off.ts` / `src/lib/foods.ts` — Open Food Facts + built-in DB

@@ -9,7 +9,17 @@ import s from './Sheet.module.css'
  * open, traps Tab, restores focus on close, hides the page behind it from
  * assistive tech, locks scroll, and closes on Escape or a backdrop tap.
  */
-export function Sheet({ open, onClose, title, children }: { open: boolean; onClose: () => void; title: string; children: ReactNode }) {
+export function Sheet({
+  open,
+  onClose,
+  title,
+  children,
+}: {
+  open: boolean
+  onClose: () => void
+  title: string
+  children: ReactNode
+}) {
   const { t } = useT()
   return (
     <ModalOverlay isOpen={open} onOpenChange={(o) => !o && onClose()} isDismissable className={s.backdrop}>

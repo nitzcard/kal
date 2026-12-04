@@ -105,7 +105,11 @@ export const FOODS: DbFood[] = ROWS.map(([en, he, kcal, protein, carbs, fat, ser
   serving,
 }))
 
-const norm = (s: string) => s.toLowerCase().replace(/["'׳״]/g, '').trim()
+const norm = (s: string) =>
+  s
+    .toLowerCase()
+    .replace(/["'׳״]/g, '')
+    .trim()
 
 export function searchFoods(q: string, limit = 12) {
   const n = norm(q)

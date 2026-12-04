@@ -62,7 +62,15 @@ export default function WeightPage() {
               }}
             />
           </label>
-          <NumberField label={t('weightTitle')} name="kg" value={kg} onChange={setKg} step="0.1" suffix={t('kg')} placeholder={last ? n(last.kg, 1) : ''} />
+          <NumberField
+            label={t('weightTitle')}
+            name="kg"
+            value={kg}
+            onChange={setKg}
+            step="0.1"
+            suffix={t('kg')}
+            placeholder={last ? n(last.kg, 1) : ''}
+          />
         </div>
         <button className="btn primary block" type="submit">
           {t('save')}

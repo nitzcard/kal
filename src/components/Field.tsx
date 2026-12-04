@@ -18,7 +18,14 @@ export function TextField({
   autoFocus?: boolean
 }) {
   return (
-    <AriaTextField className={`field ${s.root}`} value={value} onChange={onChange} name={name} isRequired={isRequired} autoFocus={autoFocus}>
+    <AriaTextField
+      className={`field ${s.root}`}
+      value={value}
+      onChange={onChange}
+      name={name}
+      isRequired={isRequired}
+      autoFocus={autoFocus}
+    >
       <Label>{label}</Label>
       <Input className={s.input} dir={value ? 'auto' : undefined} />
       <FieldError className={s.error} />
@@ -79,7 +86,14 @@ export function NumberField({
     >
       <Label className={s.label}>{label}</Label>
       <div className={suffix ? `${s.wrap} ${s.hasSuffix}` : s.wrap}>
-        <Input ref={ref} className={`${s.input} ${s.num}`} inputMode={integer ? 'numeric' : 'decimal'} autoComplete="off" dir="ltr" placeholder={placeholder} />
+        <Input
+          ref={ref}
+          className={`${s.input} ${s.num}`}
+          inputMode={integer ? 'numeric' : 'decimal'}
+          autoComplete="off"
+          dir="ltr"
+          placeholder={placeholder}
+        />
         {suffix && (
           <Text slot="description" className={s.suffix}>
             {suffix}

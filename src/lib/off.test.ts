@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vite-plus/test'
 import { mapProduct, searchOff } from './off'
 
 describe('mapProduct', () => {
@@ -9,11 +9,27 @@ describe('mapProduct', () => {
         product_name: 'Hummus',
         brands: 'Sabra, Other',
         serving_quantity: '50',
-        nutriments: { 'energy-kcal_100g': 250, proteins_100g: '7', carbohydrates_100g: 14, fat_100g: 18, fiber_100g: 6 },
+        nutriments: {
+          'energy-kcal_100g': 250,
+          proteins_100g: '7',
+          carbohydrates_100g: 14,
+          fat_100g: 18,
+          fiber_100g: 6,
+        },
       },
       'en',
     )
-    expect(p).toEqual({ id: '729', name: 'Hummus', brand: 'Sabra', kcal: 250, protein: 7, carbs: 14, fat: 18, fiber: 6, serving: 50 })
+    expect(p).toEqual({
+      id: '729',
+      name: 'Hummus',
+      brand: 'Sabra',
+      kcal: 250,
+      protein: 7,
+      carbs: 14,
+      fat: 18,
+      fiber: 6,
+      serving: 50,
+    })
   })
 
   it('converts kJ when kcal is missing and prefers the Hebrew name', () => {
@@ -25,7 +41,7 @@ describe('mapProduct', () => {
   it('rejects products without a name or energy', () => {
     expect(mapProduct({ product_name: 'X', nutriments: {} }, 'en')).toBeNull()
     expect(mapProduct({ nutriments: { 'energy-kcal_100g': 100 } }, 'en')).toBeNull()
-    expect(mapProduct(null as never, 'en')).toBeNull()
+    expect(mapProduct(null, 'en')).toBeNull()
   })
 })
 
@@ -39,8 +55,10 @@ describe('searchOff', () => {
   })
 
   it('looks up barcodes directly', async () => {
-    const spy = vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(Response.json({ product: { product_name: 'B', nutriments: { 'energy-kcal_100g': 50 } } }))
+    const spy = vi
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValueOnce(Response.json({ product: { product_name: 'B', nutriments: { 'energy-kcal_100g': 50 } } }))
     expect(await searchOff('7290000000001', 'en')).toHaveLength(1)
-    expect(String(spy.mock.calls[0]?.[0])).toContain('/api/v2/product/7290000000001.json')
+    expect(spy.mock.calls[0]?.[0]).toContain('/api/v2/product/7290000000001.json')
   })
 })

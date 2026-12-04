@@ -1,7 +1,94 @@
 import react from '@vitejs/plugin-react'
-import { defineConfig } from 'vite'
+import { defineConfig, lazyPlugins } from 'vite-plus'
 
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [react()],
+  staged: {
+    '*': 'vp check --fix',
+  },
+  fmt: {
+    singleQuote: true,
+    semi: false,
+    printWidth: 120,
+    ignorePatterns: ['dist', 'coverage', '.claude', '.agents', 'package-lock.json', 'skills-lock.json'],
+  },
+  test: {
+    environment: 'jsdom',
+    include: ['src/**/*.test.{ts,tsx}'],
+    restoreMocks: true,
+    unstubGlobals: true,
+    coverage: {
+      provider: 'v8',
+      include: ['src/lib/**', 'src/schema.ts', 'src/store.ts'],
+      reporter: ['text', 'html'],
+    },
+  },
+  lint: {
+    plugins: ['react', 'typescript', 'oxc', 'unicorn', 'import', 'vitest'],
+    categories: {
+      correctness: 'error',
+      suspicious: 'warn',
+      perf: 'warn',
+    },
+    rules: {
+      'react/rules-of-hooks': 'error',
+      'react/exhaustive-deps': 'error',
+      'react/only-export-components': [
+        'warn',
+        {
+          allowConstantExport: true,
+        },
+      ],
+      'react/jsx-key': 'error',
+      'react/no-array-index-key': 'off',
+      'typescript/no-explicit-any': 'error',
+      'typescript/no-non-null-asserted-optional-chain': 'error',
+      'typescript/consistent-type-imports': 'error',
+      eqeqeq: ['error', 'smart'],
+      'no-console': [
+        'warn',
+        {
+          allow: ['warn', 'error'],
+        },
+      ],
+      'no-alert': 'off',
+      'unicorn/no-array-reduce': 'off',
+      'unicorn/prefer-add-event-listener': 'error',
+      'import/no-cycle': 'error',
+      'react/react-in-jsx-scope': 'off',
+      'unicorn/no-array-sort': 'error',
+      'unicorn/no-array-reverse': 'error',
+      'no-await-in-loop': 'off',
+      'oxc/no-map-spread': 'off',
+      'unicorn/consistent-function-scoping': 'off',
+      'no-underscore-dangle': 'off',
+      'import/no-unassigned-import': [
+        'warn',
+        {
+          allow: ['**/*.css'],
+        },
+      ],
+      'vite-plus/prefer-vite-plus-imports': 'error',
+    },
+    ignorePatterns: ['dist', 'coverage', '.claude', '.agents', 'node_modules'],
+    overrides: [
+      {
+        files: ['**/*.test.ts', '**/*.test.tsx'],
+        rules: {
+          'vitest/require-to-throw-message': 'off',
+        },
+      },
+    ],
+    options: {
+      typeAware: true,
+      typeCheck: true,
+    },
+    jsPlugins: [
+      {
+        name: 'vite-plus',
+        specifier: 'vite-plus/oxlint-plugin',
+      },
+    ],
+  },
+  plugins: lazyPlugins(() => [react()]),
 })

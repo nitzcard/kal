@@ -8,6 +8,7 @@ import { DEFAULT_PROTEIN_PER_KG, defaultFiber, type Activity, type Goal, type Pr
 import { NumberField } from '../components/Field'
 import { Segmented } from '../components/Segmented'
 import { toast } from '../lib/toast'
+import { oneOf } from '../lib/guards'
 
 const MIN_AGE = 10
 
@@ -45,7 +46,7 @@ export default function SettingsPage() {
   const current = latestWeight(weights)
 
   const preview = useMemo(() => {
-    const ws = current || !firstWeight ? weights : [...weights, { date: todayKey(), kg: Number(firstWeight) }]
+    const ws = current || !firstWeight ? weights : [...weights, { date: todayKey(), kg: firstWeight }]
     return computeTargets(p, entries, ws, todayKey())
   }, [p, entries, weights, current, firstWeight])
 
@@ -60,16 +61,32 @@ export default function SettingsPage() {
 
   const save = () => {
     if (!valid || !parsedProfile) return
-    if (!current && firstWeight) setWeight(todayKey(), Number(firstWeight))
+    if (!current && firstWeight) setWeight(todayKey(), firstWeight)
     setProfile(parsedProfile)
     setSavedAt(Date.now())
   }
 
   const exportData = () => {
     const s = useStore.getState()
-    const blob = new Blob([JSON.stringify({ app: BACKUP_APP, version: BACKUP_VERSION, exportedAt: new Date().toISOString(), entries: s.entries, weights: s.weights, profile: s.profile }, null, 2)], {
-      type: 'application/json',
-    })
+    const blob = new Blob(
+      [
+        JSON.stringify(
+          {
+            app: BACKUP_APP,
+            version: BACKUP_VERSION,
+            exportedAt: new Date().toISOString(),
+            entries: s.entries,
+            weights: s.weights,
+            profile: s.profile,
+          },
+          null,
+          2,
+        ),
+      ],
+      {
+        type: 'application/json',
+      },
+    )
     const a = document.createElement('a')
     a.href = URL.createObjectURL(blob)
     a.download = `calorie-diary-${todayKey()}.json`
@@ -81,7 +98,15 @@ export default function SettingsPage() {
   const onImport = async (file: File) => {
     try {
       const d = parseBackup(JSON.parse(await file.text()))
-      if (!confirm(t('importConfirm', { e: t('countEntries', { n: d.entries.length }), w: t('countWeighIns', { n: d.weights.length }) }))) return
+      if (
+        !confirm(
+          t('importConfirm', {
+            e: t('countEntries', { n: d.entries.length }),
+            w: t('countWeighIns', { n: d.weights.length }),
+          }),
+        )
+      )
+        return
       importData(d)
       setP(d.profile ?? defaultProfile())
       toast(d.dropped ? t('importPartial', { n: d.dropped }) : t('importDone'))
@@ -135,13 +160,32 @@ export default function SettingsPage() {
           ]}
         />
         <div className="grid2">
-          <NumberField label={t('birthYear')} value={p.birthYear} onChange={(v) => upd('birthYear', Number(v))} integer />
+          <NumberField
+            label={t('birthYear')}
+            value={p.birthYear}
+            onChange={(v) => upd('birthYear', Number(v))}
+            integer
+          />
           <NumberField label={t('height')} value={p.heightCm} onChange={(v) => upd('heightCm', Number(v))} integer />
         </div>
-        {!current && <NumberField label={t('firstWeight')} value={firstWeight} onChange={setFirstWeight} step="0.1" suffix={t('kg')} />}
+        {!current && (
+          <NumberField
+            label={t('firstWeight')}
+            value={firstWeight}
+            onChange={setFirstWeight}
+            step="0.1"
+            suffix={t('kg')}
+          />
+        )}
         <label className="field">
           <span>{t('activity')}</span>
-          <select value={p.activity} onChange={(e) => upd('activity', e.target.value as Activity)}>
+          <select
+            value={p.activity}
+            onChange={(e) => {
+              const a = oneOf(ACTIVITIES, e.target.value)
+              if (a) upd('activity', a)
+            }}
+          >
             {ACTIVITIES.map((a) => (
               <option key={a} value={a}>
                 {t(`act_${a}` as DictKey)}
@@ -157,8 +201,15 @@ export default function SettingsPage() {
           options={GOALS.map((g) => ({ value: g, label: t(`goal_${g}` as DictKey) }))}
         />
         <div className="grid2">
-          {p.goal !== 'maintain' && <NumberField label={t('rate')} value={p.rate} onChange={(v) => upd('rate', Number(v))} step="0.05" />}
-          <NumberField label={t('targetWeight')} value={p.targetWeightKg} onChange={(v) => upd('targetWeightKg', v === '' ? undefined : v)} step="0.1" />
+          {p.goal !== 'maintain' && (
+            <NumberField label={t('rate')} value={p.rate} onChange={(v) => upd('rate', Number(v))} step="0.05" />
+          )}
+          <NumberField
+            label={t('targetWeight')}
+            value={p.targetWeightKg}
+            onChange={(v) => upd('targetWeightKg', v === '' ? undefined : v)}
+            step="0.1"
+          />
         </div>
         <NumberField
           label={t('proteinMin')}
@@ -175,7 +226,9 @@ export default function SettingsPage() {
           suffix={t('g')}
           placeholder={String(defaultFiber(p.sex, ageFromBirthYear(p.birthYear)))}
         />
-        <span className="muted small hint">{t('fiberMinHint', { d: defaultFiber(p.sex, ageFromBirthYear(p.birthYear)) })}</span>
+        <span className="muted small hint">
+          {t('fiberMinHint', { d: defaultFiber(p.sex, ageFromBirthYear(p.birthYear)) })}
+        </span>
         <Segmented
           label={t('tdeeBasis')}
           showLabel
@@ -188,7 +241,11 @@ export default function SettingsPage() {
         />
         <span className="muted small hint">
           {preview.adaptive
-            ? t('measuredAvailable', { v: n(preview.adaptive.tdee), c: Math.round(preview.adaptive.confidence * 100), f: n(preview.formula ?? 0) })
+            ? t('measuredAvailable', {
+                v: n(preview.adaptive.tdee),
+                c: Math.round(preview.adaptive.confidence * 100),
+                f: n(preview.formula ?? 0),
+              })
             : t('measuredNotYet')}
         </span>
         <NumberField
@@ -206,7 +263,8 @@ export default function SettingsPage() {
             {n(preview.kcal)} {t('kcal')}
           </strong>
           <span className="muted small num">
-            {t('proteinMinShort')} {n(preview.protein)} {t('g')} · {t('fiberMinShort')} {n(preview.fiber)} {t('g')} · {t('tdee')} {n(preview.tdee)}
+            {t('proteinMinShort')} {n(preview.protein)} {t('g')} · {t('fiberMinShort')} {n(preview.fiber)} {t('g')} ·{' '}
+            {t('tdee')} {n(preview.tdee)}
           </span>
           {preview.floored && <span className="error small">{t('flooredWarning')}</span>}
         </div>
@@ -222,7 +280,13 @@ export default function SettingsPage() {
         <h3>{t('ai')}</h3>
         <label className="field">
           <span>{t('provider')}</span>
-          <select value={provider} onChange={(e) => setSettings({ provider: e.target.value as Provider })}>
+          <select
+            value={provider}
+            onChange={(e) => {
+              const pv = oneOf(PROVIDERS, e.target.value)
+              if (pv) setSettings({ provider: pv })
+            }}
+          >
             {PROVIDERS.map((pv) => (
               <option key={pv} value={pv}>
                 {t(`prov_${pv}` as DictKey)}
@@ -249,7 +313,10 @@ export default function SettingsPage() {
             <label className="field">
               <span>{t('model')}</span>
               {provider === 'anthropic' ? (
-                <select value={settings.models.anthropic} onChange={(e) => setSettings({ models: { ...settings.models, anthropic: e.target.value } })}>
+                <select
+                  value={settings.models.anthropic}
+                  onChange={(e) => setSettings({ models: { ...settings.models, anthropic: e.target.value } })}
+                >
                   {CLAUDE_MODELS.map((m) => (
                     <option key={m} value={m}>
                       {m}
@@ -289,7 +356,7 @@ export default function SettingsPage() {
             hidden
             onChange={(e) => {
               const f = e.target.files?.[0]
-              if (f) onImport(f)
+              if (f) void onImport(f)
               e.target.value = ''
             }}
           />

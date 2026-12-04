@@ -1,5 +1,5 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import App from './App'
 import { ErrorBoundary } from './components/ErrorBoundary'
 import { STORAGE_KEY, useStore } from './store'
@@ -22,7 +22,13 @@ describe('App smoke test', () => {
   })
 
   it('survives corrupted storage', async () => {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify({ state: { entries: [{ bogus: true }], weights: 'x', profile: 7 }, version: 1 }))
+    localStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify({
+        state: { entries: [{ bogus: true }], weights: 'x', profile: 7 },
+        version: 1,
+      }),
+    )
     await act(() => useStore.persist.rehydrate())
     expect(useStore.getState().entries).toEqual([])
     render(<App />)

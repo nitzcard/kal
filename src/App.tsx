@@ -3,6 +3,7 @@ import { I18nProvider } from 'react-aria-components'
 import { useStore } from './store'
 import { useT } from './lib/i18n'
 import { todayKey } from './lib/date'
+import { oneOf } from './lib/guards'
 import { Icon } from './components/ui'
 import { ErrorBoundary } from './components/ErrorBoundary'
 import { Toaster } from './components/Toast'
@@ -17,8 +18,7 @@ export type Tab = 'diary' | 'weight' | 'stats' | 'settings'
 const TABS: Tab[] = ['diary', 'weight', 'stats', 'settings']
 
 const readHash = (): Tab => {
-  const h = location.hash.replace('#/', '') as Tab
-  return TABS.includes(h) ? h : 'diary'
+  return oneOf(TABS, location.hash.replace('#/', '')) ?? 'diary'
 }
 
 export default function App() {
@@ -91,7 +91,12 @@ export default function App() {
             <span>{t('appName')}</span>
           </div>
           {TABS.map((k) => (
-            <button key={k} className={tab === k ? 'nav-item on' : 'nav-item'} onClick={() => setTab(k)} aria-current={tab === k ? 'page' : undefined}>
+            <button
+              key={k}
+              className={tab === k ? 'nav-item on' : 'nav-item'}
+              onClick={() => setTab(k)}
+              aria-current={tab === k ? 'page' : undefined}
+            >
               <Icon name={icons[k]} />
               <span>{labels[k]}</span>
             </button>
@@ -99,19 +104,19 @@ export default function App() {
         </nav>
         <main className="main">
           <ErrorBoundary key={tab}>
-          <Suspense fallback={null}>
-          {tab === 'diary' && <Diary date={date} setDate={setDate} goSettings={() => setTab('settings')} />}
-          {tab === 'weight' && <WeightPage />}
-          {tab === 'stats' && (
-            <Stats
-              openDay={(d) => {
-                setDate(d)
-                setTab('diary')
-              }}
-            />
-          )}
-          {tab === 'settings' && <SettingsPage />}
-          </Suspense>
+            <Suspense fallback={null}>
+              {tab === 'diary' && <Diary date={date} setDate={setDate} goSettings={() => setTab('settings')} />}
+              {tab === 'weight' && <WeightPage />}
+              {tab === 'stats' && (
+                <Stats
+                  openDay={(d) => {
+                    setDate(d)
+                    setTab('diary')
+                  }}
+                />
+              )}
+              {tab === 'settings' && <SettingsPage />}
+            </Suspense>
           </ErrorBoundary>
         </main>
         <Toaster />

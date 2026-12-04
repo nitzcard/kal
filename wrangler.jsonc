@@ -1,0 +1,11 @@
+// Cloudflare Workers: the built app as static assets. No server code: AI calls go straight from the browser with
+// the user's own keys. Deploy: `npm run deploy` (or .github/workflows/deploy.yml on every push to main).
+{
+  "name": "kal",
+  "compatibility_date": "2026-11-01",
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "single-page-application",
+  },
+  "observability": { "enabled": true },
+}

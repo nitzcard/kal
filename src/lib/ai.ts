@@ -94,8 +94,35 @@ const rawItemSchema = z.object({
 })
 const responseSchema = z.object({ items: z.array(z.unknown()) })
 
+// Provider response envelopes: only the fields we read. Optional/nullable so a
+// missing field ends up as a parse error from `parseItems`, not a crash.
+const optText = z.optional(z.nullable(z.string()))
+const openAiEnvelope = z.object({
+  choices: z.optional(z.array(z.object({ message: z.optional(z.object({ content: optText, refusal: optText })) }))),
+})
+const geminiEnvelope = z.object({
+  candidates: z.optional(
+    z.array(
+      z.object({
+        content: z.optional(z.object({ parts: z.optional(z.array(z.object({ text: optText }))) })),
+        finishReason: optText,
+      }),
+    ),
+  ),
+})
+
+/** Parse a provider's JSON envelope; a malformed one is an AI parse error. */
+async function readEnvelope<T>(res: Response, schema: z.ZodMiniType<T>): Promise<T> {
+  const r = schema.safeParse(await res.json().catch(() => undefined))
+  if (!r.success) throw new AiError('parse', 'parse', { cause: r.error })
+  return r.data
+}
+
 export function parseItems(text: string): EstimatedItem[] {
-  const cleaned = text.trim().replace(/^```(?:json)?\s*/i, '').replace(/```$/, '')
+  const cleaned = text
+    .trim()
+    .replace(/^```(?:json)?\s*/i, '')
+    .replace(/```$/, '')
   const start = cleaned.indexOf('{')
   const end = cleaned.lastIndexOf('}')
   if (start < 0 || end < start) throw new AiError('parse')
@@ -159,7 +186,8 @@ async function estimateAnthropic(s: Settings, description: string, image?: AiIma
     return parseItems(text)
   } catch (e) {
     if (e instanceof AiError) throw e
-    if (e instanceof Anthropic.AuthenticationError || e instanceof Anthropic.PermissionDeniedError) throw new AiError('key')
+    if (e instanceof Anthropic.AuthenticationError || e instanceof Anthropic.PermissionDeniedError)
+      throw new AiError('key')
     if (e instanceof Anthropic.RateLimitError) throw new AiError('rate', 'rate', { cause: e })
     if (e instanceof Anthropic.APIConnectionTimeoutError) throw new AiError('timeout', 'timeout', { cause: e })
     if (e instanceof Anthropic.APIError) throw new AiError('generic', e.message, { cause: e })
@@ -179,7 +207,8 @@ async function estimateOpenAiCompatible(
   image?: AiImage,
 ) {
   const userContent: unknown[] = [{ type: 'text', text: userText(description, !!image) }]
-  if (image) userContent.unshift({ type: 'image_url', image_url: { url: `data:${image.mediaType};base64,${image.data}` } })
+  if (image)
+    userContent.unshift({ type: 'image_url', image_url: { url: `data:${image.mediaType};base64,${image.data}` } })
   const body = {
     model,
     messages: [
@@ -208,7 +237,7 @@ async function estimateOpenAiCompatible(
   if (res.status === 401 || res.status === 403) throw new AiError('key')
   if (res.status === 429 || res.status === 503) throw new AiError('rate')
   if (!res.ok) throw new AiError('generic', `${res.status} ${(await res.text()).slice(0, 200)}`)
-  const data = (await res.json()) as { choices?: { message?: { content?: string; refusal?: string } }[] }
+  const data = await readEnvelope(res, openAiEnvelope)
   const msg = data.choices?.[0]?.message
   if (msg?.refusal) throw new AiError('refusal')
   return parseItems(msg?.content ?? '')
@@ -220,15 +249,18 @@ async function estimateGemini(s: Settings, description: string, image?: AiImage)
   const model = s.models.gemini || 'gemini-2.5-flash'
   const parts: unknown[] = [{ text: userText(description, !!image) }]
   if (image) parts.unshift({ inline_data: { mime_type: image.mediaType, data: image.data } })
-  const res = await fetchWithTimeout(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'x-goog-api-key': s.keys.gemini },
-    body: JSON.stringify({
-      systemInstruction: { parts: [{ text: systemPrompt(s.lang) }] },
-      contents: [{ role: 'user', parts }],
-      generationConfig: { responseMimeType: 'application/json' },
-    }),
-  })
+  const res = await fetchWithTimeout(
+    `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': s.keys.gemini },
+      body: JSON.stringify({
+        systemInstruction: { parts: [{ text: systemPrompt(s.lang) }] },
+        contents: [{ role: 'user', parts }],
+        generationConfig: { responseMimeType: 'application/json' },
+      }),
+    },
+  )
   if (res.status === 400 || res.status === 401 || res.status === 403) {
     const txt = await res.text()
     if (/api key|API_KEY|permission/i.test(txt)) throw new AiError('key')
@@ -236,7 +268,7 @@ async function estimateGemini(s: Settings, description: string, image?: AiImage)
   }
   if (res.status === 429 || res.status === 503) throw new AiError('rate')
   if (!res.ok) throw new AiError('generic', `${res.status}`)
-  const data = (await res.json()) as { candidates?: { content?: { parts?: { text?: string }[] }; finishReason?: string }[] }
+  const data = await readEnvelope(res, geminiEnvelope)
   const c = data.candidates?.[0]
   if (!c || c.finishReason === 'SAFETY') throw new AiError('refusal')
   return parseItems(c.content?.parts?.map((p) => p.text ?? '').join('') ?? '')
@@ -269,6 +301,10 @@ export async function estimateFood(s: Settings, description: string, image?: AiI
       return estimateGemini(s, description, image)
     case 'free':
       return estimateOpenAiCompatible('https://text.pollinations.ai/openai', undefined, 'openai', false, s, description)
+    default: {
+      const unknown: never = s.provider
+      throw new AiError('generic', `Unknown provider: ${String(unknown)}`)
+    }
   }
 }
 

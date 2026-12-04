@@ -102,7 +102,9 @@ export interface Backup {
 }
 
 export function parseBackup(raw: unknown): Backup {
-  const shell = z.object({ entries: z.array(z.unknown()), weights: z.array(z.unknown()), profile: z.optional(z.unknown()) }).parse(raw)
+  const shell = z
+    .object({ entries: z.array(z.unknown()), weights: z.array(z.unknown()), profile: z.optional(z.unknown()) })
+    .parse(raw)
   const e = parseRows(foodEntrySchema, shell.entries)
   const w = parseRows(weightEntrySchema, shell.weights)
   const p = shell.profile == null ? null : profileSchema.parse(shell.profile)

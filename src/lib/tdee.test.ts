@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import type { FoodEntry, Profile, WeightEntry } from '../types'
 import { addDays } from './date'
 import { adaptiveTdee, bmr, computeTargets, KCAL_PER_KG, latestWeight, median, totalsByDay, weightTrend } from './tdee'
@@ -77,8 +77,14 @@ describe('weightTrend', () => {
   })
 
   it('moves further after a longer gap', () => {
-    const oneDay = weightTrend([{ date: '2026-06-01', kg: 80 }, { date: '2026-06-02', kg: 82 }]).at(-1)!.trend
-    const week = weightTrend([{ date: '2026-06-01', kg: 80 }, { date: '2026-06-08', kg: 82 }]).at(-1)!.trend
+    const oneDay = weightTrend([
+      { date: '2026-06-01', kg: 80 },
+      { date: '2026-06-02', kg: 82 },
+    ]).at(-1)!.trend
+    const week = weightTrend([
+      { date: '2026-06-01', kg: 80 },
+      { date: '2026-06-08', kg: 82 },
+    ]).at(-1)!.trend
     expect(week).toBeGreaterThan(oneDay)
   })
 
@@ -90,7 +96,10 @@ describe('weightTrend', () => {
 
 describe('totalsByDay', () => {
   it('sums macros per day and treats missing fiber as 0', () => {
-    const m = totalsByDay([entry('2026-06-01', 100, { protein: 10, fiber: 2 }), entry('2026-06-01', 50, { protein: 5 })])
+    const m = totalsByDay([
+      entry('2026-06-01', 100, { protein: 10, fiber: 2 }),
+      entry('2026-06-01', 50, { protein: 5 }),
+    ])
     expect(m.get('2026-06-01')).toMatchObject({ kcal: 150, protein: 15, fiber: 2 })
   })
 })

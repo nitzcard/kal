@@ -33,8 +33,8 @@ export function Segmented<T extends string>({
       disallowEmptySelection
       selectedKeys={[value]}
       onSelectionChange={(keys) => {
-        const k = firstKey(keys)
-        if (k !== undefined) onChange(String(k) as T)
+        const picked = options.find((o) => o.value === firstKey(keys))
+        if (picked) onChange(picked.value)
       }}
       {...(showLabel ? { 'aria-labelledby': labelId } : { 'aria-label': label })}
     >
@@ -67,7 +67,14 @@ export function SegmentedTabs<T extends string>({
   tabs: (Option<T> & { content: ReactNode })[]
 }) {
   return (
-    <Tabs selectedKey={value} onSelectionChange={(k) => onChange(String(k) as T)} className={s.tabs}>
+    <Tabs
+      selectedKey={value}
+      onSelectionChange={(k) => {
+        const picked = tabs.find((tab) => tab.value === k)
+        if (picked) onChange(picked.value)
+      }}
+      className={s.tabs}
+    >
       <TabList aria-label={label} className={s.segmented}>
         {tabs.map((tab) => (
           <Tab key={tab.value} id={tab.value} className={s.item}>

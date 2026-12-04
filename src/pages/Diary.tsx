@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState, type CSSProperties, type TouchEvent } from 'react'
+import { useMemo, useRef, useState, type TouchEvent } from 'react'
 import { uid, useStore } from '../store'
 import { useT } from '../lib/i18n'
 import { addDays, formatLong, todayKey } from '../lib/date'
@@ -11,7 +11,15 @@ import { defaultMeal } from '../lib/meal'
 import { EditEntryForm } from './EntryForm'
 import { toast } from '../lib/toast'
 
-export default function Diary({ date, setDate, goSettings }: { date: string; setDate: (d: string) => void; goSettings: () => void }) {
+export default function Diary({
+  date,
+  setDate,
+  goSettings,
+}: {
+  date: string
+  setDate: (d: string) => void
+  goSettings: () => void
+}) {
   const { t, n, lang } = useT()
   const entries = useStore((s) => s.entries)
   const weights = useStore((s) => s.weights)
@@ -53,12 +61,21 @@ export default function Diary({ date, setDate, goSettings }: { date: string; set
     // Ignore short or mostly-vertical gestures so normal scrolling never changes the day.
     if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.5) return
     // Content follows the finger: swipe left goes forward in LTR, right in RTL.
-    const forward = (dx < 0) !== rtl
+    const forward = dx < 0 !== rtl
     goTo(addDays(date, forward ? 1 : -1))
   }
-  const dayEntries = useMemo(() => entries.filter((e) => e.date === date).toSorted((a, b) => a.createdAt - b.createdAt), [entries, date])
+  const dayEntries = useMemo(
+    () => entries.filter((e) => e.date === date).toSorted((a, b) => a.createdAt - b.createdAt),
+    [entries, date],
+  )
   const totals = dayEntries.reduce(
-    (s, e) => ({ kcal: s.kcal + e.kcal, protein: s.protein + e.protein, carbs: s.carbs + e.carbs, fat: s.fat + e.fat, fiber: s.fiber + (e.fiber ?? 0) }),
+    (s, e) => ({
+      kcal: s.kcal + e.kcal,
+      protein: s.protein + e.protein,
+      carbs: s.carbs + e.carbs,
+      fat: s.fat + e.fat,
+      fiber: s.fiber + (e.fiber ?? 0),
+    }),
     { kcal: 0, protein: 0, carbs: 0, fat: 0, fiber: 0 },
   )
   const targets = useMemo(() => computeTargets(profile, entries, weights, date), [profile, entries, weights, date])
@@ -66,11 +83,28 @@ export default function Diary({ date, setDate, goSettings }: { date: string; set
 
   const dayLabel = date === today ? t('today') : date === addDays(today, -1) ? t('yesterday') : formatLong(date, lang)
 
+  const yesterdayEntries = useMemo(() => {
+    const prev = addDays(date, -1)
+    return entries.filter((e) => e.date === prev).toSorted((a, b) => a.createdAt - b.createdAt)
+  }, [entries, date])
+
   const copyYesterday = (meal: Meal) => {
-    const prev = entries.filter((e) => e.date === addDays(date, -1) && e.meal === meal)
-    if (!prev.length) return toast(t('nothingYesterday'))
     const now = Date.now()
-    addEntries(prev.map((e, i) => ({ ...e, id: uid(), date, createdAt: now + i })))
+    const copies = yesterdayEntries
+      .filter((e) => e.meal === meal)
+      .map((e, i) => ({ ...e, id: uid(), date, createdAt: now + i }))
+    if (!copies.length) return
+    addEntries(copies)
+    toast(t('copiedItems', { n: copies.length }), {
+      label: t('undo'),
+      run: () => copies.forEach((c) => deleteEntry(c.id)),
+    })
+  }
+
+  const removeEntry = (entry: FoodEntry) => {
+    deleteEntry(entry.id)
+    // Re-adding the same object keeps its id and createdAt, so it returns to the same spot.
+    toast(t('entryDeleted', { name: entry.name }), { label: t('undo'), run: () => addEntries([entry]) })
   }
 
   return (
@@ -84,21 +118,30 @@ export default function Diary({ date, setDate, goSettings }: { date: string; set
             <span key={date} className="date-text">
               {dayLabel}
             </span>
-            <input type="date" value={date} max={today} onChange={(e) => e.target.value && goTo(e.target.value)} aria-label={t('date')} />
+            <input
+              type="date"
+              value={date}
+              max={today}
+              onChange={(e) => e.target.value && goTo(e.target.value)}
+              aria-label={t('date')}
+            />
           </label>
-          {/* Second line is always reserved, so showing or hiding the Today chip never moves the arrows. */}
+          {/* Second line always shows the full date; the Today chip joins it on past days. */}
           <div key={date} className="date-sub">
+            <small className="muted">{formatLong(date, lang)}</small>
             {date !== today && (
-              <>
-                <small className="muted">{formatLong(date, lang)}</small>
-                <button className="today-chip" onClick={() => goTo(today)}>
-                  {t('today')}
-                </button>
-              </>
+              <button className="today-chip" onClick={() => goTo(today)}>
+                {t('today')}
+              </button>
             )}
           </div>
         </div>
-        <button className="icon-btn" onClick={() => goTo(addDays(date, 1))} disabled={date >= today} aria-label={t('nextDay')}>
+        <button
+          className="icon-btn"
+          onClick={() => goTo(addDays(date, 1))}
+          disabled={date >= today}
+          aria-label={t('nextDay')}
+        >
           <Icon name="next" />
         </button>
       </header>
@@ -119,7 +162,7 @@ export default function Diary({ date, setDate, goSettings }: { date: string; set
       <div
         key={date}
         className="day-body"
-        style={{ '--slide': slide } as CSSProperties}
+        style={{ '--slide': slide }}
         onTouchStart={onTouchStart}
         onTouchEnd={onTouchEnd}
         onTouchCancel={() => (swipeStart.current = null)}
@@ -142,15 +185,23 @@ export default function Diary({ date, setDate, goSettings }: { date: string; set
                 {n(targets.kcal)} <small>{t('kcal')}</small>
               </strong>
             </div>
-            <div className="kv">
-              <span className="muted">{t('tdee')}</span>
-              <strong className="num">
-                {n(targets.tdee)} <small>{t('kcal')}</small>
-              </strong>
-            </div>
+            {/* Maintenance with no custom target: TDEE equals the target, so it would only repeat it. */}
+            {Math.round(targets.tdee) !== targets.kcal && (
+              <div className="kv">
+                <span className="muted">{t('tdee')}</span>
+                <strong className="num">
+                  {n(targets.tdee)} <small>{t('kcal')}</small>
+                </strong>
+              </div>
+            )}
           </div>
           <div className="macros">
-            <MacroBar label={t('proteinMinShort')} value={totals.protein} target={targets.protein} color="var(--accent)" />
+            <MacroBar
+              label={t('proteinMinShort')}
+              value={totals.protein}
+              target={targets.protein}
+              color="var(--accent)"
+            />
             <MacroBar label={t('fiberMinShort')} value={totals.fiber} target={targets.fiber} color="var(--accent)" />
             <div className="macro-plain">
               <span>{t('carbs')}</span>
@@ -170,22 +221,41 @@ export default function Diary({ date, setDate, goSettings }: { date: string; set
         {MEALS.map((meal) => {
           const list = dayEntries.filter((e) => e.meal === meal)
           const kcal = list.reduce((s, e) => s + e.kcal, 0)
+          const mealName = lang === 'en' ? t(meal).toLowerCase() : t(meal)
+          const yesterdayKcal = yesterdayEntries.reduce((s, e) => (e.meal === meal ? s + e.kcal : s), 0)
+          const canCopy = list.length === 0 && yesterdayEntries.some((e) => e.meal === meal)
           return (
             <section key={meal} className="card meal">
               <header className="meal-head">
                 <h3>{t(meal)}</h3>
-                <span className="muted num">
-                  {n(kcal)} {t('kcal')}
-                </span>
-                <button className="icon-btn small" onClick={() => copyYesterday(meal)} title={t('copyYesterday')} aria-label={t('copyYesterday')}>
-                  <Icon name="copy" size={18} />
-                </button>
-                <button className="btn soft small" onClick={() => setAdding(meal)}>
-                  <Icon name="plus" size={18} /> {t('add')}
-                </button>
+                {list.length > 0 && (
+                  <>
+                    <span className="muted num">
+                      {n(kcal)} {t('kcal')}
+                    </span>
+                    <button
+                      className="icon-btn small"
+                      onClick={() => setAdding(meal)}
+                      aria-label={t('addToMeal', { meal: mealName })}
+                    >
+                      <Icon name="plus" size={20} />
+                    </button>
+                  </>
+                )}
               </header>
               {list.length === 0 ? (
-                <p className="muted empty">{t('emptyMeal')}</p>
+                <div className="meal-empty">
+                  <button className="meal-add" onClick={() => setAdding(meal)}>
+                    <Icon name="plus" size={18} />
+                    {t('addToMeal', { meal: mealName })}
+                  </button>
+                  {canCopy && (
+                    <button className="meal-copy" onClick={() => copyYesterday(meal)}>
+                      <Icon name="copy" size={16} />
+                      <span className="num">{t('copyYesterdayKcal', { k: n(yesterdayKcal) })}</span>
+                    </button>
+                  )}
+                </div>
               ) : (
                 <ul className="entries">
                   {list.map((e) => (
@@ -195,7 +265,8 @@ export default function Diary({ date, setDate, goSettings }: { date: string; set
                           <span className="entry-name">{e.name}</span>
                           <span className="muted small">
                             {e.amount ? `${e.amount} · ` : ''}
-                            {t('protein')} {n(e.protein)} · {t('fiber')} {n(e.fiber ?? 0)}
+                            {t('protein')} <bdi>{n(e.protein)}</bdi> {t('g')} · {t('fiber')}{' '}
+                            <bdi>{n(e.fiber ?? 0)}</bdi> {t('g')}
                           </span>
                         </span>
                         <span className="entry-kcal num">{n(e.kcal)}</span>
@@ -207,7 +278,6 @@ export default function Diary({ date, setDate, goSettings }: { date: string; set
             </section>
           )
         })}
-
       </div>
 
       <button className="fab" onClick={() => setAdding(defaultMeal())} aria-label={t('addFood')}>
@@ -215,13 +285,7 @@ export default function Diary({ date, setDate, goSettings }: { date: string; set
       </button>
 
       <Sheet open={adding !== null} onClose={() => setAdding(null)} title={t('addFood')}>
-        {adding && (
-          <AddFood
-            date={date}
-            initialMeal={adding}
-            onDone={() => setAdding(null)}
-          />
-        )}
+        {adding && <AddFood date={date} initialMeal={adding} onDone={() => setAdding(null)} />}
       </Sheet>
 
       <Sheet open={editing !== null} onClose={() => setEditing(null)} title={t('editEntry')}>
@@ -233,7 +297,7 @@ export default function Diary({ date, setDate, goSettings }: { date: string; set
               setEditing(null)
             }}
             onDelete={() => {
-              deleteEntry(editing.id)
+              removeEntry(editing)
               setEditing(null)
             }}
           />

@@ -1,19 +1,22 @@
 {
-  "name": "calories-tracker",
-  "private": true,
+  "name": "kal",
   "version": "0.0.0",
+  "private": true,
   "type": "module",
   "scripts": {
-    "dev": "vite",
-    "build": "tsc -b && vite build",
-    "preview": "vite preview",
+    "dev": "vp dev",
+    "build": "tsc -b && vp build",
+    "preview": "vp preview",
+    "deploy": "npm run build && npx -y wrangler@4 deploy",
     "typecheck": "tsc -b",
-    "lint": "oxlint --deny-warnings",
-    "lint:fix": "oxlint --fix",
-    "test": "vitest run",
-    "test:watch": "vitest",
-    "coverage": "vitest run --coverage",
-    "check": "npm run typecheck && npm run lint && npm run test && vite build"
+    "lint": "vp lint --deny-warnings",
+    "lint:fix": "vp lint --fix",
+    "fmt": "vp fmt",
+    "test": "vp test run",
+    "test:watch": "vp test",
+    "coverage": "vp test run --coverage",
+    "check": "vp check && vp lint --deny-warnings && vp test run && vp build",
+    "prepare": "vp config"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.14.0",
@@ -30,14 +33,18 @@
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.1.2",
-    "@vitest/coverage-v8": "^5.1.2",
+    "@vitest/coverage-v8": "5.1.1",
     "jsdom": "^31.0.1",
-    "oxlint": "^1.90.0",
     "typescript": "~7.0.2",
-    "vite": "^8.3.6",
-    "vitest": "^5.1.2"
+    "vite": "npm:@voidzero-dev/vite-plus-core@8.3.8001",
+    "vite-plus": "1.8.0",
+    "vitest": "5.1.1"
+  },
+  "overrides": {
+    "vite": "npm:@voidzero-dev/vite-plus-core@8.3.8001",
+    "vitest": "5.1.1"
   },
   "engines": {
-    "node": ">=22.12"
+    "node": "^22.18.0 || ^24.11.0 || >=26.0.0"
   }
 }

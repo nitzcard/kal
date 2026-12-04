@@ -1,5 +1,5 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { useStore } from '../store'
 import EntryForm, { type EntryDraft } from '../pages/EntryForm'
 import WeightPage from '../pages/Weight'
@@ -42,7 +42,9 @@ describe('EntryForm validation', () => {
   it('announces the unit as the field description', () => {
     render(<EntryForm onSave={() => {}} />)
     const kcal = screen.getByRole('textbox', { name: 'Calories' })
-    const described = (kcal.getAttribute('aria-describedby') ?? '').split(' ').map((id) => document.getElementById(id)?.textContent)
+    const described = (kcal.getAttribute('aria-describedby') ?? '')
+      .split(' ')
+      .map((id) => document.getElementById(id)?.textContent)
     expect(described).toContain('kcal')
   })
 })

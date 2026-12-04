@@ -42,7 +42,9 @@ const PATHS: Record<IconName, ReactNode> = {
     </>
   ),
   close: <path d="M6 6l12 12M18 6 6 18" />,
-  spark: <path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z" />,
+  spark: (
+    <path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z" />
+  ),
   search: (
     <>
       <circle cx="11" cy="11" r="7" />
@@ -77,7 +79,17 @@ export function Icon({ name, size = 22 }: { name: IconName; size?: number }) {
   )
 }
 
-export function Ring({ value, max, size = 176, children }: { value: number; max: number; size?: number; children?: ReactNode }) {
+export function Ring({
+  value,
+  max,
+  size = 176,
+  children,
+}: {
+  value: number
+  max: number
+  size?: number
+  children?: ReactNode
+}) {
   const stroke = 16
   const r = (size - stroke) / 2
   const c = 2 * Math.PI * r
@@ -105,7 +117,17 @@ export function Ring({ value, max, size = 176, children }: { value: number; max:
   )
 }
 
-export function MacroBar({ label, value, target, color }: { label: string; value: number; target: number; color: string }) {
+export function MacroBar({
+  label,
+  value,
+  target,
+  color,
+}: {
+  label: string
+  value: number
+  target: number
+  color: string
+}) {
   const { t, n } = useT()
   const pct = target > 0 ? Math.min(100, (value / target) * 100) : 0
   return (

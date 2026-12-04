@@ -27,3 +27,8 @@ coverage
 .vitest/
 
 .claude/fix-mode
+
+# Secrets (never commit)
+.env
+.env.*
+!.env.example

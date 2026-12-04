@@ -4,6 +4,7 @@ import { MEALS, type FoodEntry, type Meal } from '../types'
 import { Form } from 'react-aria-components'
 import { NumberField, TextField } from '../components/Field'
 import { useFormErrors, type FormErrors } from '../lib/formErrors'
+import { oneOf } from '../lib/guards'
 
 export type EntryDraft = Pick<FoodEntry, 'name' | 'amount' | 'kcal' | 'protein' | 'carbs' | 'fat' | 'fiber'>
 
@@ -32,7 +33,7 @@ export default function EntryForm({
   const [fat, setFat] = useState<number | ''>(initial?.fat ?? '')
   const [fiber, setFiber] = useState<number | ''>(initial?.fiber ?? '')
 
-  const macroKcal = Number(protein || 0) * 4 + Number(carbs || 0) * 4 + Number(fat || 0) * 9
+  const macroKcal = (protein || 0) * 4 + (carbs || 0) * 4 + (fat || 0) * 9
   const { errors, check } = useFormErrors()
 
   return (
@@ -50,10 +51,10 @@ export default function EntryForm({
           name: name.trim(),
           amount: amount.trim() || undefined,
           kcal: Math.round(kcal === '' ? macroKcal : kcal),
-          protein: Number(protein || 0),
-          carbs: Number(carbs || 0),
-          fat: Number(fat || 0),
-          fiber: Number(fiber || 0),
+          protein: protein || 0,
+          carbs: carbs || 0,
+          fat: fat || 0,
+          fiber: fiber || 0,
         })
       }}
     >
@@ -62,7 +63,14 @@ export default function EntryForm({
         <TextField label={t('amount')} name="amount" value={amount} onChange={setAmount} />
         {children}
       </div>
-      <NumberField label={t('calories')} name="kcal" value={kcal} onChange={setKcal} suffix={t('kcal')} placeholder={macroKcal ? String(Math.round(macroKcal)) : ''} />
+      <NumberField
+        label={t('calories')}
+        name="kcal"
+        value={kcal}
+        onChange={setKcal}
+        suffix={t('kcal')}
+        placeholder={macroKcal ? String(Math.round(macroKcal)) : ''}
+      />
       <div className="grid2">
         <NumberField label={t('protein')} value={protein} onChange={setProtein} suffix={t('g')} />
         <NumberField label={t('carbs')} value={carbs} onChange={setCarbs} suffix={t('g')} />
@@ -88,7 +96,13 @@ export function MealSelect({ value, onChange }: { value: Meal; onChange: (m: Mea
   return (
     <label className="field">
       <span>{t('meal')}</span>
-      <select value={value} onChange={(e) => onChange(e.target.value as Meal)}>
+      <select
+        value={value}
+        onChange={(e) => {
+          const m = oneOf(MEALS, e.target.value)
+          if (m) onChange(m)
+        }}
+      >
         {MEALS.map((m) => (
           <option key={m} value={m}>
             {t(m)}
