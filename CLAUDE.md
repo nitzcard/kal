@@ -12,7 +12,7 @@ Mobile-first calorie and macro diary with weight tracking. Hebrew (RTL) and Engl
 - Dev: `npm run dev` (:5173) · Typecheck: `npm run typecheck` · Lint: `npm run lint` (zero warnings) · Format: `npm run fmt`
 - Tests: `npm test` · Everything: `npm run check`
 
-Run `npm run check` before reporting a task complete, and paste the output (the summary lines only). If a test fails, fix the code, not the test.
+Don't run `npm run check` yourself before committing: the commit gate (`.claude/hooks/gate-commands.txt`) already runs it and blocks the commit if it fails, and the edit hook checks each file as you go. Run it by hand only to reproduce a failure the gate or hook reported. In the report, say the gate passed (or paste what failed). If a test fails, fix the code, not the test.
 
 ## Layout and UI
 
