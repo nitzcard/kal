@@ -95,8 +95,9 @@ Add `--local` to any of these to work on the local development database (`npm ru
 - **Progress** — all-time history with 7D/30D/90D/1Y/All ranges: daily calories vs target, weight, measured TDEE over time, averages, streak, tappable day log.
 - **TDEE**
   - Formula: Mifflin–St Jeor × activity factor.
-  - Measured (adaptive): `avg intake − weight slope × 7700 kcal/kg` over the last 28 days, once there are ≥10 logged days and ≥3 weigh-ins spanning ≥7 days. Used automatically when available.
-  - Target = TDEE ± goal rate (kg/week × 7700 / 7), floored at 1200/1500 kcal; or a fixed target you set. Protein by g/kg, fat by %, carbs fill the rest.
+  - Measured (adaptive): `avg intake − weight slope × 7700 kcal/kg` over the last 28 days, once there are ≥10 logged days and ≥4 weigh-ins spanning ≥14 days. The first week after your first weigh-in is ignored (water weight), and days logged under half your median intake are skipped. Your target uses it only if you choose Measured; until there is enough data it uses the formula.
+  - Skipped weigh-ins: no weight is filled in for those days. The trend uses real weigh-ins only (after a gap the next one counts for more), and the target keeps using the latest trend weight.
+  - Target = TDEE ± goal rate (kg/week × 7700 / 7), floored at 1200/1500 kcal; or a fixed target you set. Protein (g/kg) and fiber have daily minimums; carbs and fat are tracked without a target.
 - Light/dark/system theme, installable (web manifest), export/import JSON backup.
 
 ## AI providers (Settings → AI food estimation)
