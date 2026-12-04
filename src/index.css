@@ -831,6 +831,11 @@ textarea:focus {
   gap: 8px;
 }
 
+.saved-row {
+  display: flex;
+  align-items: center;
+}
+
 .search-row {
   display: flex;
   gap: 8px;

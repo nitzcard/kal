@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 import { createJSONStorage, persist } from 'zustand/middleware'
-import type { DataSnapshot, FoodEntry, Profile, Settings, WeightEntry } from './types'
+import type { DataSnapshot, FoodEntry, Profile, SavedFood, Settings, WeightEntry } from './types'
 export type { DataSnapshot } from './types'
 import { api, ApiError, signOut as signOutRequest } from './lib/api'
 import { isRecord } from './lib/guards'
@@ -11,6 +11,7 @@ import {
   foodEntrySchema,
   parseRows,
   profileSchema,
+  savedFoodSchema,
   settingsPatchSchema,
   weightEntrySchema,
 } from './schema'
@@ -51,6 +52,7 @@ interface PersistedState {
 export type DiaryStatus = 'loading' | 'ready' | 'signedOut' | 'unreachable' | 'error'
 
 interface State extends PersistedState, DataSnapshot {
+  foods: SavedFood[]
   status: DiaryStatus
   /** The signed-in username. */
   user: string | null
@@ -63,6 +65,9 @@ interface State extends PersistedState, DataSnapshot {
   addEntries: (e: FoodEntry[]) => void
   updateEntry: (id: string, patch: Partial<Omit<FoodEntry, 'id'>>) => void
   deleteEntry: (id: string) => void
+  /** Add to My foods, or update the one with the same id. */
+  saveFood: (f: SavedFood) => void
+  deleteFood: (id: string) => void
   setWeight: (date: string, kg: number) => void
   deleteWeight: (date: string) => void
   setProfile: (p: Profile) => void
@@ -83,7 +88,7 @@ const byDate = (a: WeightEntry, b: WeightEntry) => a.date.localeCompare(b.date)
  * Turn whatever is in storage (or comes from the server) into a valid diary and settings. Invalid rows are dropped
  * individually so a single corrupt record can't break the app or lose the rest.
  */
-export function sanitizePersisted(persisted: unknown): PersistedState & DataSnapshot {
+export function sanitizePersisted(persisted: unknown): PersistedState & DataSnapshot & { foods: SavedFood[] } {
   const p = isRecord(persisted) ? persisted : {}
   const base = defaultSettings()
   const s = settingsPatchSchema.safeParse(p.settings)
@@ -93,6 +98,7 @@ export function sanitizePersisted(persisted: unknown): PersistedState & DataSnap
     entries: dedupeEntries(parseRows(foodEntrySchema, p.entries).rows),
     weights: dedupeWeights(parseRows(weightEntrySchema, p.weights).rows).toSorted(byDate),
     profile: profile.success ? profile.data : null,
+    foods: parseRows(savedFoodSchema, p.foods).rows,
     settings: {
       ...base,
       ...sp,
@@ -164,6 +170,7 @@ export const useStore = create<State>()(
     (set, get) => ({
       entries: [],
       weights: [],
+      foods: [],
       profile: null,
       settings: defaultSettings(),
       status: 'loading',
@@ -192,9 +199,9 @@ export const useStore = create<State>()(
             else await get().load()
             return
           }
-          const { entries, weights, profile } = sanitizePersisted(body)
+          const { entries, weights, profile, foods } = sanitizePersisted(body)
           const user = isRecord(body) && typeof body.user === 'string' ? body.user : null
-          set({ entries, weights, profile, user, status: 'ready' })
+          set({ entries, weights, profile, foods, user, status: 'ready' })
         } catch (e) {
           if (load !== loads) return
           console.warn('Loading the diary failed', e)
@@ -225,6 +232,14 @@ export const useStore = create<State>()(
         set((s) => ({ entries: s.entries.filter((x) => x.id !== id) }))
         save(() => api('DELETE', `/api/entries/${encodeURIComponent(id)}`))
       },
+      saveFood: (food) => {
+        set((s) => ({ foods: [food, ...s.foods.filter((f) => f.id !== food.id)] }))
+        save(() => api('POST', '/api/foods', { food }))
+      },
+      deleteFood: (id) => {
+        set((s) => ({ foods: s.foods.filter((f) => f.id !== id) }))
+        save(() => api('DELETE', `/api/foods/${encodeURIComponent(id)}`))
+      },
       setWeight: (date, kg) => {
         set((s) => ({ weights: [...s.weights.filter((w) => w.date !== date), { date, kg }].toSorted(byDate) }))
         save(() => api('PUT', `/api/weights/${date}`, { kg }))
@@ -240,12 +255,12 @@ export const useStore = create<State>()(
       setSettings: (patch) => set((s) => ({ settings: { ...s.settings, ...patch } })),
       importData: (d) => {
         const weights = d.weights.toSorted(byDate)
-        set({ entries: d.entries, weights, profile: d.profile })
+        set({ entries: d.entries, weights, profile: d.profile, ...(d.foods ? { foods: d.foods } : {}) })
         save(() => api('POST', '/api/import', { app: BACKUP_APP, ...d, weights, mode: 'replace' }))
       },
       resetData: () => {
-        set({ entries: [], weights: [], profile: null })
-        save(() => api('POST', '/api/import', { entries: [], weights: [], profile: null, mode: 'replace' }))
+        set({ entries: [], weights: [], foods: [], profile: null })
+        save(() => api('POST', '/api/import', { entries: [], weights: [], foods: [], profile: null, mode: 'replace' }))
       },
       signOut: async () => {
         // Let pending edits reach the server while the session still works.
@@ -255,7 +270,7 @@ export const useStore = create<State>()(
         } catch (e) {
           console.warn('Signing out failed', e)
         }
-        set({ entries: [], weights: [], profile: null, user: null, status: 'signedOut' })
+        set({ entries: [], weights: [], foods: [], profile: null, user: null, status: 'signedOut' })
       },
     }),
     {

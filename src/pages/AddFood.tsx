@@ -2,10 +2,19 @@ import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
 import { uid, useStore } from '../store'
 import { useT, type DictKey } from '../lib/i18n'
 import { AiError, type AiErrorCode, estimateFood, fileToImage, hasKey, supportsImages, type AiImage } from '../lib/ai'
-import { searchFoods } from '../lib/foods'
+import { matchesFood, searchFoods } from '../lib/foods'
+import { toast } from '../lib/toast'
 import { searchOff, type OffProduct } from '../lib/off'
 import { searchTzameret, type TzFood } from '../lib/tzameret'
-import { MEALS, type EstimatedItem, type FoodEntry, type FoodSource, type Macros, type Meal } from '../types'
+import {
+  MEALS,
+  type EstimatedItem,
+  type FoodEntry,
+  type FoodSource,
+  type Macros,
+  type Meal,
+  type SavedFood,
+} from '../types'
 import { Icon } from '../components/ui'
 import { NumberField, SearchField, TextField } from '../components/Field'
 import { Button } from '../components/Button'
@@ -193,6 +202,26 @@ function AiTab({ onAdd, autoFocus }: { onAdd: (items: EstimatedItem[]) => void; 
   const patch = (i: number, p: Partial<EstimatedItem & { on: boolean }>) =>
     setItems((list) => list && list.map((x, j) => (j === i ? { ...x, ...p } : x)))
 
+  const foods = useStore((s) => s.foods)
+  const saveFood = useStore((s) => s.saveFood)
+  const deleteFood = useStore((s) => s.deleteFood)
+  const sameName = (name: string) => foods.find((f) => f.name.toLowerCase() === name.trim().toLowerCase())
+  /** The saved food holding exactly this estimate, if any. */
+  const savedAs = (it: EstimatedItem) => {
+    const f = sameName(it.name)
+    const keys = ['kcal', 'protein', 'carbs', 'fat', 'fiber', 'grams'] as const
+    return f && f.amount === (it.amount || undefined) && keys.every((k) => f[k] === it[k]) ? f : undefined
+  }
+  const toggleSaved = (it: EstimatedItem) => {
+    const saved = savedAs(it)
+    if (saved) return deleteFood(saved.id)
+    const { name, amount, grams, kcal, protein, carbs, fat, fiber } = it
+    // Saving under a name that is already there updates that food.
+    const id = sameName(name)?.id ?? uid()
+    const macros = { kcal, protein, carbs, fat, fiber }
+    saveFood({ id, name: name.trim(), amount: amount || undefined, grams, ...macros, createdAt: Date.now() })
+  }
+
   const selected = items?.filter((i) => i.on) ?? []
   const selTotal = selected.reduce((s, i) => s + i.kcal, 0)
 
@@ -271,6 +300,14 @@ function AiTab({ onAdd, autoFocus }: { onAdd: (items: EstimatedItem[]) => void; 
                     value={it.amount}
                     onChange={(amount) => patch(i, { amount })}
                   />
+                  <Button
+                    className="icon-btn small"
+                    aria-label={t(savedAs(it) ? 'unsaveFood' : 'saveFood')}
+                    isDisabled={!it.name.trim()}
+                    onPress={() => toggleSaved(it)}
+                  >
+                    <Icon name="bookmark" size={18} filled={!!savedAs(it)} />
+                  </Button>
                 </div>
                 <div className="grid5">
                   <NumberField compact label={t('kcal')} value={it.kcal} onChange={(v) => patch(i, { kcal: v || 0 })} />
@@ -317,8 +354,9 @@ function AiTab({ onAdd, autoFocus }: { onAdd: (items: EstimatedItem[]) => void; 
 const AUTO_SEARCH_MS = 800
 const TZ_SEARCH_MS = 400
 
-function SearchTab({ onAdd }: { onAdd: (i: Macros & { name: string; amount: string; source: FoodSource }) => void }) {
+function SearchTab({ onAdd }: { onAdd: (i: Macros & { name: string; amount?: string; source: FoodSource }) => void }) {
   const { t, lang } = useT()
+  const foods = useStore((s) => s.foods)
   const [q, setQ] = useState('')
   const [online, setOnline] = useState<OffProduct[] | null>(null)
   const [tzFound, setTzFound] = useState<{ term: string; rows: TzFood[] }>({ term: '', rows: [] })
@@ -342,6 +380,8 @@ function SearchTab({ onAdd }: { onAdd: (i: Macros & { name: string; amount: stri
       })),
     [q, lang],
   )
+
+  const mine = foods.filter((f) => matchesFood(f.name, q))
 
   const reset = (next: string) => {
     abort.current?.abort()
@@ -396,7 +436,8 @@ function SearchTab({ onAdd }: { onAdd: (i: Macros & { name: string; amount: stri
 
   // Nothing built in or in Tzameret matches: search Open Food Facts once typing pauses. A barcode waits until it is long enough.
   const term = q.trim()
-  const auto = !picked && term.length >= 2 && !/^\d{1,7}$/.test(term) && local.length === 0 && tz.length === 0
+  const auto =
+    !picked && term.length >= 2 && !/^\d{1,7}$/.test(term) && mine.length === 0 && local.length === 0 && tz.length === 0
   const pending = auto ? term : ''
   const searchPaused = useEffectEvent(() => void runOnline())
   useEffect(() => {
@@ -451,6 +492,16 @@ function SearchTab({ onAdd }: { onAdd: (i: Macros & { name: string; amount: stri
           <Icon name="search" size={18} />
         </Button>
       </div>
+      {mine.length > 0 && (
+        <MyFoods
+          rows={mine}
+          onPick={setPicked}
+          onAdd={(i) => {
+            onAdd(i)
+            reset('')
+          }}
+        />
+      )}
       {local.length > 0 && <ResultList title={t('builtIn')} rows={local} onPick={setPicked} />}
       {tzRows.length > 0 && <ResultList title={t('tzameret')} rows={tzRows} onPick={setPicked} />}
       {term && online === null && !busy && (!auto || error) && (
@@ -494,6 +545,68 @@ function ResultList({ title, rows, onPick }: { title: string; rows: Per100[]; on
                 </span>
               </span>
               <Icon name="plus" size={18} />
+            </Button>
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+}
+
+/** Saved foods. One with a known weight opens the gram picker; one without is added as it was saved. */
+function MyFoods({
+  rows,
+  onPick,
+  onAdd,
+}: {
+  rows: SavedFood[]
+  onPick: (r: Per100) => void
+  onAdd: (i: Macros & { name: string; amount?: string; source: FoodSource }) => void
+}) {
+  const { t, n } = useT()
+  const saveFood = useStore((s) => s.saveFood)
+  const deleteFood = useStore((s) => s.deleteFood)
+
+  const press = (f: SavedFood) => {
+    const { id, name, amount, grams, kcal, protein, carbs, fat, fiber = 0 } = f
+    if (!grams) return onAdd({ name, amount, kcal, protein, carbs, fat, fiber, source: 'ai' })
+    const per = 100 / grams
+    onPick({
+      key: id,
+      name,
+      kcal: kcal * per,
+      protein: protein * per,
+      carbs: carbs * per,
+      fat: fat * per,
+      fiber: fiber * per,
+      serving: grams,
+      source: 'ai',
+    })
+  }
+
+  const remove = (f: SavedFood) => {
+    deleteFood(f.id)
+    toast(t('foodRemoved', { name: f.name }), { label: t('undo'), run: () => saveFood(f) })
+  }
+
+  return (
+    <div>
+      <h3 className="list-title">{t('myFoods')}</h3>
+      <ul className="results">
+        {rows.map((f) => (
+          <li key={f.id} className="saved-row">
+            <Button className="entry" onPress={() => press(f)}>
+              <span className="entry-main">
+                <span className="entry-name">{f.name}</span>
+                <span className="muted small">
+                  {f.amount ? `${f.amount} · ` : ''}
+                  {n(f.kcal)} {t('kcal')}
+                </span>
+              </span>
+              <Icon name="plus" size={18} />
+            </Button>
+            <Button className="icon-btn small" aria-label={`${t('unsaveFood')}: ${f.name}`} onPress={() => remove(f)}>
+              <Icon name="trash" size={16} />
             </Button>
           </li>
         ))}

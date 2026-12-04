@@ -111,3 +111,18 @@ describe('diary storage', () => {
     expect((await db.loadDiary(d1, 'a@x')).entries).toEqual([entry('e2')])
   })
 })
+
+describe('saved foods', () => {
+  const food = { id: 'f1', name: 'Granola', grams: 40, createdAt: 1, kcal: 180, protein: 4, carbs: 26, fat: 7 }
+
+  it('saves, updates, removes, and keeps them through an import that has none', async () => {
+    const { d1 } = memoryD1()
+    await db.putFood(d1, 'a@x', food)
+    await db.putFood(d1, 'a@x', { ...food, kcal: 190 })
+    await db.importDiary(d1, 'a@x', { entries: [], weights: [], profile: null }, 'replace')
+    expect((await db.loadDiary(d1, 'a@x')).foods).toEqual([{ ...food, kcal: 190 }])
+    expect((await db.loadDiary(d1, 'b@x')).foods).toBeUndefined()
+    await db.deleteFood(d1, 'a@x', 'f1')
+    expect((await db.loadDiary(d1, 'a@x')).foods).toBeUndefined()
+  })
+})

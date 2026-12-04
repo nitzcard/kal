@@ -5,7 +5,7 @@
  * two in lockstep at compile time.
  */
 import { z } from 'zod/mini'
-import type { FoodEntry, Profile, Settings, WeightEntry } from './types'
+import type { FoodEntry, Profile, SavedFood, Settings, WeightEntry } from './types'
 
 const DATE_KEY = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/
 
@@ -33,6 +33,19 @@ export const foodEntrySchema = z.object({
   // Added later: older entries have no fiber, and a bad value shouldn't drop the entry.
   fiber: optionalOrUnset(nonNeg),
 }) satisfies z.ZodMiniType<FoodEntry>
+
+export const savedFoodSchema = z.object({
+  id: z.string().check(z.minLength(1)),
+  name: z.string().check(z.trim(), z.minLength(1), z.maxLength(500)),
+  amount: z.optional(z.string().check(z.maxLength(200))),
+  grams: optionalOrUnset(z.number().check(z.positive())),
+  createdAt: z.number(),
+  kcal: nonNeg,
+  protein: nonNeg,
+  carbs: nonNeg,
+  fat: nonNeg,
+  fiber: optionalOrUnset(nonNeg),
+}) satisfies z.ZodMiniType<SavedFood>
 
 export const weightEntrySchema = z.object({
   date: dateKey,
@@ -98,12 +111,18 @@ export interface Backup {
   entries: FoodEntry[]
   weights: WeightEntry[]
   profile: Profile | null
+  foods?: SavedFood[]
   dropped: number
 }
 
 export function parseBackup(raw: unknown): Backup {
   const shell = z
-    .object({ entries: z.array(z.unknown()), weights: z.array(z.unknown()), profile: z.optional(z.unknown()) })
+    .object({
+      entries: z.array(z.unknown()),
+      weights: z.array(z.unknown()),
+      profile: z.optional(z.unknown()),
+      foods: z.optional(z.unknown()),
+    })
     .parse(raw)
   const e = parseRows(foodEntrySchema, shell.entries)
   const w = parseRows(weightEntrySchema, shell.weights)
@@ -111,5 +130,12 @@ export function parseBackup(raw: unknown): Backup {
   if (shell.entries.length + shell.weights.length > 0 && e.rows.length + w.rows.length === 0) {
     throw new Error('No valid rows in backup')
   }
-  return { entries: dedupeEntries(e.rows), weights: dedupeWeights(w.rows), profile: p, dropped: e.dropped + w.dropped }
+  const foods = shell.foods === undefined ? undefined : parseRows(savedFoodSchema, shell.foods)
+  return {
+    entries: dedupeEntries(e.rows),
+    weights: dedupeWeights(w.rows),
+    profile: p,
+    ...(foods ? { foods: foods.rows } : {}),
+    dropped: e.dropped + w.dropped + (foods?.dropped ?? 0),
+  }
 }

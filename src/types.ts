@@ -23,6 +23,16 @@ export interface FoodEntry extends Macros {
   createdAt: number
 }
 
+/** A food kept in "My foods"; the macros are for one portion. */
+export interface SavedFood extends Macros {
+  id: string
+  name: string
+  amount?: string
+  /** Weight of that portion; unset when unknown, and then it can only be added as is. */
+  grams?: number
+  createdAt: number
+}
+
 export interface WeightEntry {
   date: string
   kg: number
@@ -76,6 +86,7 @@ export interface Settings {
 export interface EstimatedItem extends Macros {
   name: string
   amount: string
+  grams?: number
 }
 
 /** The whole diary: what the server stores per user and a backup file holds. */
@@ -83,4 +94,6 @@ export interface DataSnapshot {
   entries: FoodEntry[]
   weights: WeightEntry[]
   profile: Profile | null
+  /** Left out when there are none; an import without it keeps the saved foods. */
+  foods?: SavedFood[]
 }

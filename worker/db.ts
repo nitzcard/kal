@@ -3,8 +3,8 @@
  * way out, so one bad row can never break loading the diary.
  */
 import { z } from 'zod/mini'
-import type { DataSnapshot, FoodEntry, Profile } from '../src/types'
-import { foodEntrySchema, parseRows, profileSchema } from '../src/schema'
+import type { DataSnapshot, FoodEntry, Profile, SavedFood } from '../src/types'
+import { foodEntrySchema, parseRows, profileSchema, savedFoodSchema } from '../src/schema'
 
 /** Rows per INSERT: they travel as one JSON parameter, which D1 caps at 2 MB. */
 const CHUNK = 1000
@@ -22,12 +22,17 @@ function parseJson<T>(schema: z.ZodMiniType<T>, json: string): T | null {
 }
 
 export async function loadDiary(db: D1Database, user: string): Promise<DataSnapshot> {
-  const [entries, weights, profile] = await db.batch([
+  const [entries, weights, profile, foods] = await db.batch([
     db.prepare("SELECT data FROM entries WHERE user_id = ?1 ORDER BY date, data ->> '$.createdAt'").bind(user),
     db.prepare('SELECT date, kg FROM weights WHERE user_id = ?1 ORDER BY date').bind(user),
     db.prepare('SELECT data FROM profiles WHERE user_id = ?1').bind(user),
+    db.prepare("SELECT data FROM foods WHERE user_id = ?1 ORDER BY data ->> '$.createdAt' DESC").bind(user),
   ])
+  const saved = parseRows(entryRow, foods?.results)
+    .rows.map((r) => parseJson(savedFoodSchema, r.data))
+    .filter((f) => f !== null)
   return {
+    ...(saved.length > 0 ? { foods: saved } : {}),
     entries: parseRows(entryRow, entries?.results)
       .rows.map((r) => parseJson(foodEntrySchema, r.data))
       .filter((e) => e !== null),
@@ -49,6 +54,17 @@ const upsertEntries = (db: D1Database, user: string, entries: FoodEntry[]) =>
         `INSERT INTO entries (user_id, id, date, data)
          SELECT ?1, j.value ->> 'id', j.value ->> 'date', j.value FROM json_each(?2) AS j WHERE true
          ON CONFLICT (user_id, id) DO UPDATE SET date = excluded.date, data = excluded.data`,
+      )
+      .bind(user, JSON.stringify(rows)),
+  )
+
+const upsertFoods = (db: D1Database, user: string, foods: SavedFood[]) =>
+  chunks(foods).map((rows) =>
+    db
+      .prepare(
+        `INSERT INTO foods (user_id, id, data)
+         SELECT ?1, j.value ->> 'id', j.value FROM json_each(?2) AS j WHERE true
+         ON CONFLICT (user_id, id) DO UPDATE SET data = excluded.data`,
       )
       .bind(user, JSON.stringify(rows)),
   )
@@ -79,6 +95,14 @@ export async function deleteEntry(db: D1Database, user: string, id: string) {
   await db.prepare('DELETE FROM entries WHERE user_id = ?1 AND id = ?2').bind(user, id).run()
 }
 
+export async function putFood(db: D1Database, user: string, food: SavedFood) {
+  await db.batch(upsertFoods(db, user, [food]))
+}
+
+export async function deleteFood(db: D1Database, user: string, id: string) {
+  await db.prepare('DELETE FROM foods WHERE user_id = ?1 AND id = ?2').bind(user, id).run()
+}
+
 export async function putWeight(db: D1Database, user: string, date: string, kg: number) {
   await db.batch(upsertWeights(db, user, [{ date, kg }]))
 }
@@ -101,8 +125,13 @@ export async function importDiary(db: D1Database, user: string, d: DataSnapshot,
     for (const table of ['entries', 'weights', 'profiles']) {
       stmts.push(db.prepare(`DELETE FROM ${table} WHERE user_id = ?1`).bind(user))
     }
+    if (d.foods) stmts.push(db.prepare('DELETE FROM foods WHERE user_id = ?1').bind(user))
   }
-  stmts.push(...upsertEntries(db, user, d.entries), ...upsertWeights(db, user, d.weights))
+  stmts.push(
+    ...upsertEntries(db, user, d.entries),
+    ...upsertWeights(db, user, d.weights),
+    ...upsertFoods(db, user, d.foods ?? []),
+  )
   if (d.profile) {
     stmts.push(
       mode === 'replace'

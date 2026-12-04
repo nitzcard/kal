@@ -111,6 +111,14 @@ const norm = (s: string) =>
     .replace(/["'׳״]/g, '')
     .trim()
 
+/** Whether every word of the search appears in the name; an empty search matches everything. */
+export function matchesFood(name: string, q: string) {
+  const hay = norm(name)
+  return norm(q)
+    .split(/\s+/)
+    .every((w) => hay.includes(w))
+}
+
 export function searchFoods(q: string, limit = 12) {
   const n = norm(q)
   if (!n) return []

@@ -34,7 +34,7 @@ When the shape of the settings kept in the browser changes, bump `STORAGE_VERSIO
 The diary lives only in D1 (SQLite); the app holds it in memory while open and never writes it to the browser.
 
 - **API** (`worker/index.ts`): a Cloudflare Worker serving `/api/*`; everything else is the static app. `GET /api/diary` loads the whole diary; adds, edits and deletes are small requests that the app sends in order in the background, showing the change at once. If a save fails, the app reloads the diary from the server and says so. It also reloads when it comes back to the foreground, so edits from another device show up.
-- **Database** (`migrations/`, `worker/db.ts`): `entries`, `weights` and `profiles`, every row keyed by the username; `users`, `sessions` and `login_failures` for sign-in.
+- **Database** (`migrations/`, `worker/db.ts`): `entries`, `weights`, `profiles` and `foods`, every row keyed by the username; `users`, `sessions` and `login_failures` for sign-in.
 - **Sign-in** (`worker/auth.ts`, `worker/password.ts`): username + password. There is no sign-up: the owner adds people with `npm run user` (see [Adding people](#adding-people)) and tells them their password.
   - Passwords are hashed with PBKDF2-SHA256 (100,000 iterations, a random salt each), on your machine when you add a user.
   - Signing in sets an HttpOnly, Secure, SameSite cookie with a random token, valid 180 days; the database keeps only its SHA-256. Signing out ends that device's session.
@@ -85,7 +85,8 @@ Add `--local` to any of these to work on the local development database (`npm ru
 
 - **Diary** — per-day meals (breakfast / lunch / dinner / snacks), calories ring, protein/carbs/fat bars, copy a meal from yesterday, tap an entry to edit.
 - **Add food**
-  - **Describe** — free-text (and photo) → AI splits it into items with portions + macros, editable before adding.
+  - **Describe** — free-text (and photo) → AI splits it into items with portions + macros, editable before adding. Nutrition values pasted into the text (e.g. copied from a nutrition site) are used and scaled to the portion. The bookmark on a result saves it to My foods, with or without adding it to the diary.
+  - **My foods** — saved results, listed at the top of Search and filtered as you type. One with a known weight opens the gram picker; the trash button removes it (with Undo). Saving under an existing name updates it. Included in backups.
   - **Search** — built-in database of ~75 common foods (incl. Israeli staples); Tzameret, the Israeli Ministry of Health food database (~4,600 foods, per 100 g, Hebrew and English names), read live from the free data.gov.il API whenever typing pauses; and Open Food Facts (products & barcodes): searched automatically when neither of the others matches, otherwise with the search button. Tzameret results are re-ranked so plain foods named after the search come first, and a few English spellings are mapped to Tzameret's (hummus → humus). The app only reads from Open Food Facts; it never adds products to it. The sheet stays open after adding: the input clears for the next food and a bar at the bottom confirms what was added, with Undo and Done. Where the numbers come from: [SOURCES.md](SOURCES.md).
   - **Recent** and **Manual** entry.
 - **Weight** — weigh-ins, smoothed trend (time-aware EMA), 7 / 30 / all-time change, chart with goal line.

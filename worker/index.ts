@@ -4,7 +4,7 @@
  * (src/schema.ts) before it reaches the database.
  */
 import { z } from 'zod/mini'
-import { dateKey, foodEntrySchema, parseBackup, profileSchema, weightEntrySchema } from '../src/schema'
+import { dateKey, foodEntrySchema, parseBackup, profileSchema, savedFoodSchema, weightEntrySchema } from '../src/schema'
 import { authenticate, login, logout } from './auth'
 import * as db from './db'
 
@@ -73,6 +73,15 @@ export async function handleApi(req: Request, env: Env): Promise<Response> {
     }
     if (req.method === 'DELETE' && pathname.startsWith('/api/entries/')) {
       await db.deleteEntry(env.DB, user, param('/api/entries/'))
+      return noContent()
+    }
+
+    if (route === 'POST /api/foods') {
+      await db.putFood(env.DB, user, (await readBody(req, z.object({ food: savedFoodSchema }))).food)
+      return noContent()
+    }
+    if (req.method === 'DELETE' && pathname.startsWith('/api/foods/')) {
+      await db.deleteFood(env.DB, user, param('/api/foods/'))
       return noContent()
     }
 

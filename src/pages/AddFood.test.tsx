@@ -1,0 +1,37 @@
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
+import { useStore } from '../store'
+import AddFood from './AddFood'
+
+beforeEach(() => {
+  localStorage.clear()
+  useStore.setState({ entries: [], weights: [], foods: [], profile: null })
+  useStore.getState().setSettings({ lang: 'en', provider: 'free' })
+  const item = { name: 'Granola', amount: '40 g', grams: 40, kcal: 180, protein_g: 4, carbs_g: 26, fat_g: 7 }
+  vi.spyOn(globalThis, 'fetch').mockImplementation(async (url) =>
+    (typeof url === 'string' ? url : '').includes('pollinations')
+      ? Response.json({ choices: [{ message: { content: JSON.stringify({ items: [item] }) } }] })
+      : new Response(null, { status: 204 }),
+  )
+})
+afterEach(() => {
+  cleanup()
+  vi.restoreAllMocks()
+})
+
+describe('My foods', () => {
+  it('saves an AI result without logging it, then adds it from Search by weight', async () => {
+    render(<AddFood date="2026-12-05" initialMeal="lunch" onDone={() => {}} />)
+    fireEvent.change(screen.getByRole('textbox', { name: /what did you eat/i }), { target: { value: 'granola' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Estimate' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Save to My foods' }))
+    expect(screen.getByRole('button', { name: 'Remove from My foods' })).toBeTruthy()
+    expect(useStore.getState().foods).toMatchObject([{ name: 'Granola', grams: 40, kcal: 180 }])
+    expect(useStore.getState().entries).toEqual([])
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Search' }))
+    fireEvent.click(screen.getByRole('button', { name: /^Granola/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Add' }))
+    expect(useStore.getState().entries).toMatchObject([{ name: 'Granola', amount: '40 g', kcal: 180, source: 'ai' }])
+  })
+})

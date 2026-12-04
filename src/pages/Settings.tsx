@@ -84,6 +84,7 @@ export default function SettingsPage() {
             entries: s.entries,
             weights: s.weights,
             profile: s.profile,
+            foods: s.foods,
           },
           null,
           2,

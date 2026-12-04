@@ -42,13 +42,14 @@ const ITEM_SCHEMA = {
         properties: {
           name: { type: 'string', description: 'Short food name' },
           amount: { type: 'string', description: 'Portion as eaten, e.g. "2 large", "150 g", "1 cup"' },
+          grams: { type: 'number', description: 'Estimated weight of the portion in grams' },
           kcal: { type: 'number' },
           protein_g: { type: 'number' },
           carbs_g: { type: 'number' },
           fat_g: { type: 'number' },
           fiber_g: { type: 'number' },
         },
-        required: ['name', 'amount', 'kcal', 'protein_g', 'carbs_g', 'fat_g', 'fiber_g'],
+        required: ['name', 'amount', 'grams', 'kcal', 'protein_g', 'carbs_g', 'fat_g', 'fiber_g'],
         additionalProperties: false,
       },
     },
@@ -64,13 +65,15 @@ function systemPrompt(lang: Lang) {
 Split the description (and photo, if one is attached) into separate food items. For each item give the portion as eaten and your best estimate of total calories and grams of protein, carbohydrates, fat and dietary fiber for that portion — not per 100 g.
 
 - When a portion is not stated, assume a typical single adult portion and say what you assumed in "amount".
+- When the text includes nutrition values (e.g. a table copied from a nutrition site such as foodsdictionary), use those values, scaled from their basis (often per 100 g) to the portion eaten; if no portion eaten is stated, use the serving it lists, or else 100 g. A pasted table is one food, not a list of foods.
+- In "grams", give the weight of the portion in grams (estimate it if not stated).
 - Account for cooking oil, butter, sauces and dressings that the dish normally includes; list a large added fat (e.g. a tablespoon of oil) as its own item.
 - Use local knowledge for regional dishes and brands, including Israeli foods (e.g. hummus, sabich, bourekas, Tnuva products).
 - Round kcal to whole numbers and macros to one decimal. Make kcal consistent with 4/4/9 kcal per gram of protein/carbs/fat, allowing for alcohol and fibre.
 - Write "name" and "amount" in ${language}.
 - If the input is not food or drink, return an empty items list.
 
-Respond with JSON only, matching: {"items":[{"name":string,"amount":string,"kcal":number,"protein_g":number,"carbs_g":number,"fat_g":number,"fiber_g":number}]}`
+Respond with JSON only, matching: {"items":[{"name":string,"amount":string,"grams":number,"kcal":number,"protein_g":number,"carbs_g":number,"fat_g":number,"fiber_g":number}]}`
 }
 
 /** Lenient number: models sometimes return "12.5" or "~120"; anything unusable becomes 0. */
@@ -86,6 +89,7 @@ const round1 = (v: number) => Math.round(v * 10) / 10
 const rawItemSchema = z.object({
   name: z.string().check(z.trim(), z.minLength(1), z.maxLength(500)),
   amount: z.catch(z.string().check(z.maxLength(200)), ''),
+  grams: looseNum,
   kcal: looseNum,
   protein_g: looseNum,
   carbs_g: looseNum,
@@ -143,6 +147,7 @@ export function parseItems(text: string): EstimatedItem[] {
       {
         name: i.name,
         amount: i.amount.trim(),
+        grams: Math.round(i.grams) || undefined,
         kcal: Math.round(i.kcal),
         protein: round1(i.protein_g),
         carbs: round1(i.carbs_g),
