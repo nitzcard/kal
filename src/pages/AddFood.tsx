@@ -381,6 +381,7 @@ function SearchTab({ onAdd }: { onAdd: (i: Macros & { name: string; amount?: str
         fiber: f.fiber,
         serving: f.serving,
         source: 'db',
+        portions: f.unit && [{ label: f.unit[lang === 'he' ? 1 : 0], grams: f.serving }],
       })),
     [q, lang],
   )

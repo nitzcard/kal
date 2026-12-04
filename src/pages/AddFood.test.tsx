@@ -48,3 +48,14 @@ describe('Tabs', () => {
     expect(screen.getByDisplayValue('Toast')).toBeTruthy()
   })
 })
+
+describe('Built-in units', () => {
+  it('starts a food eaten by count on one unit', () => {
+    render(<AddFood date="2026-12-05" initialMeal="lunch" onDone={() => {}} />)
+    fireEvent.click(screen.getByRole('tab', { name: 'Search' }))
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'egg whole' } })
+    fireEvent.click(screen.getByRole('button', { name: /^Egg, whole \(large\)/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Add' }))
+    expect(useStore.getState().entries).toMatchObject([{ amount: '1 egg (55 g)', kcal: 79 }])
+  })
+})

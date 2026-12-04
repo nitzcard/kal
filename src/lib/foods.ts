@@ -91,6 +91,30 @@ export interface DbFood {
   fat: number
   fiber: number
   serving: number
+  /** Set for foods eaten by count; one weighs `serving` grams. */
+  unit?: [en: string, he: string]
+}
+
+/** Built-in foods that are eaten by count; one of them weighs the typical serving: english name → [unit, Hebrew unit]. */
+const COUNTED: Record<string, [string, string]> = {
+  'Egg, whole (large)': ['egg', 'ביצה'],
+  'Egg white': ['egg white', 'חלבון'],
+  'Pita bread': ['pita', 'פיתה'],
+  'White bread': ['slice', 'פרוסה'],
+  'Whole-wheat bread': ['slice', 'פרוסה'],
+  'Yellow cheese 28%': ['slice', 'פרוסה'],
+  'Olive oil': ['tablespoon', 'כף'],
+  'Peanut butter': ['tablespoon', 'כף'],
+  'Tahini paste, raw': ['tablespoon', 'כף'],
+  Honey: ['tablespoon', 'כף'],
+  Sugar: ['teaspoon', 'כפית'],
+  'Falafel ball': ['ball', 'כדור'],
+  'Dates, Medjool': ['date', 'תמר'],
+  Banana: ['banana', 'בננה'],
+  Apple: ['apple', 'תפוח'],
+  Orange: ['orange', 'תפוז'],
+  Cucumber: ['cucumber', 'מלפפון'],
+  Tomato: ['tomato', 'עגבנייה'],
 }
 
 export const FOODS: DbFood[] = ROWS.map(([en, he, kcal, protein, carbs, fat, serving, fiber], i) => ({
@@ -103,6 +127,7 @@ export const FOODS: DbFood[] = ROWS.map(([en, he, kcal, protein, carbs, fat, ser
   fat,
   fiber,
   serving,
+  unit: COUNTED[en],
 }))
 
 const norm = (s: string) =>
