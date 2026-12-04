@@ -7,7 +7,7 @@
   gap: 8px;
   padding: 10px 14px;
   border: 1.5px solid transparent;
-  border-radius: 14px;
+  border-radius: var(--radius-sm);
   background: var(--surface-2);
   font-size: 16px;
   text-align: start;
@@ -24,7 +24,7 @@
   overflow: auto;
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: 14px;
+  border-radius: var(--radius-sm);
   box-shadow: var(--shadow-lg);
 }
 .list {
@@ -33,7 +33,7 @@
 }
 .option {
   padding: 11px 12px;
-  border-radius: 10px;
+  border-radius: 6px;
   cursor: pointer;
   outline: none;
 }

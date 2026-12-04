@@ -15,7 +15,9 @@
   --accent-text: #fdfcfe;
   --danger: #b3261e;
   --shadow-lg: 0 8px 30px -10px rgb(0 0 0 / 0.18);
-  --radius: 20px;
+  --radius: 12px; /* cards, bars, popovers */
+  --radius-sm: 8px; /* anything pressed or typed into */
+  --radius-lg: 16px; /* sheets and the nav */
   --nav-h: 64px;
   color-scheme: light;
   font-family: Rubik, system-ui, -apple-system, 'Segoe UI', Arial, sans-serif;
@@ -155,7 +157,7 @@ p {
   gap: 4px;
   max-width: 480px;
   margin-inline: auto;
-  border-radius: 999px;
+  border-radius: var(--radius-lg);
   background: color-mix(in srgb, var(--surface) 88%, transparent);
   border: 1px solid var(--border);
   backdrop-filter: blur(16px) saturate(1.4);
@@ -173,7 +175,7 @@ p {
   justify-content: center;
   gap: 2px;
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--radius);
   background: none;
   color: var(--muted);
   font-size: 0.68rem;
@@ -208,7 +210,7 @@ p {
     margin: 0;
     flex-direction: column;
     padding: 20px 12px;
-    border-radius: 28px;
+    border-radius: var(--radius-lg);
   }
   .brand {
     display: flex;
@@ -226,7 +228,7 @@ p {
     justify-content: flex-start;
     gap: 12px;
     padding: 12px 14px;
-    border-radius: 14px;
+    border-radius: var(--radius-sm);
     font-size: 0.95rem;
   }
   .nav-item[data-hovered] {
@@ -273,7 +275,7 @@ p {
   gap: 6px;
   min-height: 46px;
   padding: 0 18px;
-  border-radius: 999px;
+  border-radius: var(--radius-sm);
   border: 1px solid transparent;
   font-weight: 600;
   cursor: pointer;
@@ -322,7 +324,7 @@ p {
   place-items: center;
   width: 44px;
   height: 44px;
-  border-radius: 999px;
+  border-radius: var(--radius-sm);
   border: 0;
   background: none;
   color: var(--text);
@@ -362,7 +364,7 @@ p {
   bottom: calc(var(--nav-h) + 26px + env(safe-area-inset-bottom));
   width: 60px;
   height: 60px;
-  border-radius: 22px;
+  border-radius: var(--radius-lg);
   border: 0;
   background: var(--accent);
   color: var(--accent-text);
@@ -405,7 +407,7 @@ textarea {
   width: 100%;
   min-height: 46px;
   padding: 10px 14px;
-  border-radius: 14px;
+  border-radius: var(--radius-sm);
   border: 1.5px solid transparent;
   background: var(--surface-2);
   font-size: 16px; /* prevents iOS zoom */
@@ -466,7 +468,7 @@ textarea:focus {
 }
 .notice {
   background: var(--surface-2);
-  border-radius: 14px;
+  border-radius: var(--radius-sm);
   padding: 10px 14px;
   font-size: 0.9rem;
 }
@@ -504,7 +506,7 @@ textarea:focus {
   align-items: center;
   gap: 2px;
   border: 1px solid var(--accent);
-  border-radius: 999px;
+  border-radius: 6px;
   background: none;
   color: var(--accent);
   font: inherit;
@@ -525,7 +527,7 @@ textarea:focus {
   align-items: center;
   padding: 0 12px;
   border: 0;
-  border-radius: 10px;
+  border-radius: var(--radius-sm);
   background: none;
   font-weight: 800;
   font-size: 1.3rem;
@@ -670,7 +672,7 @@ textarea:focus {
   min-height: 46px;
   padding: 0 14px;
   border: 1px dashed var(--border);
-  border-radius: 14px;
+  border-radius: var(--radius-sm);
   background: none;
   color: var(--muted);
   font: inherit;
@@ -704,7 +706,7 @@ textarea:focus {
   gap: 10px;
   padding: 12px 8px;
   border: 0;
-  border-radius: 14px;
+  border-radius: var(--radius-sm);
   background: none;
   text-align: start;
   cursor: pointer;
@@ -756,7 +758,7 @@ textarea:focus {
   max-width: 190px;
   padding: 6px 14px;
   border: 0;
-  border-radius: 14px;
+  border-radius: var(--radius-sm);
   background: var(--surface-2);
   color: var(--text);
   font: inherit;
@@ -787,7 +789,7 @@ textarea:focus {
   padding-inline: 14px 8px;
   background: var(--surface);
   border: 1px solid var(--track);
-  border-radius: 16px;
+  border-radius: var(--radius);
   box-shadow: 0 4px 16px rgb(0 0 0 / 0.15);
 }
 .added-text {
@@ -819,7 +821,7 @@ textarea:focus {
   display: block;
   max-height: 160px;
   max-width: 100%;
-  border-radius: 16px;
+  border-radius: var(--radius);
 }
 .photo-preview .icon-btn {
   position: absolute;
@@ -835,7 +837,7 @@ textarea:focus {
 }
 .estimates li {
   background: var(--surface-2);
-  border-radius: 18px;
+  border-radius: var(--radius);
   padding: 12px;
   display: flex;
   flex-direction: column;
@@ -873,7 +875,7 @@ textarea:focus {
 }
 .portion-summary {
   background: var(--surface-2);
-  border-radius: 18px;
+  border-radius: var(--radius);
   padding: 14px;
 }
 
@@ -981,7 +983,7 @@ textarea:focus {
   flex-direction: column;
   gap: 4px;
   background: var(--surface-2);
-  border-radius: 18px;
+  border-radius: var(--radius);
   padding: 14px 16px;
 }
 
@@ -1107,7 +1109,7 @@ textarea::placeholder {
 .toast {
   max-width: 420px;
   padding: 12px 18px;
-  border-radius: 16px;
+  border-radius: var(--radius);
   background: var(--surface-2);
   color: var(--text);
   border: 1px solid var(--border);

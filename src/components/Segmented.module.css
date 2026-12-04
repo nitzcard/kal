@@ -1,12 +1,12 @@
 .segmented {
   display: flex;
   background: var(--surface-2);
-  border-radius: 999px;
+  border-radius: var(--radius);
   padding: 4px;
   gap: 2px;
 }
 .item {
-  flex: 1;
+  flex: 1 1 auto;
   min-width: 0;
   min-height: 38px;
   display: flex;
@@ -15,7 +15,7 @@
   padding-inline: 6px;
   border: 0;
   background: none;
-  border-radius: 999px;
+  border-radius: var(--radius-sm);
   color: var(--muted);
   font: inherit;
   font-weight: 500;
@@ -52,7 +52,7 @@
 .panel[data-focus-visible] {
   outline: 2px solid var(--accent);
   outline-offset: 4px;
-  border-radius: 14px;
+  border-radius: var(--radius-sm);
 }
 @media (forced-colors: active) {
   .item[data-selected] {

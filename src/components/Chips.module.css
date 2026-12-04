@@ -7,7 +7,7 @@
   flex: 1 1 auto;
   min-height: 36px;
   padding: 0 16px;
-  border-radius: 999px;
+  border-radius: var(--radius-sm);
   border: 1.5px solid var(--border);
   background: transparent;
   color: var(--muted);
