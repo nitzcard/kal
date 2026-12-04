@@ -35,3 +35,16 @@ describe('My foods', () => {
     expect(useStore.getState().entries).toMatchObject([{ name: 'Granola', amount: '40 g', kcal: 180, source: 'ai' }])
   })
 })
+
+describe('Tabs', () => {
+  it('keeps what was typed when switching tabs and back', () => {
+    render(<AddFood date="2026-12-05" initialMeal="lunch" onDone={() => {}} />)
+    fireEvent.change(screen.getByRole('textbox', { name: /what did you eat/i }), { target: { value: 'two eggs' } })
+    fireEvent.click(screen.getByRole('tab', { name: 'Manual' }))
+    fireEvent.change(screen.getByRole('textbox', { name: 'Name' }), { target: { value: 'Toast' } })
+    fireEvent.click(screen.getByRole('tab', { name: 'Describe' }))
+    expect(screen.getByDisplayValue('two eggs')).toBeTruthy()
+    fireEvent.click(screen.getByRole('tab', { name: 'Manual' }))
+    expect(screen.getByDisplayValue('Toast')).toBeTruthy()
+  })
+})

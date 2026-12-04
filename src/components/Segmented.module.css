@@ -46,6 +46,9 @@
 .panel {
   outline: none;
 }
+.panel[data-inert] {
+  display: none;
+}
 .panel[data-focus-visible] {
   outline: 2px solid var(--accent);
   outline-offset: 4px;

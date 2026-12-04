@@ -1,4 +1,4 @@
-import { useId, type ReactNode } from 'react'
+import { useId, useState, type ReactNode } from 'react'
 import { Tab, TabList, TabPanel, Tabs, ToggleButton, ToggleButtonGroup } from 'react-aria-components'
 import { firstKey } from '../lib/selection'
 import s from './Segmented.module.css'
@@ -54,7 +54,10 @@ export function Segmented<T extends string>({
   )
 }
 
-/** The same look as <Segmented>, but switching panels: real tabs with tabpanels. */
+/**
+ * The same look as <Segmented>, but switching panels: real tabs with tabpanels.
+ * A panel stays mounted once opened, so switching tabs keeps what was typed in it.
+ */
 export function SegmentedTabs<T extends string>({
   label,
   value,
@@ -66,6 +69,8 @@ export function SegmentedTabs<T extends string>({
   onChange: (v: T) => void
   tabs: (Option<T> & { content: ReactNode })[]
 }) {
+  const [opened, setOpened] = useState<ReadonlySet<T>>(() => new Set([value]))
+  if (!opened.has(value)) setOpened(new Set(opened).add(value))
   return (
     <Tabs
       selectedKey={value}
@@ -83,7 +88,7 @@ export function SegmentedTabs<T extends string>({
         ))}
       </TabList>
       {tabs.map((tab) => (
-        <TabPanel key={tab.value} id={tab.value} className={s.panel}>
+        <TabPanel key={tab.value} id={tab.value} className={s.panel} shouldForceMount={opened.has(tab.value)}>
           {tab.content}
         </TabPanel>
       ))}
