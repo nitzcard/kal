@@ -199,6 +199,8 @@ const en = {
   keyNote: 'Keys are stored only in this browser and sent directly to the provider.',
   freeNote:
     'The free service needs no key but is limited to about one estimate per 45 seconds, and is less accurate. Your food descriptions are sent to pollinations.ai.',
+  installApp: 'Install app',
+  installManual: 'Use your browser menu: Share → Add to Home Screen.',
   data: 'Data',
   export: 'Export backup',
   import: 'Import backup',
@@ -456,6 +458,8 @@ const he: Record<DictKey, Msg> = {
   keyNote: 'המפתחות נשמרים רק בדפדפן הזה ונשלחים ישירות לספק.',
   freeNote:
     'השירות החינמי לא דורש מפתח אך מוגבל להערכה אחת לכ-45 שניות, ופחות מדויק. תיאורי המזון נשלחים ל-pollinations.ai.',
+  installApp: 'התקנת האפליקציה',
+  installManual: 'בתפריט הדפדפן: שיתוף ← הוספה למסך הבית.',
   data: 'נתונים',
   export: 'ייצוא גיבוי',
   import: 'ייבוא גיבוי',

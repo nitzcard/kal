@@ -13,6 +13,7 @@ import { Select } from '../components/Select'
 import { FileTrigger } from 'react-aria-components'
 import { Segmented } from '../components/Segmented'
 import { toast } from '../lib/toast'
+import { useInstall } from '../lib/install'
 
 const MIN_AGE = 10
 
@@ -33,6 +34,7 @@ const defaultProfile = (): Profile => ({
 
 export default function SettingsPage() {
   const { t, n } = useT()
+  const { installed, install } = useInstall()
   const settings = useStore((s) => s.settings)
   const setSettings = useStore((s) => s.setSettings)
   const storedProfile = useStore((s) => s.profile)
@@ -330,6 +332,21 @@ export default function SettingsPage() {
               {t('signOut')}
             </Button>
           </div>
+        </section>
+      )}
+
+      {!installed && (
+        <section className="card form">
+          <Button
+            className="btn soft"
+            onPress={() =>
+              void install().then((r) => {
+                if (r === 'manual') toast(t('installManual'))
+              })
+            }
+          >
+            {t('installApp')}
+          </Button>
         </section>
       )}
 
