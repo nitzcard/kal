@@ -807,7 +807,7 @@ textarea:focus {
 .add-food {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 18px;
 }
 .added-bar {
   position: sticky;
@@ -908,6 +908,7 @@ textarea:focus {
 
 .search-row {
   display: flex;
+  align-items: center;
   gap: 8px;
 }
 .list-title {
