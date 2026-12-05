@@ -54,3 +54,8 @@ export function useInstall() {
 
   return { installed: isInstalled(), canPrompt: deferred !== null, install }
 }
+
+/** iOS Safari never fires `beforeinstallprompt`; installing there is Share → Add to Home Screen. */
+export function isIos(): boolean {
+  return typeof navigator !== 'undefined' && /iphone|ipad|ipod/i.test(navigator.userAgent)
+}

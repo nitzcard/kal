@@ -1423,3 +1423,10 @@ textarea::placeholder {
   padding: 6px 8px;
   text-align: start;
 }
+
+.install-banner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+}
