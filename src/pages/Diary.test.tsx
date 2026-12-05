@@ -140,7 +140,7 @@ describe('Diary meals', () => {
     expect(screen.queryByRole('dialog')).toBeNull()
   })
 
-  it('searches Open Food Facts by itself when nothing built in or in Tzameret matches', async () => {
+  it('searches Open Food Facts by itself in its own group, whatever else matches', async () => {
     vi.useFakeTimers()
     const href = (u: unknown) => (typeof u === 'string' ? u : u instanceof URL ? u.href : '')
     const spy = vi.spyOn(globalThis, 'fetch').mockImplementation(async (url) =>
@@ -157,15 +157,15 @@ describe('Diary meals', () => {
     const box = screen.getByRole('searchbox')
     fireEvent.change(box, { target: { value: 'banana' } })
     await act(() => vi.advanceTimersByTimeAsync(2000))
-    expect(offCalls()).toBe(0)
+    expect(offCalls()).toBe(1)
     fireEvent.change(box, { target: { value: 'hummus' } })
     await act(() => vi.advanceTimersByTimeAsync(2000))
     expect(screen.getByRole('heading', { name: 'Ministry of Health' })).toBeTruthy()
     expect(screen.getByRole('button', { name: /Salad, humus, homemade/ })).toBeTruthy()
-    expect(offCalls()).toBe(0)
+    expect(offCalls()).toBe(2)
     fireEvent.change(box, { target: { value: 'zzqx' } })
     await act(() => vi.advanceTimersByTimeAsync(2000))
-    expect(offCalls()).toBe(1)
+    expect(offCalls()).toBe(3)
     spy.mockRestore()
     vi.useRealTimers()
   })

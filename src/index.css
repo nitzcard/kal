@@ -905,10 +905,25 @@ textarea:focus {
   align-items: center;
 }
 
-.search-row {
+.stack {
   display: flex;
-  align-items: center;
+  flex-direction: column;
   gap: 8px;
+}
+.loader {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-inline-start: 8px;
+  border: 2px solid var(--muted);
+  border-top-color: transparent;
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
 }
 .list-title {
   font-size: 0.75rem;

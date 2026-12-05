@@ -261,7 +261,7 @@ function AiTab({ onAdd, autoFocus }: { onAdd: (items: EstimatedItem[]) => void; 
           </Button>
         </div>
       )}
-      <div className="row">
+      <div className="stack">
         <FileTrigger
           acceptedFileTypes={['image/*']}
           defaultCamera="environment"
@@ -272,11 +272,11 @@ function AiTab({ onAdd, autoFocus }: { onAdd: (items: EstimatedItem[]) => void; 
             fileToImage(file).then(setImage, showError)
           }}
         >
-          <Button className="btn soft" isDisabled={!canPhoto}>
+          <Button className="btn soft block" isDisabled={!canPhoto}>
             <Icon name="camera" size={18} /> {t('aiPhoto')}
           </Button>
         </FileTrigger>
-        <span className="row grow">
+        <span className="row">
           <span className="muted small">{t('aiUsing', { provider: providerName })}</span>
           <InfoTip label={t('aiAbout')}>
             <p className="small">
@@ -286,7 +286,7 @@ function AiTab({ onAdd, autoFocus }: { onAdd: (items: EstimatedItem[]) => void; 
             <p className="muted small">{t('aiHint')}</p>
           </InfoTip>
         </span>
-        <Button className="btn primary" onPress={() => void run()} isDisabled={busy || (!text.trim() && !image)}>
+        <Button className="btn primary block" onPress={() => void run()} isDisabled={busy || (!text.trim() && !image)}>
           <Icon name="spark" size={18} /> {busy ? t('aiEstimating') : t('aiEstimate')}
         </Button>
       </div>
@@ -442,7 +442,7 @@ function SearchTab({
   // Cancel an in-flight search when the sheet closes.
   useEffect(() => () => abort.current?.abort(), [])
 
-  /** The search button and Enter: Tzameret (unless it already answered for this term) and Open Food Facts together. */
+  /** Open Food Facts, on every typing pause and on Enter; the other sources answer on their own. */
   const runOnline = async () => {
     const term = q.trim()
     if (!term) return
@@ -451,11 +451,6 @@ function SearchTab({
     abort.current = ctrl
     setBusy(true)
     setError('')
-    if (tzFound.term !== term)
-      searchTzameret(term, lang, ctrl.signal).then(
-        (rows) => !ctrl.signal.aborted && setTzFound({ term, rows }),
-        () => {},
-      )
     try {
       const rows = await searchOff(term, lang, ctrl.signal)
       if (!ctrl.signal.aborted) setOnline(rows)
@@ -469,16 +464,9 @@ function SearchTab({
     }
   }
 
-  // Nothing built in or in Tzameret matches: search Open Food Facts once typing pauses. A barcode waits until it is long enough.
+  // Open Food Facts is searched once typing pauses. A barcode waits until it is long enough.
   const term = q.trim()
-  const auto =
-    !picked &&
-    term.length >= 2 &&
-    !/^\d{1,7}$/.test(term) &&
-    history.length === 0 &&
-    mine.length === 0 &&
-    local.length === 0 &&
-    tz.length === 0
+  const auto = !picked && term.length >= 2 && !/^\d{1,7}$/.test(term)
   const pending = auto ? term : ''
   const searchPaused = useEffectEvent(() => void runOnline())
   useEffect(() => {
@@ -516,28 +504,13 @@ function SearchTab({
 
   return (
     <div className="tab-body">
-      <div className="search-row">
-        <SearchField
-          label={t('searchLabel')}
-          value={q}
-          onChange={reset}
-          onSubmit={() => void runOnline()}
-          placeholder={t('searchPlaceholder')}
-        />
-        <Button
-          className="btn primary"
-          onPress={() => void runOnline()}
-          isDisabled={!q.trim() || busy}
-          aria-label={t('tabSearch')}
-        >
-          <Icon name="search" size={18} />
-        </Button>
-        <InfoTip label={t('searchAbout')}>
-          <p className="small">{t('searchInfoOrder')}</p>
-          <p className="small">{t('searchInfoOnline')}</p>
-          <p className="muted small">{t('searchInfoTrust')}</p>
-        </InfoTip>
-      </div>
+      <SearchField
+        label={t('searchLabel')}
+        value={q}
+        onChange={reset}
+        onSubmit={() => void runOnline()}
+        placeholder={t('searchPlaceholder')}
+      />
       <div className="food-list">
         {history.length > 0 && (
           <HistoryList
@@ -560,31 +533,46 @@ function SearchTab({
         )}
         {local.length > 0 && <ResultList title={t('builtIn')} rows={local} onPick={setPicked} />}
         {tzRows.length > 0 && <ResultList title={t('tzameret')} rows={tzRows} onPick={setPicked} />}
-        <p className={busy || (online && !onlineRows.length) ? 'muted' : 'sr-only'} role="status">
-          {busy
-            ? t('searching')
-            : online === null
-              ? ''
-              : onlineRows.length
-                ? t('resultsFound', { n: onlineRows.length })
-                : t('noResults')}
-        </p>
-        {error && (
-          <p className="error" role="alert">
-            {error}
-          </p>
+        {(busy || online || error) && (
+          <div>
+            <h3 className="list-title">
+              {t('online')}
+              {busy && <span className="loader" aria-hidden="true" />}
+            </h3>
+            <p className={busy || (online && !onlineRows.length) ? 'muted small' : 'sr-only'} role="status">
+              {busy
+                ? t('searching')
+                : online === null
+                  ? ''
+                  : onlineRows.length
+                    ? t('resultsFound', { n: onlineRows.length })
+                    : t('noResults')}
+            </p>
+            {error && (
+              <p className="error" role="alert">
+                {error}
+              </p>
+            )}
+            {onlineRows.length > 0 && <ResultList rows={onlineRows} onPick={setPicked} />}
+          </div>
         )}
-        {onlineRows.length > 0 && <ResultList title={t('online')} rows={onlineRows} onPick={setPicked} />}
+        {q.trim() && (
+          <InfoTip label={t('searchAbout')}>
+            <p className="small">{t('searchInfoOrder')}</p>
+            <p className="small">{t('searchInfoOnline')}</p>
+            <p className="muted small">{t('searchInfoTrust')}</p>
+          </InfoTip>
+        )}
       </div>
     </div>
   )
 }
 
-function ResultList({ title, rows, onPick }: { title: string; rows: Per100[]; onPick: (r: Per100) => void }) {
+function ResultList({ title, rows, onPick }: { title?: string; rows: Per100[]; onPick: (r: Per100) => void }) {
   const { t, n } = useT()
   return (
     <div>
-      <h3 className="list-title">{title}</h3>
+      {title && <h3 className="list-title">{title}</h3>}
       <ul className="results">
         {rows.map((r) => (
           <li key={r.key}>

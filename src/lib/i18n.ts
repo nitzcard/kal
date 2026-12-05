@@ -67,7 +67,7 @@ const en = {
   searchInfoOrder:
     'In order: your history (this meal’s foods first, then the most frequent and recent), My foods, built-in foods, then Tzameret, the Israeli Ministry of Health database.',
   searchInfoOnline:
-    'Open Food Facts (products and barcodes) is searched when nothing else matches, or with the search button.',
+    'Open Food Facts (products and barcodes) is searched as you type, and shown in its own group below the others.',
   searchInfoTrust: 'All values are estimates. Open Food Facts is filled in by volunteers, so check the package.',
   aiKeyInfo: 'Your text and photo are sent from this browser straight to {provider}, using your API key from Settings.',
   aiUsing: 'Using {provider}',
@@ -350,7 +350,7 @@ const he: Record<DictKey, Msg> = {
   searchAbout: 'על תוצאות החיפוש',
   searchInfoOrder:
     'לפי הסדר: ההיסטוריה שלך (קודם מאכלי הארוחה הזו, אחר כך הנפוצים והאחרונים), המאכלים שלי, מאכלים מובנים, ואז צמרת, מאגר משרד הבריאות.',
-  searchInfoOnline: 'Open Food Facts (מוצרים וברקודים) נבדק כשאין התאמה אחרת, או בלחיצה על כפתור החיפוש.',
+  searchInfoOnline: 'Open Food Facts (מוצרים וברקודים) נבדק תוך כדי הקלדה ומוצג בקבוצה נפרדת מתחת לשאר.',
   searchInfoTrust: 'כל הערכים הם הערכה. ב-Open Food Facts המידע מוזן על ידי מתנדבים, כדאי לבדוק על האריזה.',
   aiKeyInfo: 'הטקסט והתמונה נשלחים מהדפדפן ישירות אל {provider}, עם מפתח ה-API שהוגדר בהגדרות.',
   aiUsing: 'באמצעות {provider}',
