@@ -64,4 +64,21 @@ describe('Research', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Try again' }))
     expect(await screen.findByText('Study 1')).toBeTruthy()
   })
+
+  it('shows when studies were last fetched, and starts a fetch from the (i)', async () => {
+    const server = fakeServer()
+    server.researchFetchedAt = '2026-12-05T03:20:00.000Z'
+    render(<Research />)
+    expect(await screen.findByText(/Last fetch:/)).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'How studies are chosen' }))
+    expect(screen.getByText(/PubMed \(NCBI E-utilities\)/)).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Fetch now' }))
+    expect(await screen.findByText(/Started\./)).toBeTruthy()
+    expect(server.calls).toContain('POST /api/research/refresh')
+  })
+
+  it('says so when it has never been fetched', async () => {
+    render(<Research />)
+    expect(await screen.findByText('Not fetched yet')).toBeTruthy()
+  })
 })

@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
+import { z } from 'zod/mini'
 import { Link } from 'react-aria-components'
 import { api } from '../lib/api'
-import { formatWithYear } from '../lib/date'
+import { formatDateTime, formatWithYear } from '../lib/date'
 import { useT, type DictKey } from '../lib/i18n'
 import { parseRows, researchPaperSchema, researchTopics, type ResearchPaper, type ResearchTopic } from '../schema'
 import { Button } from '../components/Button'
@@ -22,41 +23,99 @@ const DESIGN_LABEL: Record<ResearchPaper['design'], DictKey> = {
   rct: 'designRct',
 }
 
-async function fetchResearch(): Promise<ResearchPaper[]> {
-  const body: unknown = await (await api('GET', '/api/research')).json()
-  const list = body && typeof body === 'object' && 'papers' in body ? body.papers : []
-  return parseRows(researchPaperSchema, list).rows
+interface ResearchData {
+  papers: ResearchPaper[]
+  /** ISO time the job last finished, or null if it never has. */
+  fetchedAt: string | null
+}
+
+const researchBody = z.object({ papers: z.array(z.unknown()), fetchedAt: z.nullish(z.string()) })
+
+async function fetchResearch(): Promise<ResearchData> {
+  const body = researchBody.safeParse(await (await api('GET', '/api/research')).json())
+  if (!body.success) return { papers: [], fetchedAt: null }
+  return { papers: parseRows(researchPaperSchema, body.data.papers).rows, fetchedAt: body.data.fetchedAt ?? null }
+}
+
+type RefreshState = 'idle' | 'sending' | 'started' | 'busy' | 'off' | 'failed'
+
+/** The (i) content: where studies come from, and a button that starts the job right now. */
+function ResearchInfo() {
+  const { t } = useT()
+  const [state, setState] = useState<RefreshState>('idle')
+  const refresh = async () => {
+    setState('sending')
+    try {
+      await api('POST', '/api/research/refresh')
+      setState('started')
+    } catch (e) {
+      const status = e instanceof Error ? e.message.slice(-3) : ''
+      setState(status === '429' ? 'busy' : status === '501' ? 'off' : 'failed')
+    }
+  }
+  const message: Partial<Record<RefreshState, DictKey>> = {
+    started: 'researchRefreshStarted',
+    busy: 'researchRefreshBusy',
+    off: 'researchRefreshOff',
+    failed: 'researchRefreshFailed',
+  }
+  const key = message[state]
+  return (
+    <>
+      <p className="small">{t('researchInfoSource')}</p>
+      <p className="small">
+        <strong>{t('researchSources')}</strong>
+      </p>
+      <ul className="small">
+        <li>{t('researchSourcePubmed')}</li>
+        <li>{t('researchSourceAi')}</li>
+      </ul>
+      <p className="small">{t('researchInfoQuality')}</p>
+      <p className="muted small">{t('researchInfoAi')}</p>
+      <Button className="btn" isDisabled={state === 'sending'} onPress={() => void refresh()}>
+        {t(state === 'sending' ? 'researchRefreshing' : 'researchRefresh')}
+      </Button>
+      {key && (
+        <p className="small" role="status">
+          {t(key)}
+        </p>
+      )}
+    </>
+  )
 }
 
 /** Studies from the daily research job (scripts/research.ts), newest first, filtered by topic. */
 export default function Research() {
   const { t, lang } = useT()
-  const [papers, setPapers] = useState<ResearchPaper[] | null>(null)
+  const [data, setData] = useState<ResearchData | null>(null)
   const [failed, setFailed] = useState(false)
   const [filter, setFilter] = useState<Filter>('all')
 
   useEffect(() => {
     let current = true
     fetchResearch()
-      .then((list) => current && setPapers(list))
+      .then((d) => current && setData(d))
       .catch(() => current && setFailed(true))
     return () => {
       current = false
     }
   }, [])
 
-  const shown = papers?.filter((p) => filter === 'all' || p.topics.includes(filter)) ?? []
+  const shown = data?.papers.filter((p) => filter === 'all' || p.topics.includes(filter)) ?? []
 
   return (
     <div className="page">
       <div className="row">
         <PageTitle>{t('navResearch')}</PageTitle>
         <InfoTip label={t('researchAbout')}>
-          <p className="small">{t('researchInfoSource')}</p>
-          <p className="small">{t('researchInfoQuality')}</p>
-          <p className="muted small">{t('researchInfoAi')}</p>
+          <ResearchInfo />
         </InfoTip>
       </div>
+      {data && (
+        <p className="muted small">
+          {data.fetchedAt ? t('researchLast', { when: formatDateTime(data.fetchedAt, lang) }) : t('researchNever')}
+        </p>
+      )}
 
       <Chips<Filter>
         label={t('researchTopic')}
@@ -76,14 +135,14 @@ export default function Research() {
             onPress={() => {
               setFailed(false)
               fetchResearch()
-                .then(setPapers)
+                .then(setData)
                 .catch(() => setFailed(true))
             }}
           >
             {t('retry')}
           </Button>
         </section>
-      ) : papers === null ? (
+      ) : data === null ? (
         <p className="muted" role="status" aria-busy="true">
           …
         </p>

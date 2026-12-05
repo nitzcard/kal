@@ -289,6 +289,18 @@ const en = {
     'Only meta-analyses, systematic reviews and randomized trials in people are kept, and trials with fewer than 30 people are dropped. Each day keeps the strongest 8 per topic.',
   researchInfoAi:
     'A free AI writes the summary from the abstract, and it can be wrong. Open the study before acting on it.',
+  researchLast: 'Last fetch: {when}',
+  researchNever: 'Not fetched yet',
+  researchSources: 'Sources checked',
+  researchSourcePubmed:
+    'PubMed (NCBI E-utilities): new studies on nutrition, gym training and physiotherapy, searched by the date they were indexed.',
+  researchSourceAi: 'Pollinations free AI: writes the short summary from each abstract.',
+  researchRefresh: 'Fetch now',
+  researchRefreshing: 'Starting…',
+  researchRefreshStarted: 'Started. It takes about 20 minutes; reopen this page later.',
+  researchRefreshBusy: 'Already started a few minutes ago. Try again later.',
+  researchRefreshOff: 'Fetching from the app isn’t set up. Add the GITHUB_TOKEN secret (README → Daily research job).',
+  researchRefreshFailed: 'Couldn’t start the fetch. Try again.',
 } satisfies Record<string, Msg>
 
 export type DictKey = keyof typeof en
@@ -570,6 +582,18 @@ const he: Record<DictKey, Msg> = {
   researchInfoQuality:
     'נשמרים רק מטא-אנליזות, סקירות שיטתיות וניסויים מבוקרים אקראיים בבני אדם, וניסויים עם פחות מ-30 משתתפים נפסלים. בכל יום נשמרים 8 החזקים ביותר בכל נושא.',
   researchInfoAi: 'את הסיכום כותבת בינה מלאכותית חינמית מתוך התקציר, והוא עלול לטעות. פתחו את המחקר לפני שפועלים לפיו.',
+  researchLast: 'עדכון אחרון: {when}',
+  researchNever: 'עדיין לא נאספו מחקרים',
+  researchSources: 'מקורות שנבדקים',
+  researchSourcePubmed:
+    'PubMed (‏NCBI E-utilities): מחקרים חדשים בתזונה, אימוני כושר ופיזיותרפיה, לפי תאריך האינדוקס שלהם.',
+  researchSourceAi: 'Pollinations, בינה מלאכותית חינמית: כותבת את הסיכום הקצר מכל תקציר.',
+  researchRefresh: 'איסוף עכשיו',
+  researchRefreshing: 'מתחיל…',
+  researchRefreshStarted: 'האיסוף התחיל. הוא לוקח כ-20 דקות; חזרו לעמוד מאוחר יותר.',
+  researchRefreshBusy: 'האיסוף כבר התחיל לפני כמה דקות. נסו שוב מאוחר יותר.',
+  researchRefreshOff: 'איסוף מתוך האפליקציה לא מוגדר. הוסיפו את הסוד GITHUB_TOKEN (README ← Daily research job).',
+  researchRefreshFailed: 'לא ניתן להתחיל את האיסוף. נסו שוב.',
 }
 
 const dicts = { en, he }

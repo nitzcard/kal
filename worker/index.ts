@@ -19,6 +19,10 @@ import * as db from './db'
 export interface Env {
   DB: D1Database
   ASSETS: Fetcher
+  /** A GitHub token that may start workflows (`wrangler secret put GITHUB_TOKEN`); without it, refresh is off. */
+  GITHUB_TOKEN?: string
+  /** `owner/name` of the repository whose research workflow the refresh starts (wrangler.jsonc `vars`). */
+  GITHUB_REPO?: string
 }
 
 const json = (body: unknown, status = 200, headers: Record<string, string> = {}) =>
@@ -32,6 +36,24 @@ async function readBody<T>(req: Request, schema: z.ZodMiniType<T>): Promise<T> {
   const r = schema.safeParse(await req.json().catch(() => undefined))
   if (!r.success) throw new BadRequest()
   return r.data
+}
+
+/** Least time between two refresh requests: the job takes many minutes, so a second press would only queue another. */
+export const REFRESH_GAP_MS = 15 * 60_000
+
+/** Asks GitHub to run the Research workflow now; the job itself stores the studies and the finish time. */
+async function startResearchJob(env: Env): Promise<boolean> {
+  const res = await fetch(`https://api.github.com/repos/${env.GITHUB_REPO}/actions/workflows/research.yml/dispatches`, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${env.GITHUB_TOKEN}`,
+      Accept: 'application/vnd.github+json',
+      'User-Agent': 'kal',
+      'X-GitHub-Api-Version': '2022-11-28',
+    },
+    body: JSON.stringify({ ref: 'main', inputs: { days: '14' } }),
+  }).catch(() => null)
+  return res?.status === 204
 }
 
 /** Most entries one request may add; the app sends a handful at a time. */
@@ -71,7 +93,21 @@ export async function handleApi(req: Request, env: Env): Promise<Response> {
 
     if (route === 'GET /api/diary') return json({ user, ...(await db.loadDiary(env.DB, user)) })
 
-    if (route === 'GET /api/research') return json({ papers: await db.loadResearch(env.DB) })
+    if (route === 'GET /api/research') {
+      const { fetchedAt } = await db.loadResearchRun(env.DB)
+      return json({ papers: await db.loadResearch(env.DB), fetchedAt, canRefresh: !!env.GITHUB_TOKEN })
+    }
+    if (route === 'POST /api/research/refresh') {
+      if (!env.GITHUB_TOKEN || !env.GITHUB_REPO) return json({ error: 'not configured' }, 501)
+      const now = Date.now()
+      const { requestedAt } = await db.loadResearchRun(env.DB)
+      if (requestedAt && now - Date.parse(requestedAt) < REFRESH_GAP_MS)
+        return json({ error: 'busy', requestedAt }, 429)
+      if (!(await startResearchJob(env))) return json({ error: 'github refused' }, 502)
+      const at = new Date(now).toISOString()
+      await db.markResearchRequested(env.DB, at)
+      return json({ requestedAt: at }, 202)
+    }
 
     if (route === 'POST /api/entries') {
       const { entries } = await readBody(

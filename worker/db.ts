@@ -181,3 +181,21 @@ export async function loadResearch(db: D1Database) {
     .rows.map((r) => parseJson(researchPaperSchema, r.data))
     .filter((p) => p !== null)
 }
+
+/** When the research job last finished and when a refresh was last requested (ISO timestamps), if ever. */
+export async function loadResearchRun(db: D1Database) {
+  const row = await db.prepare('SELECT fetched_at, requested_at FROM research_run WHERE id = 1').first()
+  const parsed = z.object({ fetched_at: z.nullable(z.string()), requested_at: z.nullable(z.string()) }).safeParse(row)
+  return parsed.success
+    ? { fetchedAt: parsed.data.fetched_at, requestedAt: parsed.data.requested_at }
+    : { fetchedAt: null, requestedAt: null }
+}
+
+export async function markResearchRequested(db: D1Database, at: string) {
+  await db
+    .prepare(
+      'INSERT INTO research_run (id, requested_at) VALUES (1, ?1) ON CONFLICT (id) DO UPDATE SET requested_at = excluded.requested_at',
+    )
+    .bind(at)
+    .run()
+}

@@ -17,6 +17,7 @@ import { z } from 'zod/mini'
 import { researchTopics, type ResearchPaper, type ResearchTopic } from '../src/schema.ts'
 import {
   evaluate,
+  finishedSql,
   insertSql,
   parseArticles,
   parseSummary,
@@ -173,7 +174,7 @@ async function main() {
     return
   }
   const file = join(mkdtempSync(join(tmpdir(), 'kal-research-')), 'insert.sql')
-  writeFileSync(file, insertSql(papers))
+  writeFileSync(file, insertSql(papers) + finishedSql(new Date().toISOString()))
   d1(['--file', file])
   log(`Stored ${papers.length} studies (${papers.filter((p) => p.summary).length} with an AI summary)`)
 }

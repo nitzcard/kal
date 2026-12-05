@@ -20,5 +20,7 @@
       "migrations_dir": "./migrations",
     },
   ],
+  // The research refresh button starts this repository's Research workflow; it also needs the secret GITHUB_TOKEN.
+  "vars": { "GITHUB_REPO": "nitzcard/kal" },
   "observability": { "enabled": true },
 }

@@ -6,6 +6,7 @@ import {
   conclusionOf,
   designOf,
   evaluate,
+  finishedSql,
   insertSql,
   parseArticles,
   parseSummary,
@@ -178,6 +179,10 @@ describe('storing', () => {
     expect(sql).toContain("VALUES ('7', '2026-12-05', '{")
     expect(sql).toContain("Women''s strength")
     expect(sql).toContain("DELETE FROM research WHERE added < date('now', '-365 days');")
+  })
+
+  it('records the finish time', () => {
+    expect(finishedSql('2026-12-05T03:20:00.000Z')).toContain("VALUES (1, '2026-12-05T03:20:00.000Z')")
   })
 
   it('lets only digits into the PMID list', () => {

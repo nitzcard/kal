@@ -269,6 +269,11 @@ export function insertSql(papers: ResearchPaper[]): string {
   return [...rows, `DELETE FROM research WHERE added < date('now', '-${KEEP_DAYS} days');`].join('\n') + '\n'
 }
 
+/** Records when the job last finished, so the page can show it even on a day with nothing new. */
+export function finishedSql(at: string): string {
+  return `INSERT INTO research_run (id, fetched_at) VALUES (1, ${sqlString(at)}) ON CONFLICT (id) DO UPDATE SET fetched_at = excluded.fetched_at;\n`
+}
+
 /** PMIDs as a SQL list; they are digits only, checked here so nothing else ever reaches the query. */
 export function pmidList(pmids: string[]): string {
   return pmids.filter((p) => /^\d{1,10}$/.test(p)).join(', ')

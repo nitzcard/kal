@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { describe, expect, it } from 'vite-plus/test'
+import { describe, expect, it, vi } from 'vite-plus/test'
 import { FAILURE_WINDOW_MS, login, MAX_FAILURES } from './auth'
 import { handleApi, type Env } from './index'
 import { hashPassword, verifyPassword } from './password'
@@ -255,8 +255,36 @@ describe('research', () => {
     expect((await call(env, 'GET', '/api/research')).status).toBe(401)
     const { cookie } = await signIn(env)
     const res = await call(env, 'GET', '/api/research', undefined, { Cookie: cookie })
-    expect(await res.json()).toEqual({
+    expect(await res.json()).toMatchObject({
+      fetchedAt: null,
       papers: [paper('2', '2026-12-03', { summary: { en: 'Helped.', he: 'עזר.' } }), paper('1', '2026-12-01')],
     })
+  })
+
+  it('reports when the job last ran', async () => {
+    const { env, sqlite } = await server()
+    sqlite.prepare("INSERT INTO research_run (id, fetched_at) VALUES (1, '2026-12-05T03:20:00.000Z')").run()
+    const { cookie } = await signIn(env)
+    const body = await (await call(env, 'GET', '/api/research', undefined, { Cookie: cookie })).json()
+    expect(body).toMatchObject({ fetchedAt: '2026-12-05T03:20:00.000Z', canRefresh: false })
+  })
+
+  it('starts the workflow on request, but not twice in a row, and not without a token', async () => {
+    const { env } = await server()
+    const { cookie } = await signIn(env)
+    const refresh = () => call(env, 'POST', '/api/research/refresh', undefined, { Cookie: cookie })
+    expect((await refresh()).status).toBe(501)
+
+    const calls: string[] = []
+    vi.stubGlobal('fetch', async (url: string) => {
+      calls.push(url)
+      return new Response(null, { status: 204 })
+    })
+    const on: Env = { ...env, GITHUB_TOKEN: 't', GITHUB_REPO: 'me/kal' }
+    const go = () => call(on, 'POST', '/api/research/refresh', undefined, { Cookie: cookie })
+    expect((await go()).status).toBe(202)
+    expect((await go()).status).toBe(429)
+    expect(calls).toEqual(['https://api.github.com/repos/me/kal/actions/workflows/research.yml/dispatches'])
+    vi.unstubAllGlobals()
   })
 })

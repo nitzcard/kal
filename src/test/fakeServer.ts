@@ -18,6 +18,8 @@ export interface FakeServer extends DataSnapshot {
   user: string
   /** What GET /api/research lists. */
   research: ResearchPaper[]
+  /** When the research job last finished (ISO), or null. */
+  researchFetchedAt: string | null
   /** "METHOD path" of every request, in order. */
   calls: string[]
   /** Answer requests matching `handler` (return undefined to fall through), e.g. to simulate failures. */
@@ -31,6 +33,7 @@ export function fakeServer(seed: Partial<DataSnapshot> = {}): FakeServer {
     profile: null,
     user: 'me',
     research: [],
+    researchFetchedAt: null,
     calls: [],
     intercept: (h) => handlers.push(h),
     ...structuredClone(seed),
@@ -60,7 +63,9 @@ export function fakeServer(seed: Partial<DataSnapshot> = {}): FakeServer {
         const { entries, weights, profile, user, settings } = server
         return Response.json(structuredClone({ user, entries, weights, profile, settings }))
       }
-      if (method === 'GET' && path === '/api/research') return Response.json({ papers: server.research })
+      if (method === 'GET' && path === '/api/research')
+        return Response.json({ papers: server.research, fetchedAt: server.researchFetchedAt })
+      if (method === 'POST' && path === '/api/research/refresh') return Response.json({}, { status: 202 })
       if (method === 'POST' && path === '/api/entries') {
         for (const e of body.entries) server.entries = [...server.entries.filter((x) => x.id !== e.id), e]
         return noContent()
