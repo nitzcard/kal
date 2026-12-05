@@ -13,6 +13,7 @@ import { toast } from '../lib/toast'
 import { Button } from '../components/Button'
 import { DateButton } from '../components/DatePicker'
 import { PageTitle } from '../components/PageTitle'
+import { InstallBanner } from '../components/InstallBanner'
 
 const SWIPE_MIN = 60
 const EDGE = 24
@@ -115,6 +116,7 @@ export default function Diary({
   return (
     <div className="page">
       <PageTitle hidden>{t('navDiary')}</PageTitle>
+      <InstallBanner />
       <header className="date-nav">
         <Button className="icon-btn" onPress={() => goTo(addDays(date, -1))} aria-label={t('prevDay')}>
           <Icon name="prev" />
