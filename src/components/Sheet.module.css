@@ -107,3 +107,16 @@
     opacity: 0;
   }
 }
+
+/* Right-handed one-handed use: the close button stays on the physical right, also in Hebrew. */
+:global([dir='rtl']) .head {
+  justify-content: flex-start;
+  gap: 8px;
+  padding-inline: 12px 20px;
+}
+:global([dir='rtl']) .head > button {
+  order: -1;
+}
+:global([dir='rtl']) .title {
+  flex: 1;
+}

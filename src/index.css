@@ -373,7 +373,7 @@ p {
 .fab {
   position: fixed;
   z-index: 21;
-  inset-inline-end: max(20px, calc((100vw - 680px) / 2 + 20px));
+  right: max(20px, calc((100vw - 680px) / 2 + 20px));
   bottom: calc(var(--nav-h) + 26px + env(safe-area-inset-bottom));
   width: 60px;
   height: 60px;
@@ -393,7 +393,7 @@ p {
 @media (min-width: 900px) {
   .fab {
     bottom: 32px;
-    inset-inline-end: 32px;
+    right: 32px;
   }
 }
 
