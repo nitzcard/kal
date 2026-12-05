@@ -20,7 +20,7 @@ Don't run `npm run check` yourself before committing: the commit gate (`.claude/
 - UI strings live in `src/lib/i18n.ts`, in both languages
 - Always keep the docs current: when behaviour changes, or a doc turns out to be wrong, update `README.md` and any other affected `.md` in the same task
 - It is a phone screen used with one thumb: keep rows compact, don't add hint text or spacing the screen can do without
-- One-handed use: popups (sheets, selects, calendars, (i) bubbles) open from the bottom of the screen, where the thumb reaches, never as a bubble near the top. Use `Sheet`, or the `pop-bottom` class on a `Popover`
+- One-handed use: popups (sheets, selects, calendars) open from the bottom of the screen, where the thumb reaches, never as a bubble near the top. Use `Sheet`, or the `pop-bottom` class on a `Popover`. The one exception is the (i) explanation: a modal in the middle of the screen (`InfoTip`)
 - Everything a person presses, picks or types into is react-aria-components, through the wrappers in `src/components/`
 
 ## Git
