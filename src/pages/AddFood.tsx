@@ -102,9 +102,15 @@ export default function AddFood({
         value={mode}
         onChange={setMode}
         tabs={[
-          { value: 'search', label: t('tabSearch'), content: <SearchTab meal={meal} onAdd={(i) => add([i])} /> },
+          {
+            value: 'search',
+            icon: 'search',
+            label: t('tabSearch'),
+            content: <SearchTab meal={meal} onAdd={(i) => add([i])} />,
+          },
           {
             value: 'ai',
+            icon: 'spark',
             label: t('tabAi'),
             content: (
               <AiTab
@@ -119,6 +125,7 @@ export default function AddFood({
           },
           {
             value: 'manual',
+            icon: 'plus',
             label: t('tabManual'),
             content: (
               <EntryForm

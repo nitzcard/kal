@@ -22,7 +22,12 @@
   padding-bottom: env(safe-area-inset-bottom);
 }
 .tall {
-  height: 92dvh;
+  height: 100dvh;
+  max-height: 100dvh;
+  border-radius: 0;
+}
+.tall::before {
+  display: none;
 }
 .tall .dialog,
 .tall .body {
@@ -77,6 +82,7 @@
   }
   .tall {
     height: auto;
+    border-radius: var(--radius-lg);
   }
   .sheet::before {
     display: none;

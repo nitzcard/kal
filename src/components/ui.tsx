@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import { useT } from '../lib/i18n'
 import { Meter } from './Meter'
 
-type IconName =
+export type IconName =
   | 'diary'
   | 'scale'
   | 'chart'
