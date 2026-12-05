@@ -825,9 +825,8 @@ textarea:focus {
 .added-text {
   flex: 1;
   min-width: 0;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
+  max-height: 6.5em;
+  overflow-y: auto;
   font-weight: 600;
 }
 .added-bar .link {

@@ -684,7 +684,9 @@ function PortionPicker({
   const [portion, setPortion] = useState<TzPortion | null>(() => startPortion(food.portions ?? [], last))
   const [grams, setGrams] = useState<number | ''>(last ?? portion?.grams ?? food.serving)
   const touched = useRef(false)
-  const unit = portion && portion.grams === grams ? portion : null
+  /** How many of the chosen portion the grams make (2 × 35 g = 2), 0 when they are not a whole number of it. */
+  const count = portion && grams ? Math.round((grams / portion.grams) * 100) / 100 : 0
+  const unit = portion && count >= 1 && Number.isInteger(count) ? portion : null
 
   useEffect(() => {
     const ctrl = new AbortController()
@@ -757,7 +759,9 @@ function PortionPicker({
           onAdd({
             ...m,
             name: food.name,
-            amount: unit ? `1 ${unit.label} (${n(unit.grams)} ${t('g')})` : `${n(Number(grams))} ${t('g')}`,
+            amount: unit
+              ? `${n(count)} ${unit.label} (${n(Number(grams))} ${t('g')})`
+              : `${n(Number(grams))} ${t('g')}`,
             source: food.source,
           })
         }
@@ -770,8 +774,11 @@ function PortionPicker({
 
 /** The portion to start on: the one weighing what was eaten last time, else a package that is eaten whole, else the first. */
 function startPortion(portions: TzPortion[], last?: number) {
-  if (last) return portions.find((p) => p.grams === last) ?? null
-  return portions.find((p) => p.pack && p.grams <= MAX_PACKAGE_G) ?? portions[0] ?? null
+  if (last)
+    return portions.find((p) => p.grams === last) ?? portions.find((p) => last % p.grams === 0 && p.grams > 2) ?? null
+  // The regular package: the middle one of those eaten whole, not the smallest or the biggest.
+  const packs = portions.filter((p) => p.pack && p.grams <= MAX_PACKAGE_G).toSorted((a, b) => a.grams - b.grams)
+  return packs[Math.floor((packs.length - 1) / 2)] ?? portions[0] ?? null
 }
 
 /** The grams in the newest entry of this name; amounts read like "250 g" or "1 tub (250 g)". */
