@@ -5,7 +5,7 @@
  * two in lockstep at compile time.
  */
 import { z } from 'zod/mini'
-import type { FoodEntry, Profile, SavedFood, Settings, WeightEntry } from './types'
+import type { FoodEntry, Profile, SavedFood, Settings, WeightEntry } from './types.ts'
 
 const DATE_KEY = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/
 
@@ -88,6 +88,34 @@ export const syncedSettingsSchema = z.partial(
     models: providerStrings,
   }),
 )
+
+export const researchTopics = ['nutrition', 'training', 'physio'] as const
+export const researchDesigns = ['meta', 'review', 'rct'] as const
+
+const text = (max: number) => z.string().check(z.trim(), z.minLength(1), z.maxLength(max))
+
+/** One study from the daily research job (scripts/research.ts), as stored in D1 and shown on the Research page. */
+export const researchPaperSchema = z.object({
+  pmid: z.string().check(z.regex(/^\d{1,10}$/)),
+  /** The day the job stored it. */
+  added: dateKey,
+  /** Publication date (the electronic one when PubMed has it). */
+  date: dateKey,
+  title: text(1000),
+  journal: z.catch(z.string().check(z.maxLength(300)), ''),
+  design: z.enum(researchDesigns),
+  topics: z.array(z.enum(researchTopics)).check(z.minLength(1)),
+  /** People studied, read from the abstract. */
+  n: optionalOrUnset(z.int().check(z.positive())),
+  /** Studies pooled (reviews and meta-analyses), read from the abstract. */
+  studies: optionalOrUnset(z.int().check(z.positive())),
+  /** The abstract's own conclusion, in English. */
+  conclusion: text(4000),
+  /** Plain-language summary from the free AI; missing when it was unavailable. */
+  summary: optionalOrUnset(z.object({ en: text(1500), he: text(1500) })),
+})
+export type ResearchPaper = z.infer<typeof researchPaperSchema>
+export type ResearchTopic = (typeof researchTopics)[number]
 
 /**
  * Parse a list leniently: keep valid rows and drop the rest, so one corrupt

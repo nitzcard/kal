@@ -231,3 +231,32 @@ describe('diary routes', () => {
     expect((await api('GET', '/api/entries/e1')).status).toBe(404)
   })
 })
+
+describe('research', () => {
+  const paper = (pmid: string, added: string, over: Record<string, unknown> = {}) => ({
+    pmid,
+    added,
+    date: '2026-11-30',
+    title: `Study ${pmid}`,
+    journal: 'J',
+    design: 'rct',
+    topics: ['training'],
+    n: 120,
+    conclusion: 'Lifting helped.',
+    ...over,
+  })
+
+  it('needs a session, then lists the newest studies and skips broken rows', async () => {
+    const { env, sqlite } = await server()
+    const add = sqlite.prepare('INSERT INTO research (pmid, added, data) VALUES (?, ?, ?)')
+    add.run('1', '2026-12-01', JSON.stringify(paper('1', '2026-12-01')))
+    add.run('2', '2026-12-03', JSON.stringify(paper('2', '2026-12-03', { summary: { en: 'Helped.', he: 'עזר.' } })))
+    add.run('3', '2026-12-04', JSON.stringify({ pmid: '3' }))
+    expect((await call(env, 'GET', '/api/research')).status).toBe(401)
+    const { cookie } = await signIn(env)
+    const res = await call(env, 'GET', '/api/research', undefined, { Cookie: cookie })
+    expect(await res.json()).toEqual({
+      papers: [paper('2', '2026-12-03', { summary: { en: 'Helped.', he: 'עזר.' } }), paper('1', '2026-12-01')],
+    })
+  })
+})

@@ -71,6 +71,8 @@ export async function handleApi(req: Request, env: Env): Promise<Response> {
 
     if (route === 'GET /api/diary') return json({ user, ...(await db.loadDiary(env.DB, user)) })
 
+    if (route === 'GET /api/research') return json({ papers: await db.loadResearch(env.DB) })
+
     if (route === 'POST /api/entries') {
       const { entries } = await readBody(
         req,

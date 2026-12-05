@@ -1,0 +1,275 @@
+/**
+ * The pure parts of the daily research job (scripts/research.ts): what to ask PubMed, how to read its XML, which
+ * studies are good enough to keep, the free-AI summary prompt, and the SQL that stores them. No network here, so
+ * it is all unit-tested (researchLib.test.ts).
+ */
+import { z } from 'zod/mini'
+import { researchPaperSchema, type ResearchPaper, type ResearchTopic } from '../src/schema.ts'
+
+/**
+ * Each topic as a PubMed query over MeSH headings. The job searches by the day MeSH headings were added
+ * (`datetype=mhda`), so every study it sees is already indexed: topic, publication type and "Humans" are known.
+ */
+export const TOPIC_QUERIES: Record<ResearchTopic, string> = {
+  nutrition:
+    '("Diet"[mh] OR "Diet Therapy"[mh] OR "Dietary Supplements"[mh] OR "Dietary Proteins"[mh] OR "Energy Intake"[mh] OR "Fasting"[mh] OR "Weight Loss"[mh] OR "Sports Nutritional Physiological Phenomena"[mh])',
+  training:
+    '("Resistance Training"[mh] OR "Exercise"[mh] OR "Muscle Strength"[mh] OR "High-Intensity Interval Training"[mh] OR "Physical Endurance"[mh] OR "Athletic Performance"[mh])',
+  physio:
+    '("Physical Therapy Modalities"[mh] OR "Exercise Therapy"[mh] OR "Physical Therapy Specialty"[mh] OR "Musculoskeletal Manipulations"[mh] OR "Athletic Injuries/rehabilitation"[mh])',
+}
+
+/** The quality bar every query shares: strong designs only, in people, with an abstract, nothing retracted. */
+export const QUALITY_QUERY =
+  '("meta-analysis"[pt] OR "systematic review"[pt] OR "randomized controlled trial"[pt]) AND "humans"[mh] AND hasabstract AND english[la] NOT ("retracted publication"[pt] OR "retraction of publication"[pt] OR "comment"[pt] OR "editorial"[pt] OR "letter"[pt] OR "published erratum"[pt] OR "preprint"[pt])'
+
+export const topicQuery = (topic: ResearchTopic) => `${TOPIC_QUERIES[topic]} AND ${QUALITY_QUERY}`
+
+/** Smallest randomized trial kept, when the abstract says how many took part. */
+export const MIN_RCT_N = 30
+/** Most new studies kept per topic per run, best first, so a busy day doesn't flood the page. */
+export const MAX_PER_TOPIC = 8
+
+export interface Article {
+  pmid: string
+  title: string
+  journal: string
+  date: string
+  pubTypes: string[]
+  /** Abstract sections; `label` is empty in an unstructured abstract. */
+  abstract: { label: string; text: string }[]
+}
+
+const ENTITIES: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" }
+
+/** Strip inline tags (<i>, <sup>…) and decode XML entities. */
+export function xmlText(s: string): string {
+  return s
+    .replaceAll(/<[^>]+>/g, '')
+    .replaceAll(/&(#x[\da-f]+|#\d+|\w+);/gi, (m, e: string) => {
+      if (e[0] === '#') {
+        const code = e[1] === 'x' || e[1] === 'X' ? Number.parseInt(e.slice(2), 16) : Number.parseInt(e.slice(1), 10)
+        return Number.isFinite(code) ? String.fromCodePoint(code) : m
+      }
+      return ENTITIES[e] ?? m
+    })
+    .replaceAll(/\s+/g, ' ')
+    .trim()
+}
+
+const first = (block: string, re: RegExp) => re.exec(block)?.[1]
+const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec']
+
+/** A PubMed <Year>/<Month>/<Day> group as YYYY-MM-DD; a missing day or month counts as the first. */
+function readDate(group: string | undefined): string | null {
+  if (!group) return null
+  const year = first(group, /<Year>(\d{4})<\/Year>/)
+  if (!year) return null
+  const m = first(group, /<Month>([^<]+)<\/Month>/) ?? '1'
+  const month = /^\d+$/.test(m) ? Number(m) : MONTHS.indexOf(m.slice(0, 3).toLowerCase()) + 1
+  const day = Number(first(group, /<Day>(\d+)<\/Day>/) ?? 1)
+  if (month < 1 || month > 12 || day < 1 || day > 31) return `${year}-01-01`
+  return `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`
+}
+
+/** Read the articles out of a PubMed efetch XML answer (`db=pubmed&retmode=xml`). */
+export function parseArticles(xml: string): Article[] {
+  const out: Article[] = []
+  for (const [, block = ''] of xml.matchAll(/<PubmedArticle>([\s\S]*?)<\/PubmedArticle>/g)) {
+    const pmid = first(block, /<PMID[^>]*>(\d+)<\/PMID>/)
+    const title = xmlText(first(block, /<ArticleTitle[^>]*>([\s\S]*?)<\/ArticleTitle>/) ?? '')
+    if (!pmid || !title) continue
+    const journal = xmlText(first(block, /<Journal>[\s\S]*?<Title>([\s\S]*?)<\/Title>/) ?? '')
+    const date =
+      readDate(first(block, /<ArticleDate[^>]*>([\s\S]*?)<\/ArticleDate>/)) ??
+      readDate(first(block, /<PubDate>([\s\S]*?)<\/PubDate>/))
+    if (!date) continue
+    const pubTypes = [...block.matchAll(/<PublicationType[^>]*>([\s\S]*?)<\/PublicationType>/g)].map((m) =>
+      xmlText(m[1] ?? ''),
+    )
+    const abstractBlock = first(block, /<Abstract>([\s\S]*?)<\/Abstract>/) ?? ''
+    const abstract = [...abstractBlock.matchAll(/<AbstractText([^>]*)>([\s\S]*?)<\/AbstractText>/g)]
+      .map((m) => ({
+        label: xmlText(first(m[1] ?? '', /Label="([^"]*)"/) ?? first(m[1] ?? '', /NlmCategory="([^"]*)"/) ?? ''),
+        text: xmlText(m[2] ?? ''),
+      }))
+      .filter((s) => s.text)
+    out.push({ pmid, title, journal, date, pubTypes, abstract })
+  }
+  return out
+}
+
+export const abstractText = (a: Article) =>
+  a.abstract.map((s) => (s.label ? `${s.label}: ${s.text}` : s.text)).join('\n')
+
+/** The strongest design among the publication types, or null when none is good enough. */
+export function designOf(pubTypes: string[]): ResearchPaper['design'] | null {
+  const types = new Set(pubTypes.map((t) => t.toLowerCase()))
+  if (types.has('meta-analysis')) return 'meta'
+  if (types.has('systematic review')) return 'review'
+  if (types.has('randomized controlled trial')) return 'rct'
+  return null
+}
+
+/** Words that can sit between a number and "participants" without it stopping being a head count. */
+const SKIP_UNIT = /^(years?|y|yrs?|weeks?|wk|months?|days?|hours?|h|minutes?|min|kg|g|mg|cm|%)$/i
+const PEOPLE =
+  /^(participants?|patients?|adults?|subjects?|individuals?|men|women|males?|females?|athletes?|people|persons?|volunteers?|children|adolescents?|players?|runners?|cyclists?|students?|survivors?|residents?|infants?|girls?|boys?)$/i
+const STUDIES = /^(studies|trials|rcts|articles|papers|cohorts)$/i
+
+/** The largest number in the text followed (within three words) by a word matching `noun`. */
+function largestCount(text: string, noun: RegExp): number | undefined {
+  const words = text.replaceAll(/[()[\],;:]/g, (c) => (c === ',' ? ',' : ' ')).split(/\s+/)
+  let best: number | undefined
+  for (let i = 0; i < words.length; i++) {
+    const w = words[i] ?? ''
+    const m = /^(?:n=)?(\d{1,3}(?:,\d{3})+|\d+)$/i.exec(w)
+    if (!m) continue
+    const value = Number((m[1] ?? '').replaceAll(',', ''))
+    if (!Number.isSafeInteger(value) || value <= 0) continue
+    for (let j = i + 1; j <= i + 4 && j < words.length; j++) {
+      const next = (words[j] ?? '').replace(/[.]$/, '')
+      if (noun.test(next)) {
+        best = Math.max(best ?? 0, value)
+        break
+      }
+      if (SKIP_UNIT.test(next) || /\d/.test(next)) break
+    }
+  }
+  return best
+}
+
+/** Head count: "n = 120", "120 participants", "1,204 older adults". */
+export function participants(text: string): number | undefined {
+  const explicit = [...text.matchAll(/\bn\s*=\s*(\d{1,3}(?:,\d{3})+|\d+)/gi)].map((m) =>
+    Number((m[1] ?? '').replaceAll(',', '')),
+  )
+  const counted = largestCount(text, PEOPLE)
+  const all = [...explicit, ...(counted === undefined ? [] : [counted])].filter((v) => v > 0)
+  return all.length > 0 ? Math.max(...all) : undefined
+}
+
+export const studiesPooled = (text: string) => largestCount(text, STUDIES)
+
+/** The abstract's own conclusion: its "Conclusions" section, or the last two sentences of an unstructured one. */
+export function conclusionOf(a: Article): string {
+  const labelled = a.abstract.filter((s) => /conclu|interpretation|implications/i.test(s.label))
+  if (labelled.length > 0) return labelled.map((s) => s.text).join(' ')
+  const all = a.abstract.map((s) => s.text).join(' ')
+  const sentences = all.match(/[^.!?]+[.!?]+(?=\s|$)/g) ?? [all]
+  return sentences
+    .slice(-2)
+    .map((s) => s.trim())
+    .join(' ')
+}
+
+export type Candidate = Omit<ResearchPaper, 'summary'> & { abstract: string }
+
+/**
+ * Turn an article into a study worth keeping, or null: a meta-analysis, systematic review or randomized trial,
+ * not a protocol, and a trial with at least MIN_RCT_N people when the abstract says how many.
+ */
+export function evaluate(a: Article, topics: ResearchTopic[], added: string): Candidate | null {
+  const design = designOf(a.pubTypes)
+  if (!design || topics.length === 0) return null
+  if (/\bprotocol\b/i.test(a.title)) return null
+  const text = abstractText(a)
+  const n = participants(text)
+  if (design === 'rct' && n !== undefined && n < MIN_RCT_N) return null
+  const studies = design === 'rct' ? undefined : studiesPooled(text)
+  const conclusion = conclusionOf(a).slice(0, 4000)
+  if (!conclusion) return null
+  return {
+    pmid: a.pmid,
+    added,
+    date: a.date,
+    title: a.title.slice(0, 1000),
+    journal: a.journal.slice(0, 300),
+    design,
+    topics,
+    ...(n === undefined ? {} : { n }),
+    ...(studies === undefined ? {} : { studies }),
+    conclusion,
+    abstract: text,
+  }
+}
+
+const DESIGN_RANK: Record<ResearchPaper['design'], number> = { meta: 3, review: 2, rct: 1 }
+
+/** Stronger evidence first: meta-analyses, then systematic reviews, then trials; bigger ones first within each. */
+export function byStrength(a: Candidate, b: Candidate): number {
+  return (
+    DESIGN_RANK[b.design] - DESIGN_RANK[a.design] ||
+    (b.studies ?? 0) - (a.studies ?? 0) ||
+    (b.n ?? 0) - (a.n ?? 0) ||
+    a.pmid.localeCompare(b.pmid)
+  )
+}
+
+/** Keep the strongest, up to `max` per topic: a study is kept while any of its topics still has room. */
+export function pickBest(candidates: Candidate[], max = MAX_PER_TOPIC): Candidate[] {
+  const counts: Record<ResearchTopic, number> = { nutrition: 0, training: 0, physio: 0 }
+  return candidates.toSorted(byStrength).filter((c) => {
+    if (!c.topics.some((t) => counts[t] < max)) return false
+    for (const t of c.topics) counts[t]++
+    return true
+  })
+}
+
+/* ---------- free AI summary (Pollinations) ---------- */
+
+export const SUMMARY_SYSTEM =
+  'You explain nutrition, exercise and physiotherapy research to ordinary people. Use only the abstract you are given. ' +
+  'Reply with JSON only: {"en": "...", "he": "..."}. "en" is English, "he" is natural Hebrew. Each is 2-3 short, plain ' +
+  'sentences: who was studied, what was compared or done, and the main result (with numbers when the abstract gives ' +
+  'them). Do not add advice, do not overstate, and say when the result was small or uncertain.'
+
+export const summaryUser = (c: Candidate) => `Title: ${c.title}\n\nAbstract:\n${c.abstract.slice(0, 6000)}`
+
+const summarySchema = z.object({ en: z.string(), he: z.string() })
+
+/** Read the AI's JSON answer; null when it is not usable (bad JSON, empty, or no Hebrew in the Hebrew part). */
+export function parseSummary(content: string): ResearchPaper['summary'] | null {
+  const json = /\{[\s\S]*\}/.exec(content)?.[0]
+  if (!json) return null
+  let raw: unknown
+  try {
+    raw = JSON.parse(json)
+  } catch {
+    return null
+  }
+  const r = summarySchema.safeParse(raw)
+  if (!r.success) return null
+  const en = r.data.en.trim()
+  const he = r.data.he.trim()
+  if (!en || !/[֐-׿]/.test(he) || en.length > 1500 || he.length > 1500) return null
+  return { en, he }
+}
+
+/* ---------- storing ---------- */
+
+const sqlString = (s: string) => `'${s.replaceAll("'", "''")}'`
+
+/** The finished study, checked against the same schema the server reads it with. */
+export function toPaper(c: Candidate, summary: ResearchPaper['summary'] | null): ResearchPaper | null {
+  const { abstract: _abstract, ...paper } = c
+  const r = researchPaperSchema.safeParse(summary ? { ...paper, summary } : paper)
+  return r.success ? r.data : null
+}
+
+/** How long a study stays on the page. */
+export const KEEP_DAYS = 365
+
+/** SQL for `wrangler d1 execute --file`: store the new studies, and drop ones older than KEEP_DAYS. */
+export function insertSql(papers: ResearchPaper[]): string {
+  const rows = papers.map(
+    (p) =>
+      `INSERT OR IGNORE INTO research (pmid, added, data) VALUES (${sqlString(p.pmid)}, ${sqlString(p.added)}, ${sqlString(JSON.stringify(p))});`,
+  )
+  return [...rows, `DELETE FROM research WHERE added < date('now', '-${KEEP_DAYS} days');`].join('\n') + '\n'
+}
+
+/** PMIDs as a SQL list; they are digits only, checked here so nothing else ever reaches the query. */
+export function pmidList(pmids: string[]): string {
+  return pmids.filter((p) => /^\d{1,10}$/.test(p)).join(', ')
+}

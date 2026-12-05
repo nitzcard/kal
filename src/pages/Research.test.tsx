@@ -1,0 +1,67 @@
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test'
+import type { ResearchPaper } from '../schema'
+import { useStore } from '../store'
+import { fakeServer } from '../test/fakeServer'
+import Research from './Research'
+
+const paper = (pmid: string, over: Partial<ResearchPaper> = {}): ResearchPaper => ({
+  pmid,
+  added: '2026-12-05',
+  date: '2026-11-28',
+  title: `Study ${pmid}`,
+  journal: 'Sports Med',
+  design: 'rct',
+  topics: ['training'],
+  n: 120,
+  conclusion: `Conclusion ${pmid}.`,
+  ...over,
+})
+
+beforeEach(() => useStore.getState().setSettings({ lang: 'en' }))
+afterEach(cleanup)
+
+describe('Research', () => {
+  it('lists studies, with the summary in the app language or the abstract conclusion', async () => {
+    fakeServer().research = [
+      paper('1', {
+        design: 'meta',
+        studies: 49,
+        n: 1863,
+        summary: { en: 'Protein helped a bit.', he: 'חלבון עזר מעט.' },
+      }),
+      paper('2'),
+    ]
+    render(<Research />)
+    expect(await screen.findByText('Protein helped a bit.')).toBeTruthy()
+    expect(screen.getByText('Meta-analysis')).toBeTruthy()
+    expect(screen.getByText('49 studies · 1,863 people · Sports Med')).toBeTruthy()
+    expect(screen.getByText('Conclusion 2.')).toBeTruthy()
+    expect(screen.getAllByRole('link', { name: /Open on PubMed/ })[1]?.getAttribute('href')).toBe(
+      'https://pubmed.ncbi.nlm.nih.gov/2/',
+    )
+  })
+
+  it('filters by topic', async () => {
+    fakeServer().research = [paper('1', { topics: ['nutrition'] }), paper('2', { topics: ['physio', 'training'] })]
+    render(<Research />)
+    await screen.findByText('Study 1')
+    fireEvent.click(screen.getByRole('radio', { name: 'Physio' }))
+    expect(screen.queryByText('Study 1')).toBeNull()
+    expect(screen.getByText('Study 2')).toBeTruthy()
+    fireEvent.click(screen.getByRole('radio', { name: 'Nutrition' }))
+    expect(screen.getByText('Study 1')).toBeTruthy()
+    expect(screen.queryByText('Study 2')).toBeNull()
+  })
+
+  it('offers to try again when loading fails', async () => {
+    const server = fakeServer()
+    let fail = true
+    server.intercept((_, path) => (path === '/api/research' && fail ? new Response(null, { status: 500 }) : undefined))
+    server.research = [paper('1')]
+    render(<Research />)
+    fail = false
+    fireEvent.click(await screen.findByRole('button', { name: 'Try again' }))
+    expect(await screen.findByText('Study 1')).toBeTruthy()
+  })
+})

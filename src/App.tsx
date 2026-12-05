@@ -16,9 +16,10 @@ import Docs from './pages/Docs'
 // Chart-heavy pages load on first visit.
 const WeightPage = lazy(() => import('./pages/Weight'))
 const Stats = lazy(() => import('./pages/Stats'))
+const Research = lazy(() => import('./pages/Research'))
 
-export type Tab = 'diary' | 'weight' | 'stats' | 'settings'
-const TABS: Tab[] = ['diary', 'weight', 'stats', 'settings']
+export type Tab = 'diary' | 'weight' | 'stats' | 'research' | 'settings'
+const TABS: Tab[] = ['diary', 'weight', 'stats', 'research', 'settings']
 
 const readHash = (): Tab => {
   return oneOf(TABS, location.hash.replace('#/', '')) ?? 'diary'
@@ -89,7 +90,13 @@ export default function App() {
   }, [settings.lang])
 
   useEffect(() => {
-    const page = { diary: 'navDiary', weight: 'navWeight', stats: 'navStats', settings: 'navSettings' } as const
+    const page = {
+      diary: 'navDiary',
+      weight: 'navWeight',
+      stats: 'navStats',
+      research: 'navResearch',
+      settings: 'navSettings',
+    } as const
     document.title = `${t(page[tab])} · ${t('appName')}`
   }, [tab, t])
 
@@ -114,9 +121,10 @@ export default function App() {
     diary: t('navDiary'),
     weight: t('navWeight'),
     stats: t('navStats'),
+    research: t('navResearch'),
     settings: t('navSettings'),
   }
-  const icons = { diary: 'diary', weight: 'scale', stats: 'chart', settings: 'gear' } as const
+  const icons = { diary: 'diary', weight: 'scale', stats: 'chart', research: 'book', settings: 'gear' } as const
 
   return (
     // Locale drives React Aria's RTL keyboard handling and its built-in strings.
@@ -156,6 +164,7 @@ export default function App() {
                       }}
                     />
                   )}
+                  {tab === 'research' && <Research />}
                   {tab === 'settings' && <SettingsPage />}
                 </Suspense>
               </DiaryGate>

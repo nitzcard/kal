@@ -4,7 +4,14 @@
  */
 import { z } from 'zod/mini'
 import type { DataSnapshot, FoodEntry, Profile, SavedFood } from '../src/types'
-import { foodEntrySchema, parseRows, profileSchema, savedFoodSchema, syncedSettingsSchema } from '../src/schema'
+import {
+  foodEntrySchema,
+  parseRows,
+  profileSchema,
+  researchPaperSchema,
+  savedFoodSchema,
+  syncedSettingsSchema,
+} from '../src/schema'
 
 /** Rows per INSERT: they travel as one JSON parameter, which D1 caps at 2 MB. */
 const CHUNK = 1000
@@ -159,4 +166,18 @@ export async function importDiary(db: D1Database, user: string, d: DataSnapshot,
     )
   }
   await db.batch(stmts)
+}
+
+/** Most studies the Research page gets at once: the newest first. */
+export const RESEARCH_LIMIT = 300
+
+/** The newest studies from the daily research job; shared by every account. */
+export async function loadResearch(db: D1Database) {
+  const { results } = await db
+    .prepare('SELECT data FROM research ORDER BY added DESC, pmid DESC LIMIT ?1')
+    .bind(RESEARCH_LIMIT)
+    .all()
+  return parseRows(entryRow, results)
+    .rows.map((r) => parseJson(researchPaperSchema, r.data))
+    .filter((p) => p !== null)
 }

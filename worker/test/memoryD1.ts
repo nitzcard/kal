@@ -1,6 +1,6 @@
 /**
- * Just enough of D1's API over Node's built-in SQLite to run the Worker's real SQL in unit tests: `prepare`, `bind`
- * and an all-or-nothing `batch`, against a database built from the real migrations.
+ * Just enough of D1's API over Node's built-in SQLite to run the Worker's real SQL in unit tests: `prepare`, `bind`,
+ * `run` / `all` / `first` and an all-or-nothing `batch`, against a database built from the real migrations.
  */
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -19,6 +19,9 @@ class Statement {
     return new Statement(this.db, this.sql, params)
   }
   async run() {
+    return this.exec()
+  }
+  async all() {
     return this.exec()
   }
   async first() {

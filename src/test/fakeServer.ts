@@ -4,6 +4,7 @@
  * and its SQL are tested in worker/.
  */
 import { vi } from 'vite-plus/test'
+import type { ResearchPaper } from '../schema'
 import type { DataSnapshot } from '../types'
 
 /** The fake account is `me` with this password. */
@@ -15,6 +16,8 @@ export interface FakeServer extends DataSnapshot {
   /** The account's saved preferences, if any. */
   settings?: Record<string, unknown>
   user: string
+  /** What GET /api/research lists. */
+  research: ResearchPaper[]
   /** "METHOD path" of every request, in order. */
   calls: string[]
   /** Answer requests matching `handler` (return undefined to fall through), e.g. to simulate failures. */
@@ -27,6 +30,7 @@ export function fakeServer(seed: Partial<DataSnapshot> = {}): FakeServer {
     weights: [],
     profile: null,
     user: 'me',
+    research: [],
     calls: [],
     intercept: (h) => handlers.push(h),
     ...structuredClone(seed),
@@ -56,6 +60,7 @@ export function fakeServer(seed: Partial<DataSnapshot> = {}): FakeServer {
         const { entries, weights, profile, user, settings } = server
         return Response.json(structuredClone({ user, entries, weights, profile, settings }))
       }
+      if (method === 'GET' && path === '/api/research') return Response.json({ papers: server.research })
       if (method === 'POST' && path === '/api/entries') {
         for (const e of body.entries) server.entries = [...server.entries.filter((x) => x.id !== e.id), e]
         return noContent()

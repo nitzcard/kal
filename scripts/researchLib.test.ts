@@ -1,0 +1,186 @@
+import { describe, expect, it } from 'vite-plus/test'
+import { researchPaperSchema } from '../src/schema.ts'
+import {
+  type Article,
+  type Candidate,
+  conclusionOf,
+  designOf,
+  evaluate,
+  insertSql,
+  parseArticles,
+  parseSummary,
+  participants,
+  pickBest,
+  pmidList,
+  studiesPooled,
+  toPaper,
+  topicQuery,
+  xmlText,
+} from './researchLib.ts'
+
+const XML = `<?xml version="1.0" ?>
+<PubmedArticleSet>
+<PubmedArticle>
+  <MedlineCitation Status="MEDLINE" Owner="NLM">
+    <PMID Version="1">40000001</PMID>
+    <Article PubModel="Print-Electronic">
+      <Journal><ISSN>1234-5678</ISSN><JournalIssue><PubDate><Year>2026</Year><Month>Dec</Month></PubDate></JournalIssue>
+        <Title>Journal of Sports &amp; Nutrition</Title></Journal>
+      <ArticleTitle>Protein intake and <i>muscle</i> gain: a systematic review and meta-analysis.</ArticleTitle>
+      <Abstract>
+        <AbstractText Label="BACKGROUND" NlmCategory="BACKGROUND">Protein matters.</AbstractText>
+        <AbstractText Label="RESULTS" NlmCategory="RESULTS">We pooled 49 trials with 1,863 participants &lt;65 years.</AbstractText>
+        <AbstractText Label="CONCLUSIONS" NlmCategory="CONCLUSIONS">Protein above 1.6 g/kg added little.</AbstractText>
+      </Abstract>
+      <PublicationTypeList>
+        <PublicationType UI="D016428">Journal Article</PublicationType>
+        <PublicationType UI="D017418">Meta-Analysis</PublicationType>
+        <PublicationType UI="D000078182">Systematic Review</PublicationType>
+      </PublicationTypeList>
+      <ArticleDate DateType="Electronic"><Year>2026</Year><Month>11</Month><Day>28</Day></ArticleDate>
+    </Article>
+  </MedlineCitation>
+</PubmedArticle>
+<PubmedArticle>
+  <MedlineCitation><PMID Version="1">40000002</PMID>
+    <Article><Journal><JournalIssue><PubDate><Year>2026</Year></PubDate></JournalIssue><Title>Physio J</Title></Journal>
+      <ArticleTitle>Small trial.</ArticleTitle>
+      <Abstract><AbstractText>Twelve weeks of training in 18 adults aged 70 years. Strength rose. It was safe.</AbstractText></Abstract>
+      <PublicationTypeList><PublicationType UI="D016449">Randomized Controlled Trial</PublicationType></PublicationTypeList>
+    </Article>
+  </MedlineCitation>
+</PubmedArticle>
+</PubmedArticleSet>`
+
+const article = (over: Partial<Article> = {}): Article => ({
+  pmid: '1',
+  title: 'A trial',
+  journal: 'J',
+  date: '2026-12-01',
+  pubTypes: ['Randomized Controlled Trial'],
+  abstract: [{ label: '', text: 'We randomized 120 adults. Lifting helped.' }],
+  ...over,
+})
+
+describe('PubMed XML', () => {
+  it('reads title, journal, date, types and abstract sections', () => {
+    const [a, b] = parseArticles(XML)
+    expect(a).toEqual({
+      pmid: '40000001',
+      title: 'Protein intake and muscle gain: a systematic review and meta-analysis.',
+      journal: 'Journal of Sports & Nutrition',
+      date: '2026-11-28',
+      pubTypes: ['Journal Article', 'Meta-Analysis', 'Systematic Review'],
+      abstract: [
+        { label: 'BACKGROUND', text: 'Protein matters.' },
+        { label: 'RESULTS', text: 'We pooled 49 trials with 1,863 participants <65 years.' },
+        { label: 'CONCLUSIONS', text: 'Protein above 1.6 g/kg added little.' },
+      ],
+    })
+    expect(b?.date).toBe('2026-01-01')
+    expect(b?.abstract[0]?.label).toBe('')
+  })
+
+  it('decodes entities', () => {
+    expect(xmlText('a &#x2265; b &#8805; c &amp; <sup>2</sup>')).toBe('a ≥ b ≥ c & 2')
+  })
+})
+
+describe('quality', () => {
+  it('ranks the design', () => {
+    expect(designOf(['Journal Article', 'Meta-Analysis', 'Systematic Review'])).toBe('meta')
+    expect(designOf(['Systematic Review'])).toBe('review')
+    expect(designOf(['Randomized Controlled Trial'])).toBe('rct')
+    expect(designOf(['Journal Article', 'Observational Study'])).toBeNull()
+  })
+
+  it('counts people and pooled studies, not ages or weeks', () => {
+    expect(participants('We pooled 49 trials with 1,863 participants aged 65 years.')).toBe(1863)
+    expect(participants('In 24 older adults (n = 30), 12 weeks of training.')).toBe(30)
+    expect(participants('Adults aged 65 years women were excluded.')).toBeUndefined()
+    expect(participants('No numbers here.')).toBeUndefined()
+    expect(studiesPooled('We included 23 randomized controlled trials and 4 cohort studies.')).toBe(23)
+  })
+
+  it('takes the labelled conclusion, or the last two sentences', () => {
+    const [a, b] = parseArticles(XML)
+    expect(conclusionOf(a!)).toBe('Protein above 1.6 g/kg added little.')
+    expect(conclusionOf(b!)).toBe('Strength rose. It was safe.')
+  })
+
+  it('keeps strong designs only, drops small trials and protocols', () => {
+    const [meta, small] = parseArticles(XML)
+    const kept = evaluate(meta!, ['nutrition', 'training'], '2026-12-05')
+    expect(kept).toMatchObject({ design: 'meta', n: 1863, studies: 49, topics: ['nutrition', 'training'] })
+    expect(evaluate(small!, ['training'], '2026-12-05')).toBeNull()
+    expect(evaluate(article({ title: 'Study protocol for a trial' }), ['physio'], '2026-12-05')).toBeNull()
+    expect(evaluate(article({ pubTypes: ['Journal Article'] }), ['physio'], '2026-12-05')).toBeNull()
+    expect(evaluate(article(), ['physio'], '2026-12-05')).toMatchObject({ design: 'rct', n: 120 })
+    // A trial whose size the abstract doesn't give is kept: the design already passed.
+    expect(
+      evaluate(article({ abstract: [{ label: '', text: 'Lifting helped.' }] }), ['physio'], '2026-12-05'),
+    ).toMatchObject({
+      design: 'rct',
+    })
+  })
+
+  it('keeps the strongest few per topic', () => {
+    const c = (pmid: string, over: Partial<Candidate>): Candidate => ({
+      ...evaluate(article({ pmid }), ['training'], '2026-12-05')!,
+      ...over,
+    })
+    const picked = pickBest(
+      [
+        c('1', { n: 40 }),
+        c('2', { design: 'meta', studies: 10 }),
+        c('3', { n: 400 }),
+        c('4', { topics: ['physio'] }),
+        c('5', { design: 'review', topics: ['training', 'physio'] }),
+      ],
+      2,
+    )
+    expect(picked.map((p) => p.pmid)).toEqual(['2', '5', '4'])
+  })
+
+  it('every topic query carries the quality bar', () => {
+    expect(topicQuery('physio')).toContain('"randomized controlled trial"[pt]')
+    expect(topicQuery('nutrition')).toContain('"humans"[mh]')
+  })
+})
+
+describe('summary', () => {
+  it('reads the AI JSON, even wrapped in a code fence', () => {
+    expect(parseSummary('```json\n{"en": "Protein helped a bit.", "he": "חלבון עזר מעט."}\n```')).toEqual({
+      en: 'Protein helped a bit.',
+      he: 'חלבון עזר מעט.',
+    })
+  })
+
+  it('refuses unusable answers', () => {
+    expect(parseSummary('not json')).toBeNull()
+    expect(parseSummary('{"en": "x"}')).toBeNull()
+    expect(parseSummary('{"en": "Protein helped.", "he": "Protein helped."}')).toBeNull()
+  })
+})
+
+describe('storing', () => {
+  it('builds a paper the server accepts, with or without a summary', () => {
+    const c = evaluate(parseArticles(XML)[0]!, ['nutrition'], '2026-12-05')!
+    const paper = toPaper(c, { en: 'A', he: 'א' })
+    expect(researchPaperSchema.safeParse(paper).success).toBe(true)
+    expect(paper).not.toHaveProperty('abstract')
+    expect(toPaper(c, null)).not.toHaveProperty('summary')
+  })
+
+  it('escapes quotes in the SQL and prunes old rows', () => {
+    const c = evaluate(article({ pmid: '7', title: "Women's strength" }), ['training'], '2026-12-05')!
+    const sql = insertSql([toPaper(c, null)!])
+    expect(sql).toContain("VALUES ('7', '2026-12-05', '{")
+    expect(sql).toContain("Women''s strength")
+    expect(sql).toContain("DELETE FROM research WHERE added < date('now', '-365 days');")
+  })
+
+  it('lets only digits into the PMID list', () => {
+    expect(pmidList(['1', '22', "3'); DROP TABLE research; --"])).toBe('1, 22')
+  })
+})

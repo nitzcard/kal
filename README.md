@@ -94,6 +94,7 @@ Add `--local` to any of these to work on the local development database (`npm ru
   - **Manual** entry.
 - **Weight** — weigh-ins, smoothed trend (time-aware EMA), 7 / 30 / all-time change, chart with goal line.
 - **Progress** — all-time history with 7D/30D/90D/1Y/All ranges: daily calories vs target, weight, measured TDEE over time, averages, streak, tappable day log.
+- **Research** — new nutrition, gym and physiotherapy studies, newest first, with chips to filter by topic. Each card shows the design (meta-analysis, systematic review or randomized trial), topic, date, the English title, a 2–3 line summary in the app's language (or, when there is none, the abstract's own conclusion in English), how many studies / people it covers, the journal, and a link to PubMed. The (i) next to the title explains how studies are chosen. See "Daily research job" below.
 - **TDEE**
   - Formula: Mifflin–St Jeor × activity factor.
   - Measured (adaptive): `avg intake − weight slope × 7700 kcal/kg` over the last 28 days, once there are ≥10 logged days and ≥4 weigh-ins spanning ≥14 days. The first week after your first weigh-in is ignored (water weight), and days logged under half your median intake are skipped. Your target uses it only if you choose Measured; until there is enough data it uses the formula.
@@ -114,6 +115,21 @@ Add `--local` to any of these to work on the local development database (`npm ru
 
 Keys are stored in `localStorage` (they never go to the Kal server) and sent straight from the browser to the provider. That's fine for a personal app; don't deploy it with a key baked in.
 
+## Daily research job
+
+`.github/workflows/research.yml` runs `scripts/research.ts` every day at 03:17 UTC (or by hand from the Actions tab, with how many days to look back). It uses no paid AI and no keys beyond the Cloudflare secrets `deploy.yml` already has.
+
+1. **Find:** asks PubMed (NCBI E-utilities, free) for studies whose MeSH headings were added in the last 3 days, once per topic: nutrition, gym (training), physio. It searches by indexing date (`datetype=mhda`), so each study's topic, design and "Humans" tag are already known. The overlap with yesterday's run is skipped (already stored).
+2. **Filter, without AI** (`scripts/researchLib.ts`):
+   - Kept: meta-analyses, systematic reviews and randomized controlled trials, in humans, with an English abstract.
+   - Dropped: retracted or retraction notices, comments, editorials, letters, errata, preprints and study protocols.
+   - Trials with fewer than 30 people are dropped, using the head count read from the abstract. A trial whose abstract gives no count is kept.
+   - Each day keeps the strongest 8 per topic: meta-analyses first, then reviews, then trials, larger ones first.
+3. **Summarize:** sends each study's title and abstract (public text, nothing about you) to the free Pollinations AI (`text.pollinations.ai`, the same service as the app's free food estimate). It asks for 2–3 plain sentences in English and Hebrew. Requests are spaced 16 s apart and retried when the service is busy. If it fails, the study is stored without a summary and the page shows the abstract's conclusion instead.
+4. **Store:** inserts the studies into the `research` table in D1 with `wrangler d1 execute`. Studies older than a year are deleted. `GET /api/research` returns the newest 300 to any signed-in account.
+
+Run it yourself with `npm run research -- --dry-run` (print only), `--local` (local database) or `--days 14` (look further back, e.g. to fill the page the first time).
+
 ## Code map
 
 - `src/lib/tdee.ts` — BMR, trend, adaptive TDEE, targets
@@ -125,4 +141,5 @@ Keys are stored in `localStorage` (they never go to the Kal server) and sent str
 - `src/components/DiaryGate.tsx` — loading / sign-in / retry screens until the diary has loaded
 - `worker/` — the API: routes (`index.ts`), sign-in and sessions (`auth.ts`, `password.ts`), D1 queries (`db.ts`); tests run the real SQL on Node's built-in SQLite (`worker/test/memoryD1.ts`)
 - `migrations/` — D1 schema
-- `src/pages/*` — Diary, AddFood, Weight, Stats, Settings
+- `src/pages/*` — Diary, AddFood, Weight, Stats, Research, Settings
+- `scripts/research.ts` / `scripts/researchLib.ts` — the daily research job (network and storing / pure filtering, parsing and SQL, unit-tested)

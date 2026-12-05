@@ -1430,3 +1430,31 @@ textarea::placeholder {
   gap: 8px;
   padding: 8px 12px;
 }
+
+/* ---------- research ---------- */
+.research-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.research {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 14px 16px;
+}
+.research h2 {
+  margin: 0;
+  text-align: start;
+}
+.research-design {
+  color: var(--accent);
+  font-weight: 600;
+}
+.research a {
+  align-self: flex-start;
+  color: var(--accent);
+}

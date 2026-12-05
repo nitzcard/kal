@@ -268,6 +268,27 @@ const en = {
   showTable: 'Show data table',
   importAction: 'Replace data',
   appearance: 'Appearance',
+  navResearch: 'Research',
+  researchTopic: 'Topic',
+  researchAll: 'All',
+  topicNutrition: 'Nutrition',
+  topicTraining: 'Gym',
+  topicPhysio: 'Physio',
+  designMeta: 'Meta-analysis',
+  designReview: 'Systematic review',
+  designRct: 'Randomized trial',
+  researchStudies: { one: '1 study', other: '{n} studies' },
+  researchPeople: { one: '1 person', other: '{n} people' },
+  researchFromAbstract: 'From the abstract:',
+  researchOpen: 'Open on PubMed',
+  researchEmpty: 'No studies yet. New ones are added every day.',
+  researchError: 'Couldn’t load the studies.',
+  researchAbout: 'How studies are chosen',
+  researchInfoSource: 'Every day, new studies are taken from PubMed, the US National Library of Medicine database.',
+  researchInfoQuality:
+    'Only meta-analyses, systematic reviews and randomized trials in people are kept, and trials with fewer than 30 people are dropped. Each day keeps the strongest 8 per topic.',
+  researchInfoAi:
+    'A free AI writes the summary from the abstract, and it can be wrong. Open the study before acting on it.',
 } satisfies Record<string, Msg>
 
 export type DictKey = keyof typeof en
@@ -529,6 +550,26 @@ const he: Record<DictKey, Msg> = {
   showTable: 'הצגת טבלת נתונים',
   importAction: 'החלפת הנתונים',
   appearance: 'תצוגה',
+  navResearch: 'מחקרים',
+  researchTopic: 'נושא',
+  researchAll: 'הכול',
+  topicNutrition: 'תזונה',
+  topicTraining: 'כושר',
+  topicPhysio: 'פיזיותרפיה',
+  designMeta: 'מטא-אנליזה',
+  designReview: 'סקירה שיטתית',
+  designRct: 'ניסוי מבוקר אקראי',
+  researchStudies: { one: 'מחקר אחד', two: 'שני מחקרים', other: '{n} מחקרים' },
+  researchPeople: { one: 'משתתף אחד', two: 'שני משתתפים', other: '{n} משתתפים' },
+  researchFromAbstract: 'מתוך התקציר:',
+  researchOpen: 'פתיחה ב-PubMed',
+  researchEmpty: 'אין עדיין מחקרים. מחקרים חדשים נוספים כל יום.',
+  researchError: 'לא ניתן לטעון את המחקרים.',
+  researchAbout: 'איך נבחרים המחקרים',
+  researchInfoSource: 'כל יום נאספים מחקרים חדשים מ-PubMed, מאגר הספרייה הלאומית לרפואה של ארה״ב.',
+  researchInfoQuality:
+    'נשמרים רק מטא-אנליזות, סקירות שיטתיות וניסויים מבוקרים אקראיים בבני אדם, וניסויים עם פחות מ-30 משתתפים נפסלים. בכל יום נשמרים 8 החזקים ביותר בכל נושא.',
+  researchInfoAi: 'את הסיכום כותבת בינה מלאכותית חינמית מתוך התקציר, והוא עלול לטעות. פתחו את המחקר לפני שפועלים לפיו.',
 }
 
 const dicts = { en, he }
