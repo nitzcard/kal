@@ -21,6 +21,13 @@
   animation: up 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
   padding-bottom: env(safe-area-inset-bottom);
 }
+.tall {
+  height: 92dvh;
+}
+.tall .dialog,
+.tall .body {
+  flex: 1;
+}
 .sheet::before {
   content: '';
   align-self: center;
@@ -67,6 +74,9 @@
   .sheet {
     border-radius: var(--radius-lg);
     max-height: 86vh;
+  }
+  .tall {
+    height: auto;
   }
   .sheet::before {
     display: none;

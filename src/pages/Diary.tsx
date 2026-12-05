@@ -298,7 +298,7 @@ export default function Diary({
         <Icon name="plus" size={28} />
       </Button>
 
-      <Sheet open={adding !== null} onClose={() => setAdding(null)} title={t('addFood')}>
+      <Sheet tall open={adding !== null} onClose={() => setAdding(null)} title={t('addFood')}>
         {adding && <AddFood date={date} initialMeal={adding} onDone={() => setAdding(null)} />}
       </Sheet>
 

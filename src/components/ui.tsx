@@ -101,8 +101,8 @@ export function Ring({
   const pct = max > 0 ? Math.min(value / max, 1) : 0
   const over = value > max
   return (
-    <div className="ring" style={{ width: size, height: size }}>
-      <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} aria-hidden="true">
+    <div className="ring" style={{ '--ring': `${size}px` }}>
+      <svg width="100%" height="100%" viewBox={`0 0 ${size} ${size}`} aria-hidden="true">
         <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--track)" strokeWidth={stroke} />
         {/* A round cap draws a dot even for an empty arc. */}
         {pct > 0 && (

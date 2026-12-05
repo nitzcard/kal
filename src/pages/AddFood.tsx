@@ -237,7 +237,7 @@ function AiTab({ onAdd, autoFocus }: { onAdd: (items: EstimatedItem[]) => void; 
       <TextField
         label={t('aiLabel')}
         hideLabel
-        rows={3}
+        rows={6}
         autoFocus={autoFocus}
         value={text}
         onChange={setText}

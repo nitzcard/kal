@@ -82,10 +82,10 @@ Add `--local` to any of these to work on the local development database (`npm ru
 
 ## Features
 
-- **Diary** — per-day meals (breakfast / lunch / dinner / snacks), calories ring (eaten in the middle; remaining or over, and the target, beside it), protein (teal) and fiber bars, carbs and fat totals, tap an entry to edit (the trash button there deletes it).
+- **Diary** — per-day meals (breakfast / lunch / dinner / snacks), calories ring (eaten in the middle; remaining or over, and the target, beside it; on narrow phones the ring shrinks so they stay side by side and the macros keep the card's full width), protein (teal) and fiber bars, carbs and fat totals, tap an entry to edit (the trash button there deletes it).
 - **Add food**
   - **Default amount** — the weight you logged for that food last time; otherwise, for a packaged food of up to 500 g, the package (cottage cheese: 250 g; from Open Food Facts' package size or Tzameret's tub / package / can portion); otherwise a typical serving.
-  - The tabs are Search (opens first), Describe and Manual.
+  - On a phone the sheet fills most of the screen whatever the tab, so it doesn't jump in size, and its content sits high, clear of the keyboard. The tabs are Search (opens first), Describe and Manual.
   - **History** — with the search box empty, Search lists what you logged before (foods eaten in the chosen meal first, then the most often and most recently eaten), and typing filters it; those results come above all others. One tap logs the food again with the same portion. Only the results scroll; the meal, tabs and search box stay put. The (i) beside the search button explains where results come from and their order.
   - **Describe** — free-text (and photo) → AI splits it into items with portions + macros, editable before adding. Nutrition values pasted into the text (e.g. copied from a nutrition site) are used and scaled to the portion. The bookmark on a result saves it to My foods, with or without adding it to the diary. The (i) next to the provider's name opens a bubble that explains where your text goes, the provider's limits and how to describe portions.
   - **My foods** — saved results, listed in Search below your history and filtered as you type. One with a known weight opens the gram picker; the trash button removes it (with Undo). Saving under an existing name updates it. Included in backups.
@@ -98,7 +98,7 @@ Add `--local` to any of these to work on the local development database (`npm ru
   - Measured (adaptive): `avg intake − weight slope × 7700 kcal/kg` over the last 28 days, once there are ≥10 logged days and ≥4 weigh-ins spanning ≥14 days. The first week after your first weigh-in is ignored (water weight), and days logged under half your median intake are skipped. Your target uses it only if you choose Measured; until there is enough data it uses the formula.
   - Skipped weigh-ins: no weight is filled in for those days. The trend uses real weigh-ins only (after a gap the next one counts for more), and the target keeps using the latest trend weight.
   - Target = TDEE ± goal rate (kg/week × 7700 / 7), floored at 1200/1500 kcal; or a fixed target you set. Protein (g/kg) and fiber have daily minimums; carbs and fat are tracked without a target.
-- Light/dark/system theme, installable (web manifest + service worker), export/import JSON backup.
+- Light/dark/system theme. A theme picked in Settings is declared with `color-scheme: only …` (and the browser bar colour follows it), so a browser's own "dark mode for websites" (Samsung Internet, Chrome) doesn't darken a light page. Installable (web manifest + service worker), export/import JSON backup.
 - Offline: `public/sw.js` caches the app shell and built files, so the app opens without a connection and installs cleanly. Pages load network-first (a deploy shows up on the next open), assets cache-first; `/api` and other sites are never cached. Data syncs once you're back online.
 - Swipe a day left/right in the diary: the page follows your finger and an arrow badge shows where it leads (dimmed when there is no later day). Touches starting at the screen edge are ignored so the browser's own back swipe still works.
 

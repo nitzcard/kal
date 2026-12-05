@@ -60,7 +60,11 @@
   --accent-text: #17081f;
   --danger: #ff6a5c;
   --shadow-lg: 0 0 0 1px var(--border);
-  color-scheme: dark;
+  color-scheme: only dark;
+}
+/* Chosen in Settings: `only` keeps the browser's forced dark mode off it. */
+:root[data-theme='light'] {
+  color-scheme: only light;
 }
 
 * {
@@ -623,6 +627,14 @@ textarea:focus {
 }
 .ring {
   position: relative;
+  width: var(--ring);
+  height: var(--ring);
+}
+/* Narrow phones: the ring shrinks so the numbers stay beside it and the macros keep the card's full width. */
+.summary .ring {
+  width: min(var(--ring), 38vw);
+  height: auto;
+  aspect-ratio: 1;
 }
 .ring-label {
   position: absolute;
@@ -679,11 +691,11 @@ textarea:focus {
 }
 @media (max-width: 380px) {
   .summary {
-    grid-template-columns: 1fr;
-    justify-items: center;
+    gap: 18px 16px;
+    padding: 18px;
   }
-  .summary-side {
-    width: 100%;
+  .ring-label .big {
+    font-size: 1.8rem;
   }
 }
 

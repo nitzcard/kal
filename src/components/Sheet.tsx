@@ -14,17 +14,20 @@ export function Sheet({
   open,
   onClose,
   title,
+  tall = false,
   children,
 }: {
   open: boolean
   onClose: () => void
   title: string
+  /** Fill most of a phone's height, so the sheet keeps its size as its content changes. */
+  tall?: boolean
   children: ReactNode
 }) {
   const { t } = useT()
   return (
     <ModalOverlay isOpen={open} onOpenChange={(o) => !o && onClose()} isDismissable className={s.backdrop}>
-      <Modal className={s.sheet}>
+      <Modal className={tall ? `${s.sheet} ${s.tall}` : s.sheet}>
         <Dialog className={s.dialog}>
           <header className={s.head}>
             <Heading slot="title" className={s.title}>

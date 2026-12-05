@@ -95,8 +95,19 @@ export default function App() {
 
   useEffect(() => {
     const root = document.documentElement
-    if (settings.theme === 'system') root.removeAttribute('data-theme')
-    else root.setAttribute('data-theme', settings.theme)
+    const theme = settings.theme
+    if (theme === 'system') root.removeAttribute('data-theme')
+    else root.setAttribute('data-theme', theme)
+    // `only` stops the browser's own "dark mode for websites" (Samsung Internet, Chrome) from darkening a page that
+    // asked for light, and lets it leave alone one that already handles dark.
+    document
+      .querySelector('meta[name="color-scheme"]')
+      ?.setAttribute('content', theme === 'system' ? 'light dark' : `only ${theme}`)
+    // The browser bar follows the chosen theme, not only the phone's.
+    for (const meta of document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')) {
+      const scheme = meta.dataset.scheme
+      meta.media = theme === 'system' ? `(prefers-color-scheme: ${scheme})` : theme === scheme ? 'all' : 'not all'
+    }
   }, [settings.theme])
 
   const labels: Record<Tab, string> = {
