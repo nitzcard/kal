@@ -26,21 +26,20 @@
   max-height: 100dvh;
   border-radius: 0;
 }
-.tall::before {
-  display: none;
-}
 .tall .dialog,
 .tall .body {
   flex: 1;
 }
-.sheet::before {
-  content: '';
-  align-self: center;
+.drag {
+  touch-action: none;
+  cursor: grab;
+}
+.handle {
   width: 40px;
   height: 5px;
   border-radius: 99px;
   background: var(--track);
-  margin-top: 8px;
+  margin: 8px auto 0;
 }
 .dialog {
   display: flex;
@@ -84,7 +83,7 @@
     height: auto;
     border-radius: var(--radius-lg);
   }
-  .sheet::before {
+  .handle {
     display: none;
   }
   .head {
