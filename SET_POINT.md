@@ -4,9 +4,35 @@ The goal: lose the remaining fat (love handles) while keeping muscle, stop the c
 
 These are research notes, not medical advice. Numbers marked _(our rule)_ are practical rules made from the research, not figures from a study.
 
+## How much to trust this (read first)
+
+I read abstracts and search summaries, not full papers, and some author names and years in the source list were filled in from memory and not checked. Treat everything below as a hypothesis list, not as established fact. Rough grading:
+
+| Claim                                                      | Evidence                                                                                                                                                                                                                             | Grade                  |
+| ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------- |
+| Hunger hormones stay changed after weight loss [4]         | One small trial (50 people, very-low-calorie diet, not lifters), one author with industry ties. Hormones, not proof that hunger causes regain.                                                                                       | Weak–moderate          |
+| Energy burn stays ~10–15% low in maintainers [2][3]        | Small studies; the size of the effect and whether it is real are disputed [5].                                                                                                                                                       | Contested              |
+| "Lost muscle drives overeating" / collateral fattening [6] | A re-analysis of one 1940s study of 32 men semi-starved for 6 months, by the group that proposed the idea. A hypothesis, not tested in lifters. It also doesn't fit someone who ate high protein, got stronger and only got smaller. | Weak, probably not you |
+| Set point / "settling range" [1]                           | A theoretical model. Nobody can measure your range or show how to move it.                                                                                                                                                           | Theory                 |
+| Binges after contests [7]                                  | Small surveys, self-reported, decades old; the author and year in my first list were from memory.                                                                                                                                    | Weak                   |
+| Rigid vs flexible restraint [8][9]                         | Observational, so it can't show cause; later studies in binge-eating patients didn't find the link [8].                                                                                                                              | Weak, mixed            |
+| 0.7% vs 1.4% a week [11]                                   | Small trial in athletes; the difference had gone by 12 months. I never opened the paper.                                                                                                                                             | Weak                   |
+| Protein 2.3–3.1 g/kg lean mass [10]                        | Narrative review (expert opinion) for contest prep, "extremely limited" data by its own authors; other reviews give 1.6–2.7.                                                                                                         | Opinion                |
+| Sleep [12]                                                 | 10 people, 14 days, no replication found.                                                                                                                                                                                            | Weak                   |
+| Diet breaks [13][14][15]                                   | Lifters (ICECAP): no extra fat loss, only less hunger. Obese men (MATADOR): ~36 finishers, preliminary; the "8 kg" press-release figure is not verified. Not shown to prevent regain.                                                | Mixed                  |
+| Testosterone falls at extreme leanness [16]                | One person (n=1), plus a 9-person study. Shows it can happen, not at what body fat, and not that you are near it.                                                                                                                    | Anecdote               |
+| Low energy availability thresholds [17]                    | The 30 kcal/kg FFM cutoff is disputed even in the review I used.                                                                                                                                                                     | Contested              |
+| Practise maintenance first [19]                            | One trial of women with a weight-loss program; the group may only have regained later.                                                                                                                                               | Weak                   |
+| Daily weighing cuts regain by 82% [20]                     | Real RCT (n=314, NEJM), but the 82% comes from press releases and only worked with active counselling, so weighing alone isn't shown to work.                                                                                        | Moderate               |
+| Weight-control registry habits [21]                        | Observational: people who succeeded describe themselves. The "about an hour a day" figure is my inference, not from the sources.                                                                                                     | Weak                   |
+| Intuitive eating holds weight [22][23]                     | Mixed; no trial of long-term stability found.                                                                                                                                                                                        | Weak                   |
+| The thresholds in section 4, the band, the 10–15% body fat | **Invented by me as rules of thumb.** No study gives them.                                                                                                                                                                           | None                   |
+
+What is well supported: loss of control is how binge eating is defined (ICD-11); the Control of Eating Questionnaire is a validated way to rate hunger and cravings [18]; and, widely accepted, resistance training plus enough protein keeps muscle in a deficit.
+
 ## In short
 
-1. **Lose slowly and keep the muscle.** Aim for about 0.5–0.7% of body weight a week, eat plenty of protein, keep lifting heavy and sleep well. Losing muscle is the main thing that drives the eating after a diet.
+1. **Lose slowly and keep the muscle.** Aim for about 0.5–0.7% of body weight a week, eat plenty of protein, keep lifting heavy and sleep well. (If you kept your strength, this is already what you did.)
 2. **Stop at "lean", not "stage lean".** Rising hunger, cravings, a stalled trend and any loss-of-control eating mean you are near the bottom of your range.
 3. **Treat a binge as a signal, not a failure.** Log loss of control, not the amount eaten.
 4. **After the cut, go to maintenance in one step, then stop counting** and let a weight band on the scale tell you when to count again for a week.
@@ -18,13 +44,15 @@ These are research notes, not medical advice. Numbers marked _(our rule)_ are pr
 - After weight loss the body defends the old weight. People who kept off ≥10% for over a year still burned about 10–15% less energy a day than their new size predicts [2][3]. One year after a diet, leptin, ghrelin and other appetite hormones, and hunger itself, were still changed [4]. (Whether _resting_ burn stays low is disputed [5].)
 - **No test measures your range directly.** You find the lower edge from the signals in section 4. No good study shows that holding a weight for a set number of months "resets" the set point. What is known to work is a few habits plus regular weighing (section 6).
 
-## 2. Why the weight came back last time (most likely)
+## 2. Why the weight came back last time (unknown)
 
-- **Lost muscle drives the hunger.** In a re-analysis of the Minnesota starvation study, how much lean mass the men lost, not how much fat, predicted how much they overate afterwards. The overeating went on after fat was back, until lean mass was back too, so fat **overshot** where it started ("collateral fattening") [6]. The risk of ending up fatter is greater in lean people [6].
+The explanations below are hypotheses. You ate lots of protein and got stronger, so muscle loss is the least likely one for you. Other things can explain it without any set point: after a cut, intake rises above maintenance for a while, and the scale also gains water and food weight, and "90% of my old weight" can include muscle you gained. A waist measurement and photos separate fat from the rest better than the scale.
+
+- **Lost muscle may drive the hunger (hypothesis).** In a re-analysis of the Minnesota starvation study, how much lean mass the men lost, not how much fat, predicted how much they overate afterwards. The overeating went on after fat was back, until lean mass was back too, so fat **overshot** where it started ("collateral fattening") [6]. The risk of ending up fatter is greater in lean people [6].
 - **Post-diet binges are common.** In a survey of 45 male bodybuilders, 46% binged after competitions and 85% regained weight [7].
 - **Rigid "all or nothing" dieting** is linked with more and worse binges than flexible control (a planned treat is fine; one slip doesn't end the day) [8][9]. Studies of people with binge eating disorder are less clear [8].
 
-So keeping muscle, and ending the cut before you are deep below your range, is what prevents the rebound.
+None of this is proven to prevent a rebound.
 
 ## 3. Keeping muscle during the cut
 
