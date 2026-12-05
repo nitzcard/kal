@@ -29,7 +29,7 @@ export function Select<T extends string>({
         <SelectValue className={s.value} />
         <Icon name="down" size={16} />
       </Button>
-      <Popover className={`${s.popover} pop-bottom`}>
+      <Popover className={s.popover}>
         <ListBox className={s.list}>
           {options.map((o) => (
             <ListBoxItem key={o.value} id={o.value} textValue={o.label} className={s.option} onPressStart={ripple}>

@@ -1346,7 +1346,7 @@ textarea::placeholder {
   }
 }
 
-/* One-handed use: on a phone every popover (select, calendar, (i) bubble) opens as a sheet at the bottom, in reach of the thumb. */
+/* One-handed use: on a phone every popover (calendar) opens as a sheet at the bottom, in reach of the thumb. */
 @media (max-width: 699px) {
   .pop-bottom {
     position: fixed !important;
