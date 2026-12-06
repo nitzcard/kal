@@ -94,8 +94,8 @@ export async function handleApi(req: Request, env: Env): Promise<Response> {
     if (route === 'GET /api/diary') return json({ user, ...(await db.loadDiary(env.DB, user)) })
 
     if (route === 'GET /api/research') {
-      const { fetchedAt } = await db.loadResearchRun(env.DB)
-      return json({ papers: await db.loadResearch(env.DB), fetchedAt, canRefresh: !!env.GITHUB_TOKEN })
+      const { fetchedAt, running } = await db.loadResearchRun(env.DB)
+      return json({ papers: await db.loadResearch(env.DB), fetchedAt, running, canRefresh: !!env.GITHUB_TOKEN })
     }
     if (route === 'POST /api/research/refresh') {
       if (!env.GITHUB_TOKEN || !env.GITHUB_REPO) return json({ error: 'not configured' }, 501)

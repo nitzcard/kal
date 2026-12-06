@@ -21,7 +21,7 @@ export const TOPIC_QUERIES: Record<ResearchTopic, string> = {
   training:
     '("Resistance Training"[mh] OR "Exercise"[mh] OR "Muscle Strength"[mh] OR "High-Intensity Interval Training"[mh] OR "Physical Endurance"[mh] OR "Athletic Performance"[mh])',
   physio:
-    '("Physical Therapy Modalities"[mh] OR "Exercise Therapy"[mh] OR "Physical Therapy Specialty"[mh] OR "Musculoskeletal Manipulations"[mh] OR "Athletic Injuries/rehabilitation"[mh])',
+    '("Physical Therapy Modalities"[mh] OR "Exercise Therapy"[mh] OR "Physical Therapy Specialty"[mh] OR "Musculoskeletal Manipulations"[mh] OR "Athletic Injuries"[mh] OR "Rehabilitation"[mh] OR "Sports Medicine"[mh] OR "Recovery of Function"[mh] OR "Return to Sport"[mh] OR "Muscle Soreness"[mh] OR "Tendinopathy"[mh] OR "Cryotherapy"[mh] OR "Musculoskeletal Pain/therapy"[mh])',
 }
 
 /** The quality bar every query shares: strong designs only, in people, with an abstract, nothing retracted. */
@@ -279,7 +279,15 @@ export function insertSql(papers: ResearchPaper[]): string {
 
 /** Records when the job last finished, so the page can show it even on a day with nothing new. */
 export function finishedSql(at: string): string {
-  return `INSERT INTO research_run (id, fetched_at) VALUES (1, ${sqlString(at)}) ON CONFLICT (id) DO UPDATE SET fetched_at = excluded.fetched_at;\n`
+  return `INSERT INTO research_run (id, fetched_at, stage, percent, progress_at) VALUES (1, ${sqlString(at)}, 'done', 100, ${sqlString(at)}) ON CONFLICT (id) DO UPDATE SET fetched_at = excluded.fetched_at, stage = 'done', percent = 100, progress_at = excluded.progress_at;\n`
+}
+
+/** Where the running job is, for the bar on the Research page. */
+export type JobStage = 'find' | 'write'
+
+export function progressSql(stage: JobStage, percent: number, at: string): string {
+  const p = Math.max(0, Math.min(99, Math.round(percent)))
+  return `INSERT INTO research_run (id, stage, percent, progress_at) VALUES (1, '${stage}', ${p}, ${sqlString(at)}) ON CONFLICT (id) DO UPDATE SET stage = excluded.stage, percent = excluded.percent, progress_at = excluded.progress_at;\n`
 }
 
 /** PMIDs as a SQL list; they are digits only, checked here so nothing else ever reaches the query. */

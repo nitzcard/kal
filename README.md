@@ -117,6 +117,10 @@ Keys are stored in `localStorage` (they never go to the Kal server) and sent str
 
 ## Daily research job
 
+Topics: nutrition, gym, and physio, which covers physiotherapy, sports injuries, rehabilitation, return to sport, muscle soreness and recovery.
+
+`.github/workflows/cleanup.yml` deletes workflow runs older than 14 days every Sunday, so the Actions tab and logs don't pile up. Migration `0008` cleared the studies stored in the old format; the next fetch refills them.
+
 `.github/workflows/research.yml` runs `scripts/research.ts` every day at 03:17 UTC (or by hand from the Actions tab, with how many days to look back). It uses no paid AI and no keys beyond the Cloudflare secrets `deploy.yml` already has.
 
 1. **Find:** asks PubMed (NCBI E-utilities, free) for studies whose MeSH headings were added in the last 3 days, once per topic: nutrition, gym (training), physio. It searches by indexing date (`datetype=mhda`), so each study's topic, design and "Humans" tag are already known. The overlap with yesterday's run is skipped (already stored).
@@ -128,7 +132,9 @@ Keys are stored in `localStorage` (they never go to the Kal server) and sent str
 3. **Summarize:** sends each study's title and abstract (public text, nothing about you) to the free Pollinations AI (`text.pollinations.ai`, the same service as the app's free food estimate). It asks for a simple title, a 2-sentence description, the conclusion, and a low / medium / high quality rating with a one-line reason (judged from the design, number of people or studies, and how clear the result is), in English and Hebrew. Requests are spaced 16 s apart and retried when the service is busy. If it fails, the study is stored without a card and the page shows the English title and the abstract's conclusion instead.
 4. **Store:** inserts the studies into the `research` table in D1 with `wrangler d1 execute`. Studies older than a year are deleted. `GET /api/research` returns the newest 300 to any signed-in account.
 
-**Fetch now** (in the (i)): `POST /api/research/refresh` asks GitHub to run the workflow with 14 days back, at most once per 15 minutes; the job takes about 20 minutes. It needs a one-time setup: a GitHub fine-grained token for this repository with _Actions: read and write_, saved with `npx wrangler secret put GITHUB_TOKEN` (the repository name is `GITHUB_REPO` in `wrangler.jsonc`). Without it the button says so. The job writes the finish time into the one-row `research_run` table, even on a day with nothing new.
+While a job runs, the Research page shows a progress bar with its stage (waiting, searching PubMed, writing summaries) and percent, and the studies appear as each one is stored. The job reports into `research_run` (`stage`, `percent`, `progress_at`); a job silent for 20 minutes counts as stopped. **Fetch now** (in the (i)) is disabled meanwhile.
+
+**Fetch now** (in the (i)): `POST /api/research/refresh` asks GitHub to run the workflow with 14 days back, at most once per 15 minutes; the job takes about 20 minutes (14 days back). It needs a one-time setup: a GitHub fine-grained token for this repository with _Actions: read and write_, saved with `npx wrangler secret put GITHUB_TOKEN` (the repository name is `GITHUB_REPO` in `wrangler.jsonc`). Without it the button says so. The job writes the finish time into the one-row `research_run` table, even on a day with nothing new.
 
 Run it yourself with `npm run research -- --dry-run` (print only), `--local` (local database) or `--days 14` (look further back, e.g. to fill the page the first time).
 

@@ -12,6 +12,9 @@ on:
         description: 'Days to look back (1–60)'
         default: '3'
 
+permissions:
+  contents: read
+
 concurrency:
   group: research
   cancel-in-progress: false

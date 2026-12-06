@@ -182,19 +182,40 @@ export async function loadResearch(db: D1Database) {
     .filter((p) => p !== null)
 }
 
-/** When the research job last finished and when a refresh was last requested (ISO timestamps), if ever. */
-export async function loadResearchRun(db: D1Database) {
-  const row = await db.prepare('SELECT fetched_at, requested_at FROM research_run WHERE id = 1').first()
-  const parsed = z.object({ fetched_at: z.nullable(z.string()), requested_at: z.nullable(z.string()) }).safeParse(row)
-  return parsed.success
-    ? { fetchedAt: parsed.data.fetched_at, requestedAt: parsed.data.requested_at }
-    : { fetchedAt: null, requestedAt: null }
+/** A job that has not reported for this long is taken as stopped, so a crashed one never leaves the bar stuck. */
+const JOB_STALE_MS = 20 * 60_000
+
+const runRow = z.object({
+  fetched_at: z.nullable(z.string()),
+  requested_at: z.nullable(z.string()),
+  stage: z.nullable(z.string()),
+  percent: z.nullable(z.number()),
+  progress_at: z.nullable(z.string()),
+})
+
+/**
+ * When the research job last finished and when a refresh was last requested (ISO timestamps), if ever, and
+ * `running`: where the job is now, or null when none is running.
+ */
+export async function loadResearchRun(db: D1Database, now = Date.now()) {
+  const row = await db
+    .prepare('SELECT fetched_at, requested_at, stage, percent, progress_at FROM research_run WHERE id = 1')
+    .first()
+  const r = runRow.safeParse(row)
+  if (!r.success) return { fetchedAt: null, requestedAt: null, running: null }
+  const { fetched_at, requested_at, stage, percent, progress_at } = r.data
+  const live = stage && stage !== 'done' && progress_at && now - Date.parse(progress_at) < JOB_STALE_MS
+  return {
+    fetchedAt: fetched_at,
+    requestedAt: requested_at,
+    running: live ? { stage, percent: percent ?? 0 } : null,
+  }
 }
 
 export async function markResearchRequested(db: D1Database, at: string) {
   await db
     .prepare(
-      'INSERT INTO research_run (id, requested_at) VALUES (1, ?1) ON CONFLICT (id) DO UPDATE SET requested_at = excluded.requested_at',
+      "INSERT INTO research_run (id, requested_at, stage, percent, progress_at) VALUES (1, ?1, 'queued', 0, ?1) ON CONFLICT (id) DO UPDATE SET requested_at = excluded.requested_at, stage = 'queued', percent = 0, progress_at = excluded.progress_at",
     )
     .bind(at)
     .run()

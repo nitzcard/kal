@@ -21,6 +21,7 @@ import {
   insertSql,
   parseArticles,
   parseCard,
+  progressSql,
   pickBest,
   pmidList,
   SUMMARY_SYSTEM,
@@ -143,7 +144,18 @@ async function summarize(c: Candidate): Promise<ResearchCard | null> {
   return null
 }
 
+const now = () => new Date().toISOString()
+
+/** Run SQL against D1 (not on a dry run). */
+function runSql(sql: string) {
+  if (dryRun) return
+  const file = join(mkdtempSync(join(tmpdir(), 'kal-research-')), 'step.sql')
+  writeFileSync(file, sql)
+  d1(['--file', file])
+}
+
 async function main() {
+  runSql(progressSql('find', 2, now()))
   const added = new Date().toISOString().slice(0, 10)
   const topicsOf = new Map<string, ResearchTopic[]>()
   for (const topic of researchTopics) {
@@ -159,23 +171,24 @@ async function main() {
     .filter((c) => c !== null)
   const best = pickBest(candidates)
   log(`Quality: ${candidates.length} pass, keeping the best ${best.length}`)
+  runSql(progressSql('write', 10, now()))
 
   const papers: ResearchPaper[] = []
+  // Each study is stored as soon as it is written, with the progress, so a stopped job keeps what it did.
   for (const [i, c] of best.entries()) {
     if (i > 0) await sleep(AI_GAP_MS)
-    const summary = await summarize(c)
-    const paper = toPaper(c, summary)
+    const card = await summarize(c)
+    const paper = toPaper(c, card)
     if (paper) papers.push(paper)
-    log(`${summary ? '✓' : '·'} ${c.design} ${c.pmid} ${c.title.slice(0, 80)}`)
+    log(`${card ? '✓' : '·'} ${c.design} ${c.pmid} ${c.title.slice(0, 80)}`)
+    runSql(insertSql(paper ? [paper] : []) + progressSql('write', 10 + (85 * (i + 1)) / best.length, now()))
   }
 
   if (dryRun) {
     log(JSON.stringify(papers, null, 2))
     return
   }
-  const file = join(mkdtempSync(join(tmpdir(), 'kal-research-')), 'insert.sql')
-  writeFileSync(file, insertSql(papers) + finishedSql(new Date().toISOString()))
-  d1(['--file', file])
+  runSql(finishedSql(now()))
   log(`Stored ${papers.length} studies (${papers.filter((p) => p.card).length} with an AI card)`)
 }
 

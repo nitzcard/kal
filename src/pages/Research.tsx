@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useEffectEvent, useState } from 'react'
 import { z } from 'zod/mini'
 import { Link } from 'react-aria-components'
 import { api } from '../lib/api'
@@ -8,6 +8,7 @@ import { parseRows, researchPaperSchema, researchTopics, type ResearchPaper, typ
 import { Button } from '../components/Button'
 import { Chips } from '../components/Chips'
 import { InfoTip } from '../components/InfoTip'
+import { Meter } from '../components/Meter'
 import { PageTitle } from '../components/PageTitle'
 
 type Filter = ResearchTopic | 'all'
@@ -16,6 +17,12 @@ const TOPIC_LABEL: Record<ResearchTopic, DictKey> = {
   nutrition: 'topicNutrition',
   training: 'topicTraining',
   physio: 'topicPhysio',
+}
+const POLL_MS = 8000
+const STAGE_LABEL: Record<string, DictKey> = {
+  queued: 'researchStageQueued',
+  find: 'researchStageFind',
+  write: 'researchStageWrite',
 }
 const QUALITY_LABEL: Record<NonNullable<ResearchPaper['card']>['quality'], DictKey> = {
   low: 'qualityLow',
@@ -32,20 +39,30 @@ interface ResearchData {
   papers: ResearchPaper[]
   /** ISO time the job last finished, or null if it never has. */
   fetchedAt: string | null
+  /** Where the job is now, or null when none is running. */
+  running: { stage: string; percent: number } | null
 }
 
-const researchBody = z.object({ papers: z.array(z.unknown()), fetchedAt: z.nullish(z.string()) })
+const researchBody = z.object({
+  papers: z.array(z.unknown()),
+  fetchedAt: z.nullish(z.string()),
+  running: z.nullish(z.object({ stage: z.string(), percent: z.number() })),
+})
 
 async function fetchResearch(): Promise<ResearchData> {
   const body = researchBody.safeParse(await (await api('GET', '/api/research')).json())
-  if (!body.success) return { papers: [], fetchedAt: null }
-  return { papers: parseRows(researchPaperSchema, body.data.papers).rows, fetchedAt: body.data.fetchedAt ?? null }
+  if (!body.success) return { papers: [], fetchedAt: null, running: null }
+  return {
+    papers: parseRows(researchPaperSchema, body.data.papers).rows,
+    fetchedAt: body.data.fetchedAt ?? null,
+    running: body.data.running ?? null,
+  }
 }
 
 type RefreshState = 'idle' | 'sending' | 'started' | 'busy' | 'off' | 'failed'
 
 /** The (i) content: where studies come from, and a button that starts the job right now. */
-function ResearchInfo() {
+function ResearchInfo({ running, onStarted }: { running: boolean; onStarted: () => void }) {
   const { t } = useT()
   const [state, setState] = useState<RefreshState>('idle')
   const refresh = async () => {
@@ -53,6 +70,7 @@ function ResearchInfo() {
     try {
       await api('POST', '/api/research/refresh')
       setState('started')
+      onStarted()
     } catch (e) {
       const status = e instanceof Error ? e.message.slice(-3) : ''
       setState(status === '429' ? 'busy' : status === '501' ? 'off' : 'failed')
@@ -77,7 +95,7 @@ function ResearchInfo() {
       </ul>
       <p className="small">{t('researchInfoQuality')}</p>
       <p className="muted small">{t('researchInfoAi')}</p>
-      <Button className="btn" isDisabled={state === 'sending'} onPress={() => void refresh()}>
+      <Button className="btn" isDisabled={state === 'sending' || running} onPress={() => void refresh()}>
         {t(state === 'sending' ? 'researchRefreshing' : 'researchRefresh')}
       </Button>
       {key && (
@@ -96,15 +114,19 @@ export default function Research() {
   const [failed, setFailed] = useState(false)
   const [filter, setFilter] = useState<Filter>('all')
 
-  useEffect(() => {
-    let current = true
+  const reload = () => {
     fetchResearch()
-      .then((d) => current && setData(d))
-      .catch(() => current && setFailed(true))
-    return () => {
-      current = false
-    }
-  }, [])
+      .then(setData)
+      .catch(() => setFailed(true))
+  }
+  const poll = useEffectEvent(reload)
+  useEffect(() => poll(), [])
+  // While the job runs, look again every few seconds: the bar moves and the studies appear as they are stored.
+  const running = !!data?.running
+  useEffect(() => {
+    const timer = running ? setInterval(poll, POLL_MS) : undefined
+    return () => clearInterval(timer)
+  }, [running])
 
   const shown = data?.papers.filter((p) => filter === 'all' || p.topics.includes(filter)) ?? []
 
@@ -113,10 +135,23 @@ export default function Research() {
       <div className="row">
         <PageTitle>{t('navResearch')}</PageTitle>
         <InfoTip label={t('researchAbout')}>
-          <ResearchInfo />
+          <ResearchInfo running={!!data?.running} onStarted={reload} />
         </InfoTip>
       </div>
-      {data && (
+      {data?.running && (
+        <Meter
+          label={t('researchRunning')}
+          value={data.running.percent}
+          valueText={`${data.running.percent}%`}
+          className="job-progress"
+        >
+          <p className="small row">
+            <span>{t(STAGE_LABEL[data.running.stage] ?? 'researchStageWrite')}</span>
+            <span className="muted num">{data.running.percent}%</span>
+          </p>
+        </Meter>
+      )}
+      {data && !data.running && (
         <p className="muted small">
           {data.fetchedAt ? t('researchLast', { when: formatDateTime(data.fetchedAt, lang) }) : t('researchNever')}
         </p>

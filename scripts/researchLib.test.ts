@@ -10,6 +10,7 @@ import {
   insertSql,
   parseArticles,
   parseCard,
+  progressSql,
   participants,
   pickBest,
   pmidList,
@@ -196,7 +197,13 @@ describe('storing', () => {
   })
 
   it('records the finish time', () => {
-    expect(finishedSql('2026-12-05T03:20:00.000Z')).toContain("VALUES (1, '2026-12-05T03:20:00.000Z')")
+    expect(finishedSql('2026-12-05T03:20:00.000Z')).toContain("VALUES (1, '2026-12-05T03:20:00.000Z', 'done', 100")
+  })
+
+  it('writes the progress, never reaching 100 before the job is finished', () => {
+    expect(progressSql('write', 52.4, '2026-12-05T03:20:00.000Z')).toContain("'write', 52, '2026-12-05T03:20:00.000Z'")
+    expect(progressSql('write', 100, '2026-12-05T03:20:00.000Z')).toContain("'write', 99,")
+    expect(finishedSql('2026-12-05T03:20:00.000Z')).toContain("'done', 100")
   })
 
   it('lets only digits into the PMID list', () => {

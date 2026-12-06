@@ -59,6 +59,13 @@ describe('Research', () => {
     expect(screen.getByText('Big review.')).toBeTruthy()
   })
 
+  it('shows a progress bar while the job runs', async () => {
+    fakeServer().researchRunning = { stage: 'write', percent: 40 }
+    render(<Research />)
+    expect(await screen.findByText('Writing the summaries…')).toBeTruthy()
+    expect(screen.getByRole('meter', { name: 'Fetching studies' }).getAttribute('aria-valuenow')).toBe('40')
+  })
+
   it('filters by topic', async () => {
     fakeServer().research = [paper('1', { topics: ['nutrition'] }), paper('2', { topics: ['physio', 'training'] })]
     render(<Research />)

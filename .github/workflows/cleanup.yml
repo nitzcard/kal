@@ -1,0 +1,25 @@
+# Keeps the Actions tab small: every week, delete workflow runs (and their logs) older than 14 days.
+# Deploy runs on every push and Research runs every day, so they would otherwise pile up for 90 days.
+name: Cleanup
+
+on:
+  schedule:
+    - cron: '41 4 * * 0'
+  workflow_dispatch:
+
+permissions:
+  actions: write
+
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Delete old runs
+        run: |
+          cutoff=$(date -u -d '14 days ago' +%F)
+          gh api --paginate "repos/${REPO}/actions/runs?per_page=100&created=<${cutoff}" --jq '.workflow_runs[].id' |
+            xargs -r -I{} gh api -X DELETE "repos/${REPO}/actions/runs/{}"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}

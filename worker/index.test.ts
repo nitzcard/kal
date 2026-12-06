@@ -269,6 +269,25 @@ describe('research', () => {
     expect(body).toMatchObject({ fetchedAt: '2026-12-05T03:20:00.000Z', canRefresh: false })
   })
 
+  it('reports a running job, but not a finished or a stopped one', async () => {
+    const { env, sqlite } = await server()
+    const { cookie } = await signIn(env)
+    const run = async (): Promise<{ running: unknown }> =>
+      (await call(env, 'GET', '/api/research', undefined, { Cookie: cookie })).json()
+    const set = (stage: string, at: string) =>
+      sqlite
+        .prepare(
+          'INSERT INTO research_run (id, stage, percent, progress_at) VALUES (1, ?, 40, ?) ON CONFLICT (id) DO UPDATE SET stage = excluded.stage, percent = 40, progress_at = excluded.progress_at',
+        )
+        .run(stage, at)
+    set('write', new Date().toISOString())
+    expect((await run()).running).toEqual({ stage: 'write', percent: 40 })
+    set('done', new Date().toISOString())
+    expect((await run()).running).toBeNull()
+    set('write', new Date(Date.now() - 30 * 60_000).toISOString())
+    expect((await run()).running).toBeNull()
+  })
+
   it('starts the workflow on request, but not twice in a row, and not without a token', async () => {
     const { env } = await server()
     const { cookie } = await signIn(env)

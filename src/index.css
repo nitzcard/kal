@@ -163,6 +163,11 @@ p {
 .row:has(> .page-title) {
   padding-top: 10px;
 }
+/* The title's letters sit below the middle of its line box, so the (i) is nudged down to meet them. */
+.row > .page-title ~ .icon-btn {
+  position: relative;
+  top: 4px;
+}
 
 /* Floating pill navigation */
 .nav {
@@ -1465,6 +1470,15 @@ textarea::placeholder {
 }
 
 /* ---------- research ---------- */
+.job-progress {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.job-progress p {
+  justify-content: space-between;
+  margin: 0;
+}
 .research-list {
   display: flex;
   flex-direction: column;
