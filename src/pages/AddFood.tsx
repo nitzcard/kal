@@ -385,7 +385,7 @@ function SearchTab({
   const foods = useStore((s) => s.foods)
   const [q, setQ] = useState('')
   const [online, setOnline] = useState<OffProduct[] | null>(null)
-  const [tzFound, setTzFound] = useState<{ term: string; rows: TzFood[] }>({ term: '', rows: [] })
+  const [tzFound, setTzFound] = useState<{ term: string; rows: TzFood[]; failed?: boolean }>({ term: '', rows: [] })
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [picked, setPicked] = useState<Per100 | null>(null)
@@ -419,9 +419,10 @@ function SearchTab({
     setError('')
   }
 
-  // Tzameret is fast and covers plain and Israeli foods, so it runs on every typing pause; failures stay silent.
+  // Tzameret is fast and covers plain and Israeli foods, so it runs on every typing pause; a failure shows a short note.
   const tzTerm = picked ? '' : q.trim()
   const tz = tzFound.term === tzTerm ? tzFound.rows : []
+  const tzFailed = tzFound.term === tzTerm && tzFound.failed === true
   useEffect(() => {
     const ctrl = new AbortController()
     const timer =
@@ -429,7 +430,7 @@ function SearchTab({
         ? setTimeout(() => {
             searchTzameret(tzTerm, lang, ctrl.signal).then(
               (rows) => !ctrl.signal.aborted && setTzFound({ term: tzTerm, rows }),
-              () => {},
+              () => !ctrl.signal.aborted && setTzFound({ term: tzTerm, rows: [], failed: true }),
             )
           }, TZ_SEARCH_MS)
         : undefined
@@ -504,13 +505,22 @@ function SearchTab({
 
   return (
     <div className="tab-body">
-      <SearchField
-        label={t('searchLabel')}
-        value={q}
-        onChange={reset}
-        onSubmit={() => void runOnline()}
-        placeholder={t('searchPlaceholder')}
-      />
+      <div className="search-row">
+        <SearchField
+          label={t('searchLabel')}
+          value={q}
+          onChange={reset}
+          onSubmit={() => void runOnline()}
+          placeholder={t('searchPlaceholder')}
+        />
+        {q.trim() && (
+          <InfoTip label={t('searchAbout')}>
+            <p className="small">{t('searchInfoOrder')}</p>
+            <p className="small">{t('searchInfoOnline')}</p>
+            <p className="muted small">{t('searchInfoTrust')}</p>
+          </InfoTip>
+        )}
+      </div>
       <div className="food-list">
         {history.length > 0 && (
           <HistoryList
@@ -533,6 +543,7 @@ function SearchTab({
         )}
         {local.length > 0 && <ResultList title={t('builtIn')} rows={local} onPick={setPicked} />}
         {tzRows.length > 0 && <ResultList title={t('tzameret')} rows={tzRows} onPick={setPicked} />}
+        {tzFailed && <p className="muted small">{t('tzameretFailed')}</p>}
         {(busy || online || error) && (
           <div>
             <h3 className="list-title">
@@ -555,13 +566,6 @@ function SearchTab({
             )}
             {onlineRows.length > 0 && <ResultList rows={onlineRows} onPick={setPicked} />}
           </div>
-        )}
-        {q.trim() && (
-          <InfoTip label={t('searchAbout')}>
-            <p className="small">{t('searchInfoOrder')}</p>
-            <p className="small">{t('searchInfoOnline')}</p>
-            <p className="muted small">{t('searchInfoTrust')}</p>
-          </InfoTip>
         )}
       </div>
     </div>

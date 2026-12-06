@@ -1473,3 +1473,9 @@ textarea::placeholder {
   align-self: flex-start;
   color: var(--accent);
 }
+
+.search-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}

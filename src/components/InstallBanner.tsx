@@ -5,6 +5,9 @@ import { toast } from '../lib/toast'
 import { Button } from './Button'
 import { Icon } from './ui'
 
+/** Phones and tablets only: on a desktop the install button in Settings is enough. */
+const isTouch = () => window.matchMedia?.('(pointer: coarse)').matches ?? false
+
 const DISMISSED_KEY = 'kal-install-dismissed'
 
 /** A one-line, dismissible suggestion to install the app. Shown only where installing is possible and not yet done. */
@@ -12,7 +15,7 @@ export function InstallBanner() {
   const { t } = useT()
   const { installed, canPrompt, install } = useInstall()
   const [dismissed, setDismissed] = useState(() => localStorage.getItem(DISMISSED_KEY) === '1')
-  if (installed || dismissed || !(canPrompt || isIos())) return null
+  if (installed || dismissed || !isTouch() || !(canPrompt || isIos())) return null
 
   const dismiss = () => {
     localStorage.setItem(DISMISSED_KEY, '1')

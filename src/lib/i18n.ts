@@ -82,6 +82,7 @@ const en = {
   foodRemoved: 'Removed {name}',
   builtIn: 'Common foods',
   tzameret: 'Ministry of Health',
+  tzameretFailed: 'Ministry of Health database didn’t respond.',
   online: 'Open Food Facts',
   noResults: 'No results',
   per100: 'per 100 g',
@@ -200,7 +201,7 @@ const en = {
   freeNote:
     'The free service needs no key but is limited to about one estimate per 45 seconds, and is less accurate. Your food descriptions are sent to pollinations.ai.',
   installApp: 'Install app',
-  installSuggest: 'Install Kal on your phone',
+  installSuggest: 'Install Kal',
   installManual: 'Use your browser menu: Share → Add to Home Screen.',
   data: 'Data',
   export: 'Export backup',
@@ -376,6 +377,7 @@ const he: Record<DictKey, Msg> = {
   foodRemoved: '{name} הוסר',
   builtIn: 'מזונות נפוצים',
   tzameret: 'משרד הבריאות',
+  tzameretFailed: 'מאגר משרד הבריאות לא הגיב.',
   online: 'Open Food Facts',
   noResults: 'אין תוצאות',
   per100: 'ל-100 ג׳',
@@ -493,7 +495,7 @@ const he: Record<DictKey, Msg> = {
   freeNote:
     'השירות החינמי לא דורש מפתח אך מוגבל להערכה אחת לכ-45 שניות, ופחות מדויק. תיאורי המזון נשלחים ל-pollinations.ai.',
   installApp: 'התקנת האפליקציה',
-  installSuggest: 'להתקין את Kal בטלפון',
+  installSuggest: 'להתקין את Kal',
   installManual: 'בתפריט הדפדפן: שיתוף ← הוספה למסך הבית.',
   data: 'נתונים',
   export: 'ייצוא גיבוי',
