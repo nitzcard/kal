@@ -165,8 +165,8 @@ export function MacroBar({
 export function MacroLines({ m }: { m: { protein: number; carbs: number; fat: number; fiber?: number } }) {
   const { t, n } = useT()
   const rows = [
-    ['🥩', 'protein', m.protein],
-    ['🍞', 'carbs', m.carbs],
+    ['💪', 'protein', m.protein],
+    ['🌾', 'carbs', m.carbs],
     ['🥑', 'fat', m.fat],
     ['🌿', 'fiber', m.fiber ?? 0],
   ] as const

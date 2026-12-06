@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
 import { uid, useStore } from '../store'
 import { useT, type DictKey } from '../lib/i18n'
@@ -88,6 +89,25 @@ export default function AddFood({
     setBatches((b) => [...b, list])
   }
 
+  // The status line is always there, so screen readers announce what appears in it.
+  const addedBar = (
+    <div className={last ? 'added-bar' : 'sr-only'}>
+      <span className="added-text" role="status">
+        {addedText}
+      </span>
+      {last && (
+        <>
+          <Button className="link" onPress={undo}>
+            {t('undo')}
+          </Button>
+          <Button className="btn primary" onPress={onDone}>
+            {t('done')}
+          </Button>
+        </>
+      )}
+    </div>
+  )
+
   return (
     <div className="add-food">
       <Chips
@@ -97,22 +117,7 @@ export default function AddFood({
         onChange={setMeal}
         options={MEALS.map((m) => ({ value: m, label: t(m) }))}
       />
-      {/* The status line is always there, so screen readers announce what appears in it. */}
-      <div className={last ? 'added-bar' : 'sr-only'}>
-        <span className="added-text" role="status">
-          {addedText}
-        </span>
-        {last && (
-          <>
-            <Button className="link" onPress={undo}>
-              {t('undo')}
-            </Button>
-            <Button className="btn primary" onPress={onDone}>
-              {t('done')}
-            </Button>
-          </>
-        )}
-      </div>
+      {mode !== 'search' && addedBar}
       <SegmentedTabs
         label={t('addMethod')}
         value={mode}
@@ -122,7 +127,7 @@ export default function AddFood({
             value: 'search',
             icon: 'search',
             label: t('tabSearch'),
-            content: <SearchTab meal={meal} onAdd={(i) => add([i])} />,
+            content: <SearchTab meal={meal} onAdd={(i) => add([i])} banner={mode === 'search' ? addedBar : null} />,
           },
           {
             value: 'ai',
@@ -378,8 +383,10 @@ const TZ_SEARCH_MS = 400
 function SearchTab({
   meal,
   onAdd,
+  banner,
 }: {
   meal: Meal
+  banner: ReactNode
   onAdd: (i: Macros & { name: string; amount?: string; source: FoodSource }) => void
 }) {
   const { t, lang } = useT()
@@ -522,6 +529,7 @@ function SearchTab({
           </InfoTip>
         )}
       </div>
+      {banner}
       <div className="food-list">
         {history.length > 0 && (
           <HistoryList
