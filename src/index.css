@@ -157,6 +157,12 @@ p {
   letter-spacing: -0.03em;
   padding: 10px 2px 2px;
 }
+.row > .page-title {
+  padding-block: 0;
+}
+.row:has(> .page-title) {
+  padding-top: 10px;
+}
 
 /* Floating pill navigation */
 .nav {
