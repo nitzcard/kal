@@ -132,33 +132,6 @@ export default function SettingsPage() {
       <PageTitle>{t('settingsTitle')}</PageTitle>
 
       <section className="card form">
-        <h2 className="sr-only">{t('appearance')}</h2>
-        <div className="grid2">
-          <Segmented
-            label={t('language')}
-            showLabel
-            value={settings.lang}
-            onChange={(lang) => setSettings({ lang })}
-            options={[
-              { value: 'he', label: 'עברית' },
-              { value: 'en', label: 'English' },
-            ]}
-          />
-          <Segmented
-            label={t('theme')}
-            showLabel
-            value={settings.theme}
-            onChange={(theme) => setSettings({ theme })}
-            options={[
-              { value: 'system', label: t('themeSystem') },
-              { value: 'light', label: t('themeLight') },
-              { value: 'dark', label: t('themeDark') },
-            ]}
-          />
-        </div>
-      </section>
-
-      <section className="card form">
         <h2>{t('profile')}</h2>
         <Segmented
           label={t('sex')}
@@ -280,6 +253,33 @@ export default function SettingsPage() {
       </section>
 
       <section className="card form">
+        <h2 className="sr-only">{t('appearance')}</h2>
+        <div className="grid2">
+          <Segmented
+            label={t('language')}
+            showLabel
+            value={settings.lang}
+            onChange={(lang) => setSettings({ lang })}
+            options={[
+              { value: 'he', label: 'עברית' },
+              { value: 'en', label: 'English' },
+            ]}
+          />
+          <Segmented
+            label={t('theme')}
+            showLabel
+            value={settings.theme}
+            onChange={(theme) => setSettings({ theme })}
+            options={[
+              { value: 'system', label: t('themeSystem') },
+              { value: 'light', label: t('themeLight') },
+              { value: 'dark', label: t('themeDark') },
+            ]}
+          />
+        </div>
+      </section>
+
+      <section className="card form">
         <h2>{t('ai')}</h2>
         <Select
           label={t('provider')}
@@ -321,35 +321,6 @@ export default function SettingsPage() {
         )}
       </section>
 
-      {user && (
-        <section className="card form">
-          <h2>{t('account')}</h2>
-          <div className="row wrap">
-            <p className="muted small" dir="auto">
-              {t('signedInAs', { name: user })}
-            </p>
-            <Button className="btn soft small" onPress={() => void signOut()}>
-              {t('signOut')}
-            </Button>
-          </div>
-        </section>
-      )}
-
-      {!installed && (
-        <section className="card form">
-          <Button
-            className="btn soft"
-            onPress={() =>
-              void install().then((r) => {
-                if (r === 'manual') toast(t('installManual'))
-              })
-            }
-          >
-            {t('installApp')}
-          </Button>
-        </section>
-      )}
-
       <section className="card form">
         <h2>{t('data')}</h2>
         <p className="muted small">
@@ -386,6 +357,35 @@ export default function SettingsPage() {
           </Button>
         </div>
       </section>
+
+      {user && (
+        <section className="card form">
+          <h2>{t('account')}</h2>
+          <div className="row wrap">
+            <p className="muted small" dir="auto">
+              {t('signedInAs', { name: user })}
+            </p>
+            <Button className="btn soft small" onPress={() => void signOut()}>
+              {t('signOut')}
+            </Button>
+          </div>
+        </section>
+      )}
+
+      {!installed && (
+        <section className="card form">
+          <Button
+            className="btn soft"
+            onPress={() =>
+              void install().then((r) => {
+                if (r === 'manual') toast(t('installManual'))
+              })
+            }
+          >
+            {t('installApp')}
+          </Button>
+        </section>
+      )}
 
       <p className="muted small num">{t('versionFrom', { d: formatDateTime(__BUILT_AT__, settings.lang) })}</p>
 
