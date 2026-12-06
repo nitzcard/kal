@@ -822,7 +822,8 @@ textarea:focus {
 }
 .added-bar {
   position: sticky;
-  bottom: -16px;
+  top: 0;
+  z-index: 1;
   display: flex;
   align-items: center;
   gap: 10px;
@@ -1522,4 +1523,9 @@ textarea::placeholder {
   display: flex;
   align-items: center;
   gap: 4px;
+}
+.macro-lines {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 14px;
 }

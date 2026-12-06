@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
 import { uid, useStore } from '../store'
 import { useT, type DictKey } from '../lib/i18n'
@@ -88,6 +89,25 @@ export default function AddFood({
     setBatches((b) => [...b, list])
   }
 
+  // The status line is always there, so screen readers announce what appears in it.
+  const addedBar = (
+    <div className={last ? 'added-bar' : 'sr-only'}>
+      <span className="added-text" role="status">
+        {addedText}
+      </span>
+      {last && (
+        <>
+          <Button className="link" onPress={undo}>
+            {t('undo')}
+          </Button>
+          <Button className="btn primary" onPress={onDone}>
+            {t('done')}
+          </Button>
+        </>
+      )}
+    </div>
+  )
+
   return (
     <div className="add-food">
       <Chips
@@ -97,6 +117,7 @@ export default function AddFood({
         onChange={setMeal}
         options={MEALS.map((m) => ({ value: m, label: t(m) }))}
       />
+      {mode !== 'search' && addedBar}
       <SegmentedTabs
         label={t('addMethod')}
         value={mode}
@@ -106,7 +127,7 @@ export default function AddFood({
             value: 'search',
             icon: 'search',
             label: t('tabSearch'),
-            content: <SearchTab meal={meal} onAdd={(i) => add([i])} />,
+            content: <SearchTab meal={meal} onAdd={(i) => add([i])} banner={mode === 'search' ? addedBar : null} />,
           },
           {
             value: 'ai',
@@ -139,22 +160,6 @@ export default function AddFood({
           },
         ]}
       />
-      {/* The status line is always there, so screen readers announce what appears in it. */}
-      <div className={last ? 'added-bar' : 'sr-only'}>
-        <span className="added-text" role="status">
-          {addedText}
-        </span>
-        {last && (
-          <>
-            <Button className="link" onPress={undo}>
-              {t('undo')}
-            </Button>
-            <Button className="btn primary" onPress={onDone}>
-              {t('done')}
-            </Button>
-          </>
-        )}
-      </div>
     </div>
   )
 }
@@ -189,7 +194,8 @@ function AiTab({ onAdd, autoFocus }: { onAdd: (items: EstimatedItem[]) => void; 
     t(`prov_${settings.provider}` as DictKey)
       .split(' — ')[0]
       ?.split(' (')[0] ?? settings.provider
-  const canPhoto = supportsImages(settings)
+  const keyed = hasKey(settings)
+  const canPhoto = keyed && supportsImages(settings)
 
   const showError = (e: unknown) => {
     const key = e instanceof AiError ? ERROR_KEYS[e.code] : undefined
@@ -240,7 +246,7 @@ function AiTab({ onAdd, autoFocus }: { onAdd: (items: EstimatedItem[]) => void; 
 
   return (
     <div className="tab-body">
-      {!hasKey(settings) && <p className="notice">{t('aiNoKey')}</p>}
+      {!keyed && <p className="notice">{t('aiNoKey')}</p>}
       <TextField
         label={t('aiLabel')}
         hideLabel
@@ -262,20 +268,22 @@ function AiTab({ onAdd, autoFocus }: { onAdd: (items: EstimatedItem[]) => void; 
         </div>
       )}
       <div className="ai-actions">
-        <FileTrigger
-          acceptedFileTypes={['image/*']}
-          defaultCamera="environment"
-          onSelect={(files) => {
-            const file = files?.[0]
-            if (!file) return
-            setError('')
-            fileToImage(file).then(setImage, showError)
-          }}
-        >
-          <Button className="icon-btn boxed" isDisabled={!canPhoto} aria-label={t('aiPhoto')}>
-            <Icon name="camera" size={20} />
-          </Button>
-        </FileTrigger>
+        {keyed && (
+          <FileTrigger
+            acceptedFileTypes={['image/*']}
+            defaultCamera="environment"
+            onSelect={(files) => {
+              const file = files?.[0]
+              if (!file) return
+              setError('')
+              fileToImage(file).then(setImage, showError)
+            }}
+          >
+            <Button className="icon-btn boxed" isDisabled={!canPhoto} aria-label={t('aiPhoto')}>
+              <Icon name="camera" size={20} />
+            </Button>
+          </FileTrigger>
+        )}
         <Button className="btn primary" onPress={() => void run()} isDisabled={busy || (!text.trim() && !image)}>
           <Icon name="spark" size={18} /> {busy ? t('aiEstimating') : t('aiEstimate')}
         </Button>
@@ -284,7 +292,7 @@ function AiTab({ onAdd, autoFocus }: { onAdd: (items: EstimatedItem[]) => void; 
           <p className="small">
             {settings.provider === 'free' ? t('freeNote') : t('aiKeyInfo', { provider: providerName })}
           </p>
-          {!canPhoto && <p className="small">{t('aiPhotoUnsupported')}</p>}
+          {keyed && !canPhoto && <p className="small">{t('aiPhotoUnsupported')}</p>}
           <p className="muted small">{t('aiHint')}</p>
         </InfoTip>
       </div>
@@ -375,8 +383,10 @@ const TZ_SEARCH_MS = 400
 function SearchTab({
   meal,
   onAdd,
+  banner,
 }: {
   meal: Meal
+  banner: ReactNode
   onAdd: (i: Macros & { name: string; amount?: string; source: FoodSource }) => void
 }) {
   const { t, lang } = useT()
@@ -519,6 +529,7 @@ function SearchTab({
           </InfoTip>
         )}
       </div>
+      {banner}
       <div className="food-list">
         {history.length > 0 && (
           <HistoryList
