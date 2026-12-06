@@ -1510,3 +1510,8 @@ textarea::placeholder {
   align-items: center;
   gap: 4px;
 }
+.macro-lines {
+  display: flex;
+  flex-direction: column;
+  padding-inline-start: 14px;
+}

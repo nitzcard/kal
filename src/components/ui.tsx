@@ -160,3 +160,23 @@ export function MacroBar({
     </Meter>
   )
 }
+
+/** Protein, carbs, fat and fiber, one per line and indented, each with its emoji. */
+export function MacroLines({ m }: { m: { protein: number; carbs: number; fat: number; fiber?: number } }) {
+  const { t, n } = useT()
+  const rows = [
+    ['🥩', 'protein', m.protein],
+    ['🍞', 'carbs', m.carbs],
+    ['🥑', 'fat', m.fat],
+    ['🌿', 'fiber', m.fiber ?? 0],
+  ] as const
+  return (
+    <span className="macro-lines muted small">
+      {rows.map(([emoji, key, v]) => (
+        <span key={key}>
+          <span aria-hidden="true">{emoji}</span> {t(key)} <bdi>{n(v, 1)}</bdi> {t('g')}
+        </span>
+      ))}
+    </span>
+  )
+}

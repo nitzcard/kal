@@ -4,7 +4,7 @@ import { useT } from '../lib/i18n'
 import { addDays, formatLong, todayKey } from '../lib/date'
 import { computeTargets } from '../lib/tdee'
 import { MEALS, type FoodEntry, type Meal } from '../types'
-import { Icon, MacroBar, Ring } from '../components/ui'
+import { Icon, MacroBar, MacroLines, Ring } from '../components/ui'
 import { Sheet } from '../components/Sheet'
 import AddFood from './AddFood'
 import { defaultMeal } from '../lib/meal'
@@ -279,11 +279,8 @@ export default function Diary({
                       <Button className="entry" onPress={() => setEditing(e)}>
                         <span className="entry-main">
                           <span className="entry-name">{e.name}</span>
-                          <span className="muted small">
-                            {e.amount ? `${e.amount} · ` : ''}
-                            {t('protein')} <bdi>{n(e.protein)}</bdi> {t('g')} · {t('fiber')}{' '}
-                            <bdi>{n(e.fiber ?? 0)}</bdi> {t('g')}
-                          </span>
+                          {e.amount && <span className="muted small">{e.amount}</span>}
+                          <MacroLines m={e} />
                         </span>
                         <span className="entry-kcal num">{n(e.kcal)}</span>
                       </Button>
