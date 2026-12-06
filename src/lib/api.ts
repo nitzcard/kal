@@ -56,6 +56,21 @@ export async function signIn(username: string, password: string): Promise<SignIn
   }
 }
 
+export type RegisterResult = 'ok' | 'taken' | 'invalid' | 'unreachable' | 'error'
+
+/** Create an account; on success the server signs it in (sets the session cookie). */
+export async function register(username: string, password: string): Promise<RegisterResult> {
+  try {
+    await api('POST', '/api/register', { username, password })
+    return 'ok'
+  } catch (e) {
+    if (!(e instanceof ApiError)) return 'error'
+    if (e.failure === 'unreachable') return 'unreachable'
+    if (e.message.endsWith(': 409')) return 'taken'
+    return e.message.endsWith(': 400') ? 'invalid' : 'error'
+  }
+}
+
 /** End this device's session. */
 export async function signOut(): Promise<void> {
   await api('POST', '/api/logout')

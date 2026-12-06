@@ -29,8 +29,9 @@ class Statement {
   }
   exec() {
     const stmt = this.db.prepare(this.sql)
-    const results = stmt.columns().length > 0 ? stmt.all(...this.params) : (stmt.run(...this.params), [])
-    return { success: true, results, meta: {} }
+    if (stmt.columns().length > 0) return { success: true, results: stmt.all(...this.params), meta: { changes: 0 } }
+    const { changes } = stmt.run(...this.params)
+    return { success: true, results: [], meta: { changes: Number(changes) } }
   }
 }
 

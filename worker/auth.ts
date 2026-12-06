@@ -1,10 +1,11 @@
 /**
- * Username + password sign-in. Accounts are created by the owner (`npm run user`); there is no sign-up.
+ * Username + password sign-in. Anyone can create an account on the sign-in screen (`register`); the owner can reset a
+ * password or remove an account with `npm run user`.
  *
  * A successful sign-in sets an HttpOnly session cookie holding a random token; the database keeps only its SHA-256.
  * Failed sign-ins are counted per username, and after too many in a short window that username is locked for a while.
  */
-import { DUMMY_HASH, verifyPassword } from './password'
+import { DUMMY_HASH, hashPassword, MIN_PASSWORD_LENGTH, USERNAME_PATTERN, verifyPassword } from './password'
 
 export const SESSION_COOKIE = 'kal_session'
 const SESSION_DAYS = 180
@@ -71,6 +72,11 @@ export async function login(
     return { ok: false, reason: 'invalid' }
   }
 
+  return { ok: true, username, setCookie: await startSession(req, db, username, now) }
+}
+
+/** Creates a session for `username`; returns the Set-Cookie header that carries it. */
+async function startSession(req: Request, db: D1Database, username: string, now: number): Promise<string> {
   const token = hex(crypto.getRandomValues(new Uint8Array(32)))
   await db.batch([
     db
@@ -79,7 +85,32 @@ export async function login(
     db.prepare('DELETE FROM sessions WHERE expires_at <= ?1').bind(now),
     db.prepare('DELETE FROM login_failures WHERE username = ?1').bind(username),
   ])
-  return { ok: true, username, setCookie: sessionCookie(req, token, SESSION_DAYS * 24 * 60 * 60) }
+  return sessionCookie(req, token, SESSION_DAYS * 24 * 60 * 60)
+}
+
+export type RegisterResult =
+  | { ok: true; username: string; setCookie: string }
+  | { ok: false; reason: 'badUsername' | 'badPassword' | 'taken' }
+
+/** Creates an account and signs it in. An existing username is refused, never overwritten. */
+export async function register(
+  req: Request,
+  db: D1Database,
+  usernameInput: string,
+  password: string,
+  now = Date.now(),
+): Promise<RegisterResult> {
+  const username = usernameInput.trim().toLowerCase()
+  if (!USERNAME_PATTERN.test(username)) return { ok: false, reason: 'badUsername' }
+  if (password.length < MIN_PASSWORD_LENGTH) return { ok: false, reason: 'badPassword' }
+  const r = await db
+    .prepare(
+      'INSERT INTO users (username, password_hash, created_at) VALUES (?1, ?2, ?3) ON CONFLICT (username) DO NOTHING',
+    )
+    .bind(username, await hashPassword(password), now)
+    .run()
+  if (!r.meta.changes) return { ok: false, reason: 'taken' }
+  return { ok: true, username, setCookie: await startSession(req, db, username, now) }
 }
 
 /** Ends this device's session; returns the Set-Cookie header that clears the cookie. */

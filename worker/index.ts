@@ -13,7 +13,7 @@ import {
   syncedSettingsSchema,
   weightEntrySchema,
 } from '../src/schema'
-import { authenticate, login, logout } from './auth'
+import { authenticate, login, logout, register } from './auth'
 import * as db from './db'
 
 export interface Env {
@@ -85,6 +85,12 @@ export async function handleApi(req: Request, env: Env): Promise<Response> {
       const r = await login(req, env.DB, username, password)
       if (!r.ok) return json({ error: r.reason }, r.reason === 'locked' ? 429 : 401)
       return json({ user: r.username }, 200, { 'Set-Cookie': r.setCookie })
+    }
+    if (route === 'POST /api/register') {
+      const { username, password } = await readBody(req, loginBody)
+      const r = await register(req, env.DB, username, password)
+      if (!r.ok) return json({ error: r.reason }, r.reason === 'taken' ? 409 : 400)
+      return json({ user: r.username }, 201, { 'Set-Cookie': r.setCookie })
     }
     if (route === 'POST /api/logout') return noContent({ 'Set-Cookie': await logout(req, env.DB) })
 

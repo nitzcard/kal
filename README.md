@@ -7,11 +7,11 @@ A mobile-first calorie & macro diary with weight tracking and a TDEE that learns
 ```bash
 npm install
 npm run db:migrate:local                       # once, and after adding a migration: set up the local D1 database
-npm run user -- add you --local                # once: an account to sign in with locally
+npm run user -- add you --local                # optional: or press Create account on the sign-in screen
 npm run dev      # http://localhost:5173 — the app and the API (Worker + local D1) together
 npm run build    # app in dist/client, Worker in dist/kal
 npm run deploy   # apply D1 migrations, then deploy to Cloudflare Workers (pushing to main deploys too)
-npm run user -- add dana   # give someone an account (see "Adding people")
+npm run user -- add dana   # reset a password or add an account by hand (see "Managing accounts")
 npm run check    # format + lint + typecheck + tests + build — the same gate CI runs (staged files are also formatted/linted on commit)
 ```
 
@@ -36,8 +36,8 @@ The diary lives only in D1 (SQLite); the app holds it in memory while open and n
 
 - **API** (`worker/index.ts`): a Cloudflare Worker serving `/api/*`; everything else is the static app. `GET /api/diary` loads the whole diary; adds, edits and deletes are small requests that the app sends in order in the background, showing the change at once. If a save fails, the app reloads the diary from the server and says so. It also reloads when it comes back to the foreground, so edits from another device show up.
 - **Database** (`migrations/`, `worker/db.ts`): `entries`, `weights`, `profiles`, `foods` and `settings`, every row keyed by the username; `users`, `sessions` and `login_failures` for sign-in.
-- **Sign-in** (`worker/auth.ts`, `worker/password.ts`): username + password. There is no sign-up: the owner adds people with `npm run user` (see [Adding people](#adding-people)) and tells them their password.
-  - Passwords are hashed with PBKDF2-SHA256 (100,000 iterations, a random salt each), on your machine when you add a user.
+- **Sign-in** (`worker/auth.ts`, `worker/password.ts`): username + password. Anyone can create an account: the sign-in screen has a **Create account** button that switches it to a username + password form (`POST /api/register`). A taken username is refused (never overwritten); a new account is signed in straight away. The owner can still reset passwords and remove accounts with `npm run user` (see [Managing accounts](#managing-accounts)).
+  - Passwords are hashed with PBKDF2-SHA256 (100,000 iterations, a random salt each): by the Worker on sign-up, or on your machine with `npm run user`.
   - Signing in sets an HttpOnly, Secure, SameSite cookie with a random token, valid 180 days; the database keeps only its SHA-256. Signing out ends that device's session.
   - After 10 wrong passwords for a username within 15 minutes, that username is locked for the rest of the window. Unknown usernames take as long to reject as wrong passwords, so they can't be told apart.
   - Writes coming from another website's page are refused (Origin check), on top of the SameSite cookie.
@@ -52,17 +52,17 @@ The `kal` D1 database already exists (`wrangler.jsonc`). The GitHub deploy appli
 
 A hidden page lists every Markdown file of the project and reads them in place: open `#/docs` (for example `https://<your-app>/#/docs`), and links between files work. No tab leads there. The files are bundled with the app at build time (`src/lib/docs.ts`), so it always shows the docs of the running version.
 
-## Adding people
+## Managing accounts
 
-There is no sign-up page: only people you add can sign in. Run these from the project folder on your machine. They change the live database, so you need to be logged in to Cloudflare once with `npx wrangler login`.
+People create their own account on the sign-in screen (**Create account**). The commands below are for the owner: resetting a forgotten password, adding an account by hand, listing or removing accounts. Run these from the project folder on your machine. They change the live database, so you need to be logged in to Cloudflare once with `npx wrangler login`.
 
-**Add someone** (or reset their password):
+**Reset a password** (or add someone):
 
 ```bash
 npm run user -- add dana
 ```
 
-Usernames are 4–32 characters: lowercase letters, digits, `.`, `_` and `-` (capitals are turned into lowercase, also when signing in). It asks for the password twice; nothing is shown while you type. Use at least 4 characters. Then tell them the username and password, and they sign in on the site. Running `add` for a username that already exists sets a new password and signs that account out everywhere, so this is also how to reset a forgotten password.
+Usernames are 4–32 characters: lowercase letters, digits, `.`, `_` and `-` (capitals are turned into lowercase, also when signing in and signing up); passwords at least 4 characters, the same rules as the sign-up form. It asks for the password twice; nothing is shown while you type. Use at least 4 characters. Then tell them the username and password, and they sign in on the site. Running `add` for a username that already exists sets a new password and signs that account out everywhere, so this is also how to reset a forgotten password.
 
 **See who has an account:**
 

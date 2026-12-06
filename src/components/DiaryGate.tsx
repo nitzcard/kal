@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useStore } from '../store'
 import { useT } from '../lib/i18n'
 import { toast } from '../lib/toast'
-import { signIn, type SignInResult } from '../lib/api'
+import { register, signIn, type RegisterResult, type SignInResult } from '../lib/api'
 import { Form } from 'react-aria-components'
 import { TextField } from './Field'
 import { Button } from './Button'
@@ -65,29 +65,35 @@ export function DiaryGate({ children }: { children: ReactNode }) {
   )
 }
 
-const signInErrors = {
+const errorText = {
   invalid: 'signInInvalid',
   locked: 'signInLocked',
+  taken: 'registerTaken',
+  badInput: 'registerInvalid',
   unreachable: 'unreachableBody',
   error: 'loadErrorBody',
 } as const
 
+/** Sign in, or (toggled by the link under the form) create an account with just a username and password. */
 function SignIn() {
   const { t } = useT()
   const load = useStore((s) => s.load)
+  const [creating, setCreating] = useState(false)
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
   const [busy, setBusy] = useState(false)
-  const [error, setError] = useState<Exclude<SignInResult, 'ok'> | null>(null)
+  const [error, setError] = useState<keyof typeof errorText | null>(null)
 
   const submit = async () => {
     setBusy(true)
     setError(null)
-    const r = await signIn(username, password)
+    const r: SignInResult | RegisterResult = creating
+      ? await register(username, password)
+      : await signIn(username, password)
     if (r === 'ok') {
       await load()
     } else {
-      setError(r)
+      setError(creating && r === 'invalid' ? 'badInput' : r)
       setBusy(false)
     }
   }
@@ -101,7 +107,7 @@ function SignIn() {
           if (!busy) void submit()
         }}
       >
-        <h1 className="card-title">{t('signInTitle')}</h1>
+        <h1 className="card-title">{t(creating ? 'registerTitle' : 'signInTitle')}</h1>
         <p className="muted">{t('signInBody')}</p>
         <TextField
           label={t('username')}
@@ -115,19 +121,28 @@ function SignIn() {
         <TextField
           label={t('password')}
           type="password"
-          autoComplete="current-password"
+          autoComplete={creating ? 'new-password' : 'current-password'}
           value={password}
           onChange={setPassword}
           isRequired
         />
         {error && (
           <p className="muted" role="alert">
-            {t(signInErrors[error])}
+            {t(errorText[error])}
           </p>
         )}
         <div className="row-end">
+          <Button
+            className="btn soft small"
+            onPress={() => {
+              setCreating(!creating)
+              setError(null)
+            }}
+          >
+            {t(creating ? 'signIn' : 'register')}
+          </Button>
           <Button className="btn primary" type="submit" isDisabled={busy || !username || !password}>
-            {t('signIn')}
+            {t(creating ? 'register' : 'signIn')}
           </Button>
         </div>
       </Form>

@@ -48,6 +48,31 @@ describe('App smoke test', () => {
     expect(useStore.getState()).toMatchObject({ entries: [], user: null })
   })
 
+  it('creates an account from the sign-in screen, and says when the username is taken', async () => {
+    let signedIn = false
+    let taken = true
+    fakeServer().intercept((method, path) => {
+      if (path === '/api/register' && method === 'POST') {
+        if (taken) return Response.json({ error: 'taken' }, { status: 409 })
+        signedIn = true
+        return Response.json({ user: 'dana' }, { status: 201 })
+      }
+      return path === '/api/diary' && !signedIn ? new Response(null, { status: 401 }) : undefined
+    })
+    render(<App />)
+    await screen.findByLabelText('Username')
+    fireEvent.click(screen.getByRole('button', { name: 'Create account' }))
+    expect(screen.getByRole('heading', { name: 'Create an account' })).toBeTruthy()
+    expect(screen.getByLabelText('Password').getAttribute('autocomplete')).toBe('new-password')
+    fireEvent.change(screen.getByLabelText('Username'), { target: { value: 'dana' } })
+    fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'pass' } })
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Create account' })))
+    expect((await screen.findByRole('alert')).textContent).toBe('That username is taken.')
+    taken = false
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Create account' })))
+    expect((await screen.findAllByText('Breakfast')).length).toBeGreaterThan(0)
+  })
+
   it('says so when the password is wrong', async () => {
     fakeServer().intercept((_, path) => (path === '/api/diary' ? new Response(null, { status: 401 }) : undefined))
     render(<App />)

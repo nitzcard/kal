@@ -55,6 +55,37 @@ describe('passwords', () => {
   })
 })
 
+describe('register', () => {
+  const register = (env: Env, username: string, password: string) =>
+    call(env, 'POST', '/api/register', { username, password })
+
+  it('creates an account and signs it in', async () => {
+    const { env } = await server()
+    const res = await register(env, ' Dana ', 'pass')
+    expect(res.status).toBe(201)
+    expect(await res.json()).toEqual({ user: 'dana' })
+    const diary = await call(env, 'GET', '/api/diary', undefined, { Cookie: cookieFrom(res) })
+    expect(diary.status).toBe(200)
+    expect((await signIn(env, 'dana', 'pass')).res.status).toBe(200)
+  })
+
+  it('refuses a taken username without changing its password', async () => {
+    const { env } = await server()
+    expect((await register(env, 'dana', 'first')).status).toBe(201)
+    const res = await register(env, 'Dana', 'second')
+    expect(res.status).toBe(409)
+    expect(res.headers.get('Set-Cookie')).toBeNull()
+    expect((await signIn(env, 'dana', 'first')).res.status).toBe(200)
+  })
+
+  it('refuses a bad username or a short password', async () => {
+    const { env } = await server()
+    expect((await register(env, 'ab', 'pass')).status).toBe(400)
+    expect((await register(env, "x'; drop", 'pass')).status).toBe(400)
+    expect((await register(env, 'dana', 'abc')).status).toBe(400)
+  })
+})
+
 describe('sign-in', () => {
   it('refuses the API without a session', async () => {
     const { env } = await server()

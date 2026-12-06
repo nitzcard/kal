@@ -1,6 +1,7 @@
 /**
- * Manage who can sign in. There is no sign-up in the app: the owner adds each person here and tells them their
- * password. The password is hashed on this machine; only the hash goes to the database.
+ * Manage accounts. People create their own on the sign-in screen; use this to reset a forgotten password, add an
+ * account for someone, remove one, or list them. The password is hashed on this machine; only the hash goes to the
+ * database.
  *
  *   npm run user -- add dana                           # asks for the password (twice); also resets a password
  *   npm run user -- remove dana                        # deletes the account and signs it out (keeps the diary)
@@ -11,7 +12,7 @@
 import { execFileSync } from 'node:child_process'
 import { stdin, stdout } from 'node:process'
 import { createInterface } from 'node:readline/promises'
-import { hashPassword, MIN_PASSWORD_LENGTH } from '../worker/password.ts'
+import { hashPassword, MIN_PASSWORD_LENGTH, USERNAME_PATTERN } from '../worker/password.ts'
 
 const args = process.argv.slice(2)
 const target = args.includes('--local') ? '--local' : '--remote'
@@ -61,9 +62,9 @@ async function askHidden(prompt: string): Promise<string> {
   })
 }
 
-// Usernames go into SQL text, so allow only letters, digits, '.', '_' and '-': no quotes, spaces or other specials.
+// Usernames go into SQL text; USERNAME_PATTERN allows no quotes, spaces or other specials.
 const username = usernameArg?.trim().toLowerCase()
-const validUsername = (u: string | undefined): u is string => !!u && /^[a-z0-9._-]{4,32}$/.test(u)
+const validUsername = (u: string | undefined): u is string => !!u && USERNAME_PATTERN.test(u)
 
 if (command === 'add') {
   if (!validUsername(username))

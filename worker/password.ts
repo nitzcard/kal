@@ -31,7 +31,10 @@ export async function verifyPassword(password: string, stored: string): Promise<
   return diff === 0
 }
 
-/** Checked against for unknown emails, so a sign-in takes as long whether or not the email has an account. */
+/** Checked against for unknown usernames, so a sign-in takes as long whether or not the username has an account. */
 export const DUMMY_HASH = `${PREFIX}$${ITERATIONS}$AAAAAAAAAAAAAAAAAAAAAA==$AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=`
 
 export const MIN_PASSWORD_LENGTH = 4
+
+/** 4-32 characters: lowercase letters, digits, '.', '_' and '-' (also keeps usernames safe in `scripts/user.ts` SQL). */
+export const USERNAME_PATTERN = /^[a-z0-9._-]{4,32}$/
