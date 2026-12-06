@@ -1487,6 +1487,18 @@ textarea::placeholder {
   color: var(--accent);
   font-weight: 600;
 }
+.research p {
+  margin: 0;
+}
+.quality {
+  font-weight: 600;
+}
+.quality.high {
+  color: var(--accent);
+}
+.quality.low {
+  color: var(--danger);
+}
 .research a {
   align-self: flex-start;
   color: var(--accent);

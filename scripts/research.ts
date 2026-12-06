@@ -14,13 +14,13 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { z } from 'zod/mini'
-import { researchTopics, type ResearchPaper, type ResearchTopic } from '../src/schema.ts'
+import { researchTopics, type ResearchCard, type ResearchPaper, type ResearchTopic } from '../src/schema.ts'
 import {
   evaluate,
   finishedSql,
   insertSql,
   parseArticles,
-  parseSummary,
+  parseCard,
   pickBest,
   pmidList,
   SUMMARY_SYSTEM,
@@ -112,7 +112,7 @@ const aiSchema = z.object({
   choices: z.array(z.object({ message: z.object({ content: z.nullable(z.optional(z.string())) }) })),
 })
 
-async function summarize(c: Candidate): Promise<ResearchPaper['summary'] | null> {
+async function summarize(c: Candidate): Promise<ResearchCard | null> {
   for (let attempt = 0; attempt < 3; attempt++) {
     try {
       const res = await fetch(POLLINATIONS, {
@@ -130,7 +130,7 @@ async function summarize(c: Candidate): Promise<ResearchPaper['summary'] | null>
       })
       if (res.ok) {
         const data = aiSchema.safeParse(await res.json())
-        const summary = data.success ? parseSummary(data.data.choices[0]?.message.content ?? '') : null
+        const summary = data.success ? parseCard(data.data.choices[0]?.message.content ?? '') : null
         if (summary) return summary
       } else if (res.status !== 429 && res.status !== 402 && res.status < 500) {
         return null
@@ -176,7 +176,7 @@ async function main() {
   const file = join(mkdtempSync(join(tmpdir(), 'kal-research-')), 'insert.sql')
   writeFileSync(file, insertSql(papers) + finishedSql(new Date().toISOString()))
   d1(['--file', file])
-  log(`Stored ${papers.length} studies (${papers.filter((p) => p.summary).length} with an AI summary)`)
+  log(`Stored ${papers.length} studies (${papers.filter((p) => p.card).length} with an AI card)`)
 }
 
 await main()

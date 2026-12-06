@@ -42,6 +42,23 @@ describe('Research', () => {
     )
   })
 
+  it('shows the card: simple title, description, conclusion and quality with its reason', async () => {
+    fakeServer().research = [
+      paper('1', {
+        card: {
+          quality: 'high',
+          en: { title: 'Protein helps', summary: 'Adults ate more.', conclusion: 'More muscle.', why: 'Big review.' },
+          he: { title: 'חלבון עוזר', summary: 'מבוגרים אכלו יותר.', conclusion: 'יותר שריר.', why: 'סקירה גדולה.' },
+        },
+      }),
+    ]
+    render(<Research />)
+    expect(await screen.findByRole('heading', { name: 'Protein helps' })).toBeTruthy()
+    expect(screen.getByText('Adults ate more.')).toBeTruthy()
+    expect(screen.getByText('Quality: high')).toBeTruthy()
+    expect(screen.getByText('Big review.')).toBeTruthy()
+  })
+
   it('filters by topic', async () => {
     fakeServer().research = [paper('1', { topics: ['nutrition'] }), paper('2', { topics: ['physio', 'training'] })]
     render(<Research />)

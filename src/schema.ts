@@ -94,6 +94,16 @@ export const researchDesigns = ['meta', 'review', 'rct'] as const
 
 const text = (max: number) => z.string().check(z.trim(), z.minLength(1), z.maxLength(max))
 
+const cardText = z.object({ title: text(200), summary: text(700), conclusion: text(500), why: text(400) })
+
+/** The AI's plain-language card for a study: title, short description, conclusion and a quality rating with its reason. */
+export const researchCardSchema = z.object({
+  quality: z.enum(['low', 'medium', 'high']),
+  en: cardText,
+  he: cardText,
+})
+export type ResearchCard = z.infer<typeof researchCardSchema>
+
 /** One study from the daily research job (scripts/research.ts), as stored in D1 and shown on the Research page. */
 export const researchPaperSchema = z.object({
   pmid: z.string().check(z.regex(/^\d{1,10}$/)),
@@ -113,6 +123,8 @@ export const researchPaperSchema = z.object({
   conclusion: text(4000),
   /** Plain-language summary from the free AI; missing when it was unavailable. */
   summary: optionalOrUnset(z.object({ en: text(1500), he: text(1500) })),
+  /** Newer, structured replacement for `summary`; studies stored before it have only `summary`. */
+  card: optionalOrUnset(researchCardSchema),
 })
 export type ResearchPaper = z.infer<typeof researchPaperSchema>
 export type ResearchTopic = (typeof researchTopics)[number]

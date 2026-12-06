@@ -3,8 +3,13 @@
  * studies are good enough to keep, the free-AI summary prompt, and the SQL that stores them. No network here, so
  * it is all unit-tested (researchLib.test.ts).
  */
-import { z } from 'zod/mini'
-import { researchPaperSchema, type ResearchPaper, type ResearchTopic } from '../src/schema.ts'
+import {
+  researchCardSchema,
+  researchPaperSchema,
+  type ResearchCard,
+  type ResearchPaper,
+  type ResearchTopic,
+} from '../src/schema.ts'
 
 /**
  * Each topic as a PubMed query over MeSH headings. The job searches by the day MeSH headings were added
@@ -163,7 +168,7 @@ export function conclusionOf(a: Article): string {
     .join(' ')
 }
 
-export type Candidate = Omit<ResearchPaper, 'summary'> & { abstract: string }
+export type Candidate = Omit<ResearchPaper, 'summary' | 'card'> & { abstract: string }
 
 /**
  * Turn an article into a study worth keeping, or null: a meta-analysis, systematic review or randomized trial,
@@ -219,17 +224,22 @@ export function pickBest(candidates: Candidate[], max = MAX_PER_TOPIC): Candidat
 /* ---------- free AI summary (Pollinations) ---------- */
 
 export const SUMMARY_SYSTEM =
-  'You explain nutrition, exercise and physiotherapy research to ordinary people. Use only the abstract you are given. ' +
-  'Reply with JSON only: {"en": "...", "he": "..."}. "en" is English, "he" is natural Hebrew. Each is 2-3 short, plain ' +
-  'sentences: who was studied, what was compared or done, and the main result (with numbers when the abstract gives ' +
-  'them). Do not add advice, do not overstate, and say when the result was small or uncertain.'
+  'You explain nutrition, exercise and physiotherapy research to ordinary people. Use only the text you are given. ' +
+  'Reply with JSON only: {"quality": "low"|"medium"|"high", "en": {...}, "he": {...}}. "en" is English, "he" is ' +
+  'natural Hebrew; each has: "title" (a simple, catchy title of at most 10 words that says what was found, no jargon), ' +
+  '"summary" (2 short plain sentences: who was studied and what was done), "conclusion" (1-2 sentences: the main ' +
+  'result, with numbers when the abstract gives them), and "why" (one short sentence giving the reason for the ' +
+  'quality rating). "quality" is how far the result can be trusted: "high" for a large meta-analysis or large ' +
+  'well-run trial with clear results; "medium" for a smaller trial or review, or mixed results; "low" for few ' +
+  'people, short duration, unclear or weak results, or a likely conflict of interest. Do not add advice, do not ' +
+  'overstate, and say when the result was small or uncertain.'
 
-export const summaryUser = (c: Candidate) => `Title: ${c.title}\n\nAbstract:\n${c.abstract.slice(0, 6000)}`
+export const summaryUser = (c: Candidate) =>
+  `Title: ${c.title}\nDesign: ${c.design}${c.n ? `\nPeople: ${c.n}` : ''}${c.studies ? `\nStudies pooled: ${c.studies}` : ''}` +
+  `\nJournal: ${c.journal}\n\nAbstract:\n${c.abstract.slice(0, 6000)}`
 
-const summarySchema = z.object({ en: z.string(), he: z.string() })
-
-/** Read the AI's JSON answer; null when it is not usable (bad JSON, empty, or no Hebrew in the Hebrew part). */
-export function parseSummary(content: string): ResearchPaper['summary'] | null {
+/** Read the AI's JSON answer; null when it is not usable (bad JSON, wrong shape, or no Hebrew in the Hebrew part). */
+export function parseCard(content: string): ResearchCard | null {
   const json = /\{[\s\S]*\}/.exec(content)?.[0]
   if (!json) return null
   let raw: unknown
@@ -238,12 +248,10 @@ export function parseSummary(content: string): ResearchPaper['summary'] | null {
   } catch {
     return null
   }
-  const r = summarySchema.safeParse(raw)
+  const r = researchCardSchema.safeParse(raw)
   if (!r.success) return null
-  const en = r.data.en.trim()
-  const he = r.data.he.trim()
-  if (!en || !/[֐-׿]/.test(he) || en.length > 1500 || he.length > 1500) return null
-  return { en, he }
+  const { he } = r.data
+  return /[\u0590-\u05ff]/.test(he.title + he.summary + he.conclusion + he.why) ? r.data : null
 }
 
 /* ---------- storing ---------- */
@@ -251,9 +259,9 @@ export function parseSummary(content: string): ResearchPaper['summary'] | null {
 const sqlString = (s: string) => `'${s.replaceAll("'", "''")}'`
 
 /** The finished study, checked against the same schema the server reads it with. */
-export function toPaper(c: Candidate, summary: ResearchPaper['summary'] | null): ResearchPaper | null {
+export function toPaper(c: Candidate, card: ResearchCard | null): ResearchPaper | null {
   const { abstract: _abstract, ...paper } = c
-  const r = researchPaperSchema.safeParse(summary ? { ...paper, summary } : paper)
+  const r = researchPaperSchema.safeParse(card ? { ...paper, card } : paper)
   return r.success ? r.data : null
 }
 

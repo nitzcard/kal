@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vite-plus/test'
-import { researchPaperSchema } from '../src/schema.ts'
+import { researchPaperSchema, type ResearchCard } from '../src/schema.ts'
 import {
   type Article,
   type Candidate,
@@ -9,7 +9,7 @@ import {
   finishedSql,
   insertSql,
   parseArticles,
-  parseSummary,
+  parseCard,
   participants,
   pickBest,
   pmidList,
@@ -149,28 +149,42 @@ describe('quality', () => {
   })
 })
 
-describe('summary', () => {
+const CARD: ResearchCard = {
+  quality: 'high',
+  en: {
+    title: 'Protein helps a bit',
+    summary: 'Adults ate more protein.',
+    conclusion: 'They gained more muscle.',
+    why: 'Big review.',
+  },
+  he: {
+    title: 'חלבון עוזר מעט',
+    summary: 'מבוגרים אכלו יותר חלבון.',
+    conclusion: 'הם בנו יותר שריר.',
+    why: 'סקירה גדולה.',
+  },
+}
+
+describe('card', () => {
   it('reads the AI JSON, even wrapped in a code fence', () => {
-    expect(parseSummary('```json\n{"en": "Protein helped a bit.", "he": "חלבון עזר מעט."}\n```')).toEqual({
-      en: 'Protein helped a bit.',
-      he: 'חלבון עזר מעט.',
-    })
+    expect(parseCard('```json\n' + JSON.stringify(CARD) + '\n```')).toEqual(CARD)
   })
 
   it('refuses unusable answers', () => {
-    expect(parseSummary('not json')).toBeNull()
-    expect(parseSummary('{"en": "x"}')).toBeNull()
-    expect(parseSummary('{"en": "Protein helped.", "he": "Protein helped."}')).toBeNull()
+    expect(parseCard('not json')).toBeNull()
+    expect(parseCard('{"quality": "high"}')).toBeNull()
+    expect(parseCard(JSON.stringify({ ...CARD, quality: 'great' }))).toBeNull()
+    expect(parseCard(JSON.stringify({ ...CARD, he: CARD.en }))).toBeNull()
   })
 })
 
 describe('storing', () => {
   it('builds a paper the server accepts, with or without a summary', () => {
     const c = evaluate(parseArticles(XML)[0]!, ['nutrition'], '2026-12-05')!
-    const paper = toPaper(c, { en: 'A', he: 'א' })
+    const paper = toPaper(c, CARD)
     expect(researchPaperSchema.safeParse(paper).success).toBe(true)
     expect(paper).not.toHaveProperty('abstract')
-    expect(toPaper(c, null)).not.toHaveProperty('summary')
+    expect(toPaper(c, null)).not.toHaveProperty('card')
   })
 
   it('escapes quotes in the SQL and prunes old rows', () => {

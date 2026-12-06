@@ -17,6 +17,11 @@ const TOPIC_LABEL: Record<ResearchTopic, DictKey> = {
   training: 'topicTraining',
   physio: 'topicPhysio',
 }
+const QUALITY_LABEL: Record<NonNullable<ResearchPaper['card']>['quality'], DictKey> = {
+  low: 'qualityLow',
+  medium: 'qualityMedium',
+  high: 'qualityHigh',
+}
 const DESIGN_LABEL: Record<ResearchPaper['design'], DictKey> = {
   meta: 'designMeta',
   review: 'designReview',
@@ -156,18 +161,36 @@ export default function Research() {
                 <strong className="research-design">{t(DESIGN_LABEL[p.design])}</strong> ·{' '}
                 {p.topics.map((k) => t(TOPIC_LABEL[k])).join(', ')} · {formatWithYear(p.date, lang)}
               </p>
-              <h2 className="card-title" dir="ltr" lang="en">
-                {p.title}
-              </h2>
-              {p.summary ? (
-                <p>{p.summary[lang]}</p>
+              {p.card ? (
+                <>
+                  <h2 className="card-title">{p.card[lang].title}</h2>
+                  <p>{p.card[lang].summary}</p>
+                  <p>
+                    <strong>{t('researchConclusion')}:</strong> {p.card[lang].conclusion}
+                  </p>
+                  <p className="small">
+                    <span className={`quality ${p.card.quality}`}>
+                      {t('researchQuality')}: {t(QUALITY_LABEL[p.card.quality])}
+                    </span>{' '}
+                    <span className="muted">{p.card[lang].why}</span>
+                  </p>
+                </>
               ) : (
-                <p>
-                  <span className="muted small">{t('researchFromAbstract')} </span>
-                  <span dir="ltr" lang="en">
-                    {p.conclusion}
-                  </span>
-                </p>
+                <>
+                  <h2 className="card-title" dir="ltr" lang="en">
+                    {p.title}
+                  </h2>
+                  {p.summary ? (
+                    <p>{p.summary[lang]}</p>
+                  ) : (
+                    <p>
+                      <span className="muted small">{t('researchFromAbstract')} </span>
+                      <span dir="ltr" lang="en">
+                        {p.conclusion}
+                      </span>
+                    </p>
+                  )}
+                </>
               )}
               <p className="muted small">
                 {[
