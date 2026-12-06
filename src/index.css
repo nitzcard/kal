@@ -905,6 +905,18 @@ textarea:focus {
   align-items: center;
 }
 
+.ai-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.ai-actions .btn {
+  flex: 1;
+}
+.icon-btn.boxed {
+  background: var(--surface);
+  border: 1px solid var(--border);
+}
 .stack {
   display: flex;
   flex-direction: column;

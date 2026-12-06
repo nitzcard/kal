@@ -261,7 +261,7 @@ function AiTab({ onAdd, autoFocus }: { onAdd: (items: EstimatedItem[]) => void; 
           </Button>
         </div>
       )}
-      <div className="stack">
+      <div className="ai-actions">
         <FileTrigger
           acceptedFileTypes={['image/*']}
           defaultCamera="environment"
@@ -272,23 +272,21 @@ function AiTab({ onAdd, autoFocus }: { onAdd: (items: EstimatedItem[]) => void; 
             fileToImage(file).then(setImage, showError)
           }}
         >
-          <Button className="btn soft block" isDisabled={!canPhoto}>
-            <Icon name="camera" size={18} /> {t('aiPhoto')}
+          <Button className="icon-btn boxed" isDisabled={!canPhoto} aria-label={t('aiPhoto')}>
+            <Icon name="camera" size={20} />
           </Button>
         </FileTrigger>
-        <span className="row">
-          <span className="muted small">{t('aiUsing', { provider: providerName })}</span>
-          <InfoTip label={t('aiAbout')}>
-            <p className="small">
-              {settings.provider === 'free' ? t('freeNote') : t('aiKeyInfo', { provider: providerName })}
-            </p>
-            {!canPhoto && <p className="small">{t('aiPhotoUnsupported')}</p>}
-            <p className="muted small">{t('aiHint')}</p>
-          </InfoTip>
-        </span>
-        <Button className="btn primary block" onPress={() => void run()} isDisabled={busy || (!text.trim() && !image)}>
+        <Button className="btn primary" onPress={() => void run()} isDisabled={busy || (!text.trim() && !image)}>
           <Icon name="spark" size={18} /> {busy ? t('aiEstimating') : t('aiEstimate')}
         </Button>
+        <InfoTip label={t('aiAbout')}>
+          <p className="small">{t('aiUsing', { provider: providerName })}</p>
+          <p className="small">
+            {settings.provider === 'free' ? t('freeNote') : t('aiKeyInfo', { provider: providerName })}
+          </p>
+          {!canPhoto && <p className="small">{t('aiPhotoUnsupported')}</p>}
+          <p className="muted small">{t('aiHint')}</p>
+        </InfoTip>
       </div>
       {error && (
         <p className="error" role="alert">
