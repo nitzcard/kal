@@ -101,7 +101,14 @@ export async function handleApi(req: Request, env: Env): Promise<Response> {
 
     if (route === 'GET /api/research') {
       const { fetchedAt, running } = await db.loadResearchRun(env.DB)
-      return json({ papers: await db.loadResearch(env.DB), fetchedAt, running, canRefresh: !!env.GITHUB_TOKEN })
+      const runsUrl = env.GITHUB_REPO ? `https://github.com/${env.GITHUB_REPO}/actions/workflows/research.yml` : null
+      return json({
+        papers: await db.loadResearch(env.DB),
+        fetchedAt,
+        running,
+        runsUrl,
+        canRefresh: !!env.GITHUB_TOKEN,
+      })
     }
     if (route === 'POST /api/research/refresh') {
       if (!env.GITHUB_TOKEN || !env.GITHUB_REPO) return json({ error: 'not configured' }, 501)

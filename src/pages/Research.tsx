@@ -41,21 +41,25 @@ interface ResearchData {
   fetchedAt: string | null
   /** Where the job is now, or null when none is running. */
   running: { stage: string; percent: number } | null
+  /** The job's runs page on GitHub, where its log is, or null when not configured. */
+  runsUrl: string | null
 }
 
 const researchBody = z.object({
   papers: z.array(z.unknown()),
   fetchedAt: z.nullish(z.string()),
   running: z.nullish(z.object({ stage: z.string(), percent: z.number() })),
+  runsUrl: z.nullish(z.string()),
 })
 
 async function fetchResearch(): Promise<ResearchData> {
   const body = researchBody.safeParse(await (await api('GET', '/api/research')).json())
-  if (!body.success) return { papers: [], fetchedAt: null, running: null }
+  if (!body.success) return { papers: [], fetchedAt: null, running: null, runsUrl: null }
   return {
     papers: parseRows(researchPaperSchema, body.data.papers).rows,
     fetchedAt: body.data.fetchedAt ?? null,
     running: body.data.running ?? null,
+    runsUrl: body.data.runsUrl ?? null,
   }
 }
 
@@ -138,19 +142,6 @@ export default function Research() {
           <ResearchInfo running={!!data?.running} onStarted={reload} />
         </InfoTip>
       </div>
-      {data?.running && (
-        <Meter
-          label={t('researchRunning')}
-          value={data.running.percent}
-          valueText={`${data.running.percent}%`}
-          className="job-progress"
-        >
-          <p className="small row">
-            <span>{t(STAGE_LABEL[data.running.stage] ?? 'researchStageWrite')}</span>
-            <span className="muted num">{data.running.percent}%</span>
-          </p>
-        </Meter>
-      )}
       {data && !data.running && (
         <p className="muted small">
           {data.fetchedAt ? t('researchLast', { when: formatDateTime(data.fetchedAt, lang) }) : t('researchNever')}
@@ -166,6 +157,22 @@ export default function Research() {
           ...researchTopics.map((k) => ({ value: k, label: t(TOPIC_LABEL[k]) })),
         ]}
       />
+
+      {data?.running && (
+        <Link className="card job-progress" href={data.runsUrl ?? undefined} target="_blank" rel="noreferrer">
+          <Meter
+            label={t('researchRunning')}
+            value={data.running.percent}
+            valueText={`${data.running.percent}%`}
+            className="job-meter"
+          >
+            <span className="row small">
+              <span>{t(STAGE_LABEL[data.running.stage] ?? 'researchStageWrite')}</span>
+              <span className="muted num">{data.running.percent}%</span>
+            </span>
+          </Meter>
+        </Link>
+      )}
 
       {failed ? (
         <section className="card form" role="alert">
