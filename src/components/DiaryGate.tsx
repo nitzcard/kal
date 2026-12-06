@@ -131,20 +131,18 @@ function SignIn() {
             {t(errorText[error])}
           </p>
         )}
-        <div className="row-end">
-          <Button
-            className="btn soft small"
-            onPress={() => {
-              setCreating(!creating)
-              setError(null)
-            }}
-          >
-            {t(creating ? 'signIn' : 'register')}
-          </Button>
-          <Button className="btn primary" type="submit" isDisabled={busy || !username || !password}>
-            {t(creating ? 'register' : 'signIn')}
-          </Button>
-        </div>
+        <Button className="btn primary block" type="submit" isDisabled={busy || !username || !password}>
+          {t(creating ? 'register' : 'signIn')}
+        </Button>
+        <Button
+          className="btn soft small block"
+          onPress={() => {
+            setCreating(!creating)
+            setError(null)
+          }}
+        >
+          {t(creating ? 'signIn' : 'register')}
+        </Button>
       </Form>
     </div>
   )

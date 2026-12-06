@@ -35,7 +35,9 @@ export async function authenticate(req: Request, db: D1Database, now = Date.now(
   const token = readCookie(req, SESSION_COOKIE)
   if (!token) return null
   const row = await db
-    .prepare('SELECT username FROM sessions WHERE token_hash = ?1 AND expires_at > ?2')
+    .prepare(
+      'SELECT s.username FROM sessions s JOIN users u ON u.username = s.username WHERE s.token_hash = ?1 AND s.expires_at > ?2',
+    )
     .bind(await sha256(token), now)
     .first<{ username: string }>()
   return row?.username ?? null
