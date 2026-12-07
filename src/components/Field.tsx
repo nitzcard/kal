@@ -82,15 +82,17 @@ export function SearchField({
   onChange,
   onSubmit,
   placeholder,
+  autoFocus = true,
 }: {
   label: string
   value: string
   onChange: (v: string) => void
-  onSubmit: () => void
+  onSubmit?: () => void
   placeholder?: string
+  autoFocus?: boolean
 }) {
   return (
-    <AriaSearchField className="field grow" value={value} onChange={onChange} onSubmit={onSubmit} autoFocus>
+    <AriaSearchField className="field grow" value={value} onChange={onChange} onSubmit={onSubmit} autoFocus={autoFocus}>
       <Label className="sr-only">{label}</Label>
       <Input dir={value ? 'auto' : undefined} placeholder={placeholder} enterKeyHint="search" />
     </AriaSearchField>

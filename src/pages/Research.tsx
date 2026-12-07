@@ -5,14 +5,23 @@ import { api } from '../lib/api'
 import { useStore } from '../store'
 import { formatDateTime, formatWithYear } from '../lib/date'
 import { useT, type DictKey } from '../lib/i18n'
-import { parseRows, researchPaperSchema, researchTopics, type ResearchPaper, type ResearchTopic } from '../schema'
+import {
+  parseRows,
+  researchDesigns,
+  researchPaperSchema,
+  researchTopics,
+  type ResearchPaper,
+  type ResearchTopic,
+} from '../schema'
 import { Button } from '../components/Button'
 import { Chips } from '../components/Chips'
+import { SearchField } from '../components/Field'
 import { InfoTip } from '../components/InfoTip'
 import { Meter } from '../components/Meter'
 import { PageTitle } from '../components/PageTitle'
 
 type Filter = ResearchTopic | 'all'
+type DesignFilter = ResearchPaper['design'] | 'all'
 
 const TOPIC_LABEL: Record<ResearchTopic, DictKey> = {
   nutrition: 'topicNutrition',
@@ -121,6 +130,8 @@ export default function Research() {
   const [data, setData] = useState<ResearchData | null>(null)
   const [failed, setFailed] = useState(false)
   const [filter, setFilter] = useState<Filter>('all')
+  const [design, setDesign] = useState<DesignFilter>('all')
+  const [query, setQuery] = useState('')
 
   const reload = () => {
     fetchResearch()
@@ -136,7 +147,28 @@ export default function Research() {
     return () => clearInterval(timer)
   }, [running])
 
-  const shown = data?.papers.filter((p) => filter === 'all' || p.topics.includes(filter)) ?? []
+  const words = query.toLowerCase().split(/\s+/).filter(Boolean)
+  const shown =
+    data?.papers.filter((p) => {
+      if (filter !== 'all' && !p.topics.includes(filter)) return false
+      if (design !== 'all' && p.design !== design) return false
+      if (!words.length) return true
+      // Search what the card shows, in the app language, plus the English original and the journal.
+      const hay = [
+        p.title,
+        p.journal,
+        p.conclusion,
+        p.summary?.[lang],
+        p.card?.[lang].title,
+        p.card?.[lang].summary,
+        p.card?.[lang].conclusion,
+        ...p.topics.map((k) => t(TOPIC_LABEL[k])),
+        t(DESIGN_LABEL[p.design]),
+      ]
+        .join(' ')
+        .toLowerCase()
+      return words.every((w) => hay.includes(w))
+    }) ?? []
 
   return (
     <div className="page">
@@ -152,6 +184,13 @@ export default function Research() {
         </p>
       )}
 
+      <SearchField
+        label={t('researchSearch')}
+        placeholder={t('researchSearch')}
+        value={query}
+        onChange={setQuery}
+        autoFocus={false}
+      />
       <Chips<Filter>
         label={t('researchTopic')}
         value={filter}
@@ -159,6 +198,15 @@ export default function Research() {
         options={[
           { value: 'all', label: t('researchAll') },
           ...researchTopics.map((k) => ({ value: k, label: t(TOPIC_LABEL[k]) })),
+        ]}
+      />
+      <Chips<DesignFilter>
+        label={t('researchType')}
+        value={design}
+        onChange={setDesign}
+        options={[
+          { value: 'all', label: t('researchAll') },
+          ...researchDesigns.map((k) => ({ value: k, label: t(DESIGN_LABEL[k]) })),
         ]}
       />
 
@@ -198,7 +246,7 @@ export default function Research() {
           …
         </p>
       ) : shown.length === 0 ? (
-        <p className="card muted">{t('researchEmpty')}</p>
+        <p className="card muted">{t(data.papers.length ? 'researchNoMatch' : 'researchEmpty')}</p>
       ) : (
         <ul className="research-list">
           {shown.map((p) => (

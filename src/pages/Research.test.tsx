@@ -34,7 +34,8 @@ describe('Research', () => {
     ]
     render(<Research />)
     expect(await screen.findByText('Protein helped a bit.')).toBeTruthy()
-    expect(screen.getByText('Meta-analysis')).toBeTruthy()
+    // Once as the type chip, once on the card.
+    expect(screen.getAllByText('Meta-analysis')).toHaveLength(2)
     expect(screen.getByText('49 studies · 1,863 people · Sports Med')).toBeTruthy()
     expect(screen.getByText('Conclusion 2.')).toBeTruthy()
     expect(screen.getAllByRole('link', { name: /Open on PubMed/ })[1]?.getAttribute('href')).toBe(
@@ -64,6 +65,22 @@ describe('Research', () => {
     render(<Research />)
     expect(await screen.findByText('Writing the summaries…')).toBeTruthy()
     expect(screen.getByRole('meter', { name: 'Fetching studies' }).getAttribute('aria-valuenow')).toBe('40')
+  })
+
+  it('searches by words and filters by study type', async () => {
+    fakeServer().research = [
+      paper('1', { title: 'Creatine and sprints', design: 'rct' }),
+      paper('2', { title: 'Protein timing', design: 'meta' }),
+    ]
+    render(<Research />)
+    await screen.findByText('Creatine and sprints')
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Search studies' }), { target: { value: 'protein' } })
+    expect(screen.queryByText('Creatine and sprints')).toBeNull()
+    expect(screen.getByText('Protein timing')).toBeTruthy()
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Search studies' }), { target: { value: '' } })
+    fireEvent.click(screen.getByRole('radio', { name: 'Randomized trial' }))
+    expect(screen.queryByText('Protein timing')).toBeNull()
+    expect(screen.getByText('Creatine and sprints')).toBeTruthy()
   })
 
   it('filters by topic', async () => {
