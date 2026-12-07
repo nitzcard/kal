@@ -297,13 +297,13 @@ describe('browser storage', () => {
           entries: [egg('local')],
           weights: [{ date: '2026-06-01', kg: 70 }],
           profile,
-          settings: { lang: 'he' },
+          settings: { lang: 'en' },
         },
         version: 1,
       }),
     )
     await useStore.persist.rehydrate()
-    expect(useStore.getState().settings.lang).toBe('he')
+    expect(useStore.getState().settings.lang).toBe('en')
     expect(JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '{}').state).not.toHaveProperty('entries')
     expect(localStorage.getItem(LEGACY_DIARY_KEY)).not.toBeNull()
 

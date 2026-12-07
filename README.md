@@ -2,7 +2,7 @@
 
 _kal_ — Hebrew for “light / easy”, and it sounds like “cal”. Icon source: `brand/icon.svg`.
 
-A mobile-first calorie & macro diary with weight tracking and a TDEE that learns from your own data. English and Hebrew (RTL). The diary is saved to your account on the server (Cloudflare D1), so it's the same on every device; the browser keeps only settings.
+A mobile-first calorie & macro diary with weight tracking and a TDEE that learns from your own data. Hebrew (RTL, the default) and English. The diary is saved to your account on the server (Cloudflare D1), so it's the same on every device; the browser keeps only settings.
 
 ```bash
 npm install

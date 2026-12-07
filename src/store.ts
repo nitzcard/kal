@@ -33,7 +33,7 @@ const STORAGE_VERSION = 2
 export const LEGACY_DIARY_KEY = 'kal-legacy-diary'
 
 export const defaultSettings = (): Settings => ({
-  lang: typeof navigator !== 'undefined' && navigator.language?.startsWith('he') ? 'he' : 'en',
+  lang: 'he',
   theme: 'system',
   provider: 'free',
   keys: { anthropic: '', openai: '', gemini: '' },
