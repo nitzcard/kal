@@ -1534,3 +1534,13 @@ textarea::placeholder {
   flex-wrap: wrap;
   gap: 2px 14px;
 }
+/* "×2": a food added more than once while the add sheet is open. */
+.added-count {
+  flex: none;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--accent);
+  font-size: 0.85em;
+  font-weight: 700;
+}

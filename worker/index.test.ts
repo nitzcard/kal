@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it, vi } from 'vite-plus/test'
 import { FAILURE_WINDOW_MS, login, MAX_FAILURES } from './auth'
-import { handleApi, type Env } from './index'
+import { handleApi, publicUrl, type Env } from './index'
 import { hashPassword, verifyPassword } from './password'
 import { entry, profile } from './test/fixtures'
 import { memoryD1 } from './test/memoryD1'
@@ -336,6 +336,47 @@ describe('research', () => {
     expect((await go()).status).toBe(202)
     expect((await go()).status).toBe(429)
     expect(calls).toEqual(['https://api.github.com/repos/me/kal/actions/workflows/research.yml/dispatches'])
+    vi.unstubAllGlobals()
+  })
+})
+
+describe('food page by link', () => {
+  it('accepts public addresses only', () => {
+    expect(publicUrl('https://www.shufersal.co.il/online/he/p/P_1')?.hostname).toBe('www.shufersal.co.il')
+    expect(publicUrl('www.example.com/x')?.protocol).toBe('https:')
+    for (const bad of [
+      'ftp://x.com',
+      'http://localhost/',
+      'http://127.0.0.1/',
+      'http://[::1]/',
+      'https://x.com:8080/',
+      'http://intranet/',
+      'http://a.local/',
+    ])
+      expect(publicUrl(bad)).toBeNull()
+  })
+
+  it('fetches the page and returns its values, signed in only', async () => {
+    const { env } = await server()
+    const page = (cookie?: string, url = 'https://shop.example/p/1') =>
+      call(env, 'POST', '/api/page', { url }, cookie ? { Cookie: cookie } : {})
+    expect((await page()).status).toBe(401)
+    const { cookie } = await signIn(env)
+    expect((await page(cookie, 'http://localhost/')).status).toBe(400)
+
+    vi.stubGlobal(
+      'fetch',
+      async () =>
+        new Response('<title>Hummus</title><p>Energy 280 kcal</p><p>Protein 8 g</p>', {
+          headers: { 'Content-Type': 'text/html; charset=utf-8' },
+        }),
+    )
+    const res = await page(cookie)
+    expect(res.status).toBe(200)
+    expect(await res.json()).toMatchObject({ name: 'Hummus', nutrition: { kcal: 280, protein: 8, basis: 'g100' } })
+
+    vi.stubGlobal('fetch', async () => new Response('nope', { status: 403 }))
+    expect((await page(cookie)).status).toBe(502)
     vi.unstubAllGlobals()
   })
 })

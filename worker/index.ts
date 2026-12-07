@@ -13,6 +13,7 @@ import {
   syncedSettingsSchema,
   weightEntrySchema,
 } from '../src/schema'
+import { extractPageFood } from '../src/lib/pageFood'
 import { authenticate, login, logout, register } from './auth'
 import * as db from './db'
 
@@ -54,6 +55,53 @@ async function startResearchJob(env: Env): Promise<boolean> {
     body: JSON.stringify({ ref: 'main', inputs: { days: '14' } }),
   }).catch(() => null)
   return res?.status === 204
+}
+
+const PAGE_TIMEOUT_MS = 10_000
+/** Most of a page read: product pages are big, but the nutrition table never needs more. */
+const MAX_PAGE_BYTES = 3_000_000
+
+/** A public web address: http(s), a domain name (no IP literals, localhost or internal names), default port. */
+export function publicUrl(raw: string): URL | null {
+  let u: URL
+  try {
+    u = new URL(/^https?:\/\//i.test(raw) ? raw : `https://${raw}`)
+  } catch {
+    return null
+  }
+  const host = u.hostname.toLowerCase()
+  if (!/^https?:$/.test(u.protocol) || u.port || u.username || u.password) return null
+  if (!host.includes('.') || /^[\d.]+$/.test(host) || host.startsWith('[')) return null
+  if (/(^|\.)(localhost|local|internal|lan|home\.arpa)$/.test(host)) return null
+  return u
+}
+
+/** Fetch a food page for the app (the browser can't: other sites don't allow it) and read its nutrition values. */
+async function readPage(url: URL) {
+  const res = await fetch(url, {
+    headers: {
+      // Shops answer a plain browser; a bot name gets a block page.
+      'User-Agent':
+        'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130 Mobile Safari/537.36',
+      Accept: 'text/html,application/xhtml+xml',
+      'Accept-Language': 'he-IL,he;q=0.9,en;q=0.8',
+    },
+    redirect: 'follow',
+    signal: AbortSignal.timeout(PAGE_TIMEOUT_MS),
+  }).catch(() => null)
+  if (!res?.ok || !res.body || !/html|xml|text/.test(res.headers.get('Content-Type') ?? '')) return null
+  const reader = res.body.getReader()
+  const chunks: Uint8Array[] = []
+  let size = 0
+  while (size < MAX_PAGE_BYTES) {
+    const { done, value } = await reader.read()
+    if (done) break
+    chunks.push(value)
+    size += value.byteLength
+  }
+  void reader.cancel().catch(() => {})
+  const html = new TextDecoder().decode(await new Blob(chunks).arrayBuffer())
+  return extractPageFood(html)
 }
 
 /** Most entries one request may add; the app sends a handful at a time. */
@@ -121,6 +169,14 @@ export async function handleApi(req: Request, env: Env): Promise<Response> {
       const at = new Date(now).toISOString()
       await db.markResearchRequested(env.DB, at)
       return json({ requestedAt: at }, 202)
+    }
+
+    if (route === 'POST /api/page') {
+      const body = await readBody(req, z.object({ url: z.string().check(z.maxLength(2000)) }))
+      const target = publicUrl(body.url.trim())
+      if (!target) throw new BadRequest()
+      const page = await readPage(target)
+      return page ? json(page) : json({ error: 'unreadable' }, 502)
     }
 
     if (route === 'POST /api/entries') {

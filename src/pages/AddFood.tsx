@@ -9,6 +9,8 @@ import { MAX_PACKAGE_G } from '../lib/guards'
 import { toast } from '../lib/toast'
 import { foodHistory, type HistoryFood } from '../lib/history'
 import { searchOff, type OffProduct } from '../lib/off'
+import { fetchPageFood } from '../lib/api'
+import { isLink, offBarcode, type PageFood } from '../lib/pageFood'
 import { portionsTzameret, searchTzameret, type TzFood, type TzPortion } from '../lib/tzameret'
 import {
   MEALS,
@@ -62,7 +64,24 @@ export default function AddFood({
   const [aiCount, setAiCount] = useState(0)
   const [manualCount, setManualCount] = useState(0)
   const last = batches.at(-1)
-  const addedText = last ? t('addedFood', { name: last.map((e) => e.name).join(', ') }) : ''
+  /** How many of each food were added since the sheet opened: the bar and the food's own row show "×2". */
+  const counts = useMemo(() => {
+    const m = new Map<string, number>()
+    for (const e of batches.flat()) m.set(e.name, (m.get(e.name) ?? 0) + 1)
+    return m
+  }, [batches])
+  const addedText = last
+    ? t('addedFood', {
+        name: [...new Set(last.map((e) => e.name))]
+          .map((name) => {
+            const k = counts.get(name) ?? 1
+            return k > 1 ? `${name} ×${k}` : name
+          })
+          .join(', '),
+      })
+    : ''
+  /** Page text handed to Describe when a link had no values the app could read. */
+  const [aiText, setAiText] = useState('')
 
   const undo = () => {
     last?.forEach((e) => deleteEntry(e.id))
@@ -127,7 +146,19 @@ export default function AddFood({
             value: 'search',
             icon: 'search',
             label: t('tabSearch'),
-            content: <SearchTab meal={meal} onAdd={(i) => add([i])} banner={mode === 'search' ? addedBar : null} />,
+            content: (
+              <SearchTab
+                meal={meal}
+                counts={counts}
+                onAdd={(i) => add([i])}
+                onDescribe={(text) => {
+                  setAiText(text)
+                  setAiCount((c) => c + 1)
+                  setMode('ai')
+                }}
+                banner={mode === 'search' ? addedBar : null}
+              />
+            ),
           },
           {
             value: 'ai',
@@ -137,8 +168,10 @@ export default function AddFood({
               <AiTab
                 key={aiCount}
                 autoFocus={aiCount > 0}
+                initialText={aiText}
                 onAdd={(items) => {
                   add(items.map((i) => ({ ...i, source: 'ai' })))
+                  setAiText('')
                   setAiCount((c) => c + 1)
                 }}
               />
@@ -181,10 +214,18 @@ const ERROR_KEYS: Partial<Record<AiErrorCode, DictKey>> = {
 
 const errorText = (e: unknown) => (e instanceof Error ? e.message : String(e))
 
-function AiTab({ onAdd, autoFocus }: { onAdd: (items: EstimatedItem[]) => void; autoFocus: boolean }) {
+function AiTab({
+  onAdd,
+  autoFocus,
+  initialText,
+}: {
+  onAdd: (items: EstimatedItem[]) => void
+  autoFocus: boolean
+  initialText: string
+}) {
   const { t, n } = useT()
   const settings = useStore((s) => s.settings)
-  const [text, setText] = useState('')
+  const [text, setText] = useState(initialText)
   const [image, setImage] = useState<(AiImage & { preview: string }) | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -382,12 +423,16 @@ const TZ_SEARCH_MS = 400
 
 function SearchTab({
   meal,
+  counts,
   onAdd,
+  onDescribe,
   banner,
 }: {
   meal: Meal
+  counts: ReadonlyMap<string, number>
   banner: ReactNode
   onAdd: (i: Macros & { name: string; amount?: string; source: FoodSource }) => void
+  onDescribe: (text: string) => void
 }) {
   const { t, lang } = useT()
   const foods = useStore((s) => s.foods)
@@ -428,7 +473,8 @@ function SearchTab({
   }
 
   // Tzameret is fast and covers plain and Israeli foods, so it runs on every typing pause; a failure shows a short note.
-  const tzTerm = picked ? '' : q.trim()
+  const link = isLink(q)
+  const tzTerm = picked || link ? '' : q.trim()
   const tz = tzFound.term === tzTerm ? tzFound.rows : []
   const tzFailed = tzFound.term === tzTerm && tzFound.failed === true
   useEffect(() => {
@@ -475,7 +521,7 @@ function SearchTab({
 
   // Open Food Facts is searched once typing pauses. A barcode waits until it is long enough.
   const term = q.trim()
-  const auto = !picked && term.length >= 2 && !/^\d{1,7}$/.test(term)
+  const auto = !picked && !link && term.length >= 2 && !/^\d{1,7}$/.test(term)
   const pending = auto ? term : ''
   const searchPaused = useEffectEvent(() => void runOnline())
   useEffect(() => {
@@ -525,15 +571,30 @@ function SearchTab({
           <InfoTip label={t('searchAbout')}>
             <p className="small">{t('searchInfoOrder')}</p>
             <p className="small">{t('searchInfoOnline')}</p>
+            <p className="small">{t('searchInfoLink')}</p>
             <p className="muted small">{t('searchInfoTrust')}</p>
           </InfoTip>
         )}
       </div>
       {banner}
       <div className="food-list">
+        {link && (
+          <LinkResult
+            key={term}
+            url={term}
+            counts={counts}
+            onPick={setPicked}
+            onAdd={(i) => {
+              onAdd(i)
+              reset('')
+            }}
+            onDescribe={onDescribe}
+          />
+        )}
         {history.length > 0 && (
           <HistoryList
             rows={history}
+            counts={counts}
             onAdd={(i) => {
               onAdd(i)
               reset('')
@@ -543,6 +604,7 @@ function SearchTab({
         {mine.length > 0 && (
           <MyFoods
             rows={mine}
+            counts={counts}
             onPick={setPicked}
             onAdd={(i) => {
               onAdd(i)
@@ -550,8 +612,8 @@ function SearchTab({
             }}
           />
         )}
-        {local.length > 0 && <ResultList title={t('builtIn')} rows={local} onPick={setPicked} />}
-        {tzRows.length > 0 && <ResultList title={t('tzameret')} rows={tzRows} onPick={setPicked} />}
+        {local.length > 0 && <ResultList title={t('builtIn')} rows={local} counts={counts} onPick={setPicked} />}
+        {tzRows.length > 0 && <ResultList title={t('tzameret')} rows={tzRows} counts={counts} onPick={setPicked} />}
         {tzFailed && <p className="muted small">{t('tzameretFailed')}</p>}
         {(busy || online || error) && (
           <div>
@@ -573,7 +635,7 @@ function SearchTab({
                 {error}
               </p>
             )}
-            {onlineRows.length > 0 && <ResultList rows={onlineRows} onPick={setPicked} />}
+            {onlineRows.length > 0 && <ResultList rows={onlineRows} counts={counts} onPick={setPicked} />}
           </div>
         )}
       </div>
@@ -581,7 +643,22 @@ function SearchTab({
   )
 }
 
-function ResultList({ title, rows, onPick }: { title?: string; rows: Per100[]; onPick: (r: Per100) => void }) {
+/** "×2" on a food's row once it was added more than once while the sheet is open. */
+function AddedCount({ n }: { n?: number }) {
+  return n && n > 1 ? <span className="added-count num">×{n}</span> : null
+}
+
+function ResultList({
+  title,
+  rows,
+  counts,
+  onPick,
+}: {
+  title?: string
+  rows: Per100[]
+  counts: ReadonlyMap<string, number>
+  onPick: (r: Per100) => void
+}) {
   const { t, n } = useT()
   return (
     <div>
@@ -597,6 +674,7 @@ function ResultList({ title, rows, onPick }: { title?: string; rows: Per100[]; o
                   {n(r.kcal)} {t('kcal')} {t('per100')}
                 </span>
               </span>
+              <AddedCount n={counts.get(r.name)} />
               <Icon name="plus" size={18} />
             </Button>
           </li>
@@ -606,13 +684,117 @@ function ResultList({ title, rows, onPick }: { title?: string; rows: Per100[]; o
   )
 }
 
+/** A pasted link: the server reads the page's nutrition values; an Open Food Facts link goes to its API. */
+function LinkResult({
+  url,
+  counts,
+  onPick,
+  onAdd,
+  onDescribe,
+}: {
+  url: string
+  counts: ReadonlyMap<string, number>
+  onPick: (r: Per100) => void
+  onAdd: (i: Macros & { name: string; amount?: string; source: FoodSource }) => void
+  onDescribe: (text: string) => void
+}) {
+  const { t, n, lang } = useT()
+  const [found, setFound] = useState<{ row: Per100 | null; page?: PageFood } | 'busy' | 'failed'>('busy')
+
+  useEffect(() => {
+    const ctrl = new AbortController()
+    const code = offBarcode(url)
+    const load = code
+      ? searchOff(code, lang, ctrl.signal).then((rows) => {
+          const p = rows[0]
+          return { row: p ? { ...p, key: `off-${p.id}`, serving: p.serving ?? 100, source: 'off' as const } : null }
+        })
+      : fetchPageFood(url).then((page) => ({ row: pageRow(page, url), page }))
+    load.then(
+      (r) => !ctrl.signal.aborted && setFound(r),
+      () => !ctrl.signal.aborted && setFound('failed'),
+    )
+    return () => ctrl.abort()
+  }, [url, lang])
+
+  const row = typeof found === 'object' ? found.row : null
+  const page = typeof found === 'object' ? found.page : undefined
+  /** Values per serving with no weight given: added as one serving. */
+  const asServing = page?.nutrition?.basis === 'serving' && !page.nutrition.grams ? page.nutrition : null
+  return (
+    <div>
+      <h3 className="list-title">
+        {t('fromLink')}
+        {found === 'busy' && <span className="loader" aria-hidden="true" />}
+      </h3>
+      <p className={found === 'busy' || !row ? 'muted small' : 'sr-only'} role="status">
+        {found === 'busy'
+          ? t('linkReading')
+          : found === 'failed'
+            ? t('linkFailed')
+            : row
+              ? t('resultsFound', { n: 1 })
+              : t('linkNoValues')}
+      </p>
+      {row && !asServing && <ResultList rows={[row]} counts={counts} onPick={onPick} />}
+      {row && asServing && (
+        <ul className="results">
+          <li>
+            <Button
+              className="entry"
+              onPress={() => {
+                const { kcal, protein, carbs, fat, fiber } = asServing
+                onAdd({ name: row.name, amount: t('oneServing'), kcal, protein, carbs, fat, fiber, source: 'manual' })
+              }}
+            >
+              <span className="entry-main">
+                <span className="entry-name">{row.name}</span>
+                <span className="muted small">
+                  {t('oneServing')} · {n(asServing.kcal)} {t('kcal')}
+                </span>
+              </span>
+              <AddedCount n={counts.get(row.name)} />
+              <Icon name="plus" size={18} />
+            </Button>
+          </li>
+        </ul>
+      )}
+      {page && !row && (
+        <Button className="btn" onPress={() => onDescribe(`${page.name}\n${page.text}`.trim())}>
+          <Icon name="spark" size={18} /> {t('linkDescribe')}
+        </Button>
+      )}
+    </div>
+  )
+}
+
+/** The page's food as a search result, per 100 g; a serving of known weight is scaled to it. */
+function pageRow(page: PageFood, url: string): Per100 | null {
+  const v = page.nutrition
+  if (!v) return null
+  const per = v.basis === 'serving' && v.grams ? 100 / v.grams : 1
+  return {
+    key: `link-${url}`,
+    name: page.name || new URL(/^https?:/i.test(url) ? url : `https://${url}`).hostname,
+    kcal: v.kcal * per,
+    protein: v.protein * per,
+    carbs: v.carbs * per,
+    fat: v.fat * per,
+    fiber: v.fiber * per,
+    serving: v.grams ?? 100,
+    source: 'manual',
+  }
+}
+
 /** Saved foods. One with a known weight opens the gram picker; one without is added as it was saved. */
 function MyFoods({
   rows,
+  counts,
   onPick,
   onAdd,
 }: {
   rows: SavedFood[]
+  counts: ReadonlyMap<string, number>
   onPick: (r: Per100) => void
   onAdd: (i: Macros & { name: string; amount?: string; source: FoodSource }) => void
 }) {
@@ -656,6 +838,7 @@ function MyFoods({
                   {n(f.kcal)} {t('kcal')}
                 </span>
               </span>
+              <AddedCount n={counts.get(f.name)} />
               <Icon name="plus" size={18} />
             </Button>
             <Button className="icon-btn small" aria-label={`${t('unsaveFood')}: ${f.name}`} onPress={() => remove(f)}>
@@ -803,9 +986,11 @@ function useHistory(q: string, meal: Meal) {
 /** A tap logs the food again with the same portion. */
 function HistoryList({
   rows,
+  counts,
   onAdd,
 }: {
   rows: HistoryFood[]
+  counts: ReadonlyMap<string, number>
   onAdd: (i: Macros & { name: string; amount?: string; source: FoodSource }) => void
 }) {
   const { t, n } = useT()
@@ -829,6 +1014,7 @@ function HistoryList({
                   {n(e.kcal)} {t('kcal')}
                 </span>
               </span>
+              <AddedCount n={counts.get(e.name)} />
               <Icon name="plus" size={18} />
             </Button>
           </li>

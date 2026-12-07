@@ -103,3 +103,52 @@ describe('History in Search', () => {
     expect(useStore.getState().entries.at(-1)).toMatchObject({ date: '2026-12-05', amount: '180 g', kcal: 176 })
   })
 })
+
+describe('Adding the same food again', () => {
+  it('shows ×N on its row and in the Added bar', () => {
+    const old = { date: '2026-12-04', meal: 'lunch', source: 'db', protein: 0, carbs: 0, fat: 0 } as const
+    useStore.setState({ entries: [{ ...old, id: 'a', name: 'Egg', amount: '1 egg', kcal: 79, createdAt: 1 }] })
+    render(<AddFood date="2026-12-05" initialMeal="lunch" onDone={() => {}} />)
+    const egg = () => screen.getByRole('button', { name: /^Egg/ })
+    fireEvent.click(egg())
+    expect(egg().textContent).not.toContain('×')
+    fireEvent.click(egg())
+    fireEvent.click(egg())
+    expect(egg().textContent).toContain('×3')
+    expect(screen.getByText('✓ Added Egg ×3')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }))
+    expect(egg().textContent).toContain('×2')
+  })
+})
+
+describe('Food by link', () => {
+  it('reads the page through the server and adds it by weight', async () => {
+    vi.mocked(fetch).mockImplementation(async (url) =>
+      url === '/api/page'
+        ? Response.json({
+            name: 'Hummus',
+            text: '',
+            nutrition: { kcal: 280, protein: 8, carbs: 14, fat: 21, fiber: 6, basis: 'g100' },
+          })
+        : new Response(null, { status: 204 }),
+    )
+    render(<AddFood date="2026-12-05" initialMeal="lunch" onDone={() => {}} />)
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'https://shop.example/hummus' } })
+    fireEvent.click(await screen.findByRole('button', { name: /^Hummus/ }))
+    fireEvent.change(screen.getByRole('textbox', { name: 'Grams' }), { target: { value: '50' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Add' }))
+    expect(useStore.getState().entries).toMatchObject([{ name: 'Hummus', amount: '50 g', kcal: 140, protein: 4 }])
+  })
+
+  it('hands the page text to Describe when it has no values', async () => {
+    vi.mocked(fetch).mockImplementation(async (url) =>
+      url === '/api/page'
+        ? Response.json({ name: 'Pasta bake', text: 'Serves 4. 600 g pasta…', nutrition: null })
+        : new Response(null, { status: 204 }),
+    )
+    render(<AddFood date="2026-12-05" initialMeal="lunch" onDone={() => {}} />)
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'www.recipes.example/bake' } })
+    fireEvent.click(await screen.findByRole('button', { name: 'Estimate from the page' }))
+    expect(screen.getByDisplayValue(/Pasta bake\s+Serves 4/)).toBeTruthy()
+  })
+})

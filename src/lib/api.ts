@@ -1,4 +1,6 @@
 /** The diary API (worker/index.ts). The diary lives only on the server; this is the one way the app reaches it. */
+import { isRecord } from './guards'
+import type { PageFood } from './pageFood'
 
 export type ApiFailure =
   /** No valid session: never signed in, signed out, or the session expired. */
@@ -74,4 +76,27 @@ export async function register(username: string, password: string): Promise<Regi
 /** End this device's session. */
 export async function signOut(): Promise<void> {
   await api('POST', '/api/logout')
+}
+
+/** A food page's name and nutrition values, read by the server (other sites don't let the browser fetch them). */
+export async function fetchPageFood(url: string): Promise<PageFood> {
+  const res = await api('POST', '/api/page', { url })
+  const data: unknown = await res.json()
+  if (!isRecord(data) || typeof data.name !== 'string' || typeof data.text !== 'string')
+    throw new ApiError('server', 'bad page')
+  const n = data.nutrition
+  const nums = ['kcal', 'protein', 'carbs', 'fat', 'fiber'] as const
+  const nutrition =
+    isRecord(n) && nums.every((k) => typeof n[k] === 'number' && Number.isFinite(n[k]) && n[k] >= 0)
+      ? {
+          kcal: Number(n.kcal),
+          protein: Number(n.protein),
+          carbs: Number(n.carbs),
+          fat: Number(n.fat),
+          fiber: Number(n.fiber),
+          basis: n.basis === 'serving' ? ('serving' as const) : ('g100' as const),
+          grams: typeof n.grams === 'number' && n.grams > 0 ? n.grams : undefined,
+        }
+      : null
+  return { name: data.name, text: data.text, nutrition }
 }
