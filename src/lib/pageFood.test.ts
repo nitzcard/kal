@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vite-plus/test'
-import { extractPageFood, htmlToText, isLink, offBarcode } from './pageFood'
+import { describe, expect, it, vi } from 'vite-plus/test'
+import { decodePage, extractPageFood, htmlToText, isLink, offBarcode } from './pageFood'
 
 describe('extractPageFood', () => {
   it('reads schema.org nutrition from JSON-LD', () => {
@@ -20,7 +20,7 @@ describe('extractPageFood', () => {
   })
 
   it('reads a Hebrew nutrition table, skipping "of which" rows and a marketing line', () => {
-    const html = `<html><head><meta property="og:title" content="קוטג' 5% | שופרסל"></head><body>
+    const html = `<html><head><meta property="og:title" content="קוטג' 5%, ערכים תזונתיים - FoodsDictionary"></head><body>
       <p>מעדן דל שומן ועשיר בחלבון</p>
       <h3>ערכים תזונתיים ל-100 גרם</h3>
       <table>
@@ -54,6 +54,43 @@ describe('extractPageFood', () => {
   it('finds nothing on a page without labels', () => {
     const r = extractPageFood('<title>About us</title><p>We love food.</p>')
     expect(r).toEqual({ name: 'About us', nutrition: null, text: 'We love food.' })
+  })
+})
+
+describe('decodePage', () => {
+  // "<meta charset=windows-1255><td>חלבון</td>" as FoodsDictionary sends it.
+  const bytes = new Uint8Array([
+    ...new TextEncoder().encode('<meta charset="windows-1255"><td>'),
+    0xe7,
+    0xec,
+    0xe1,
+    0xe5,
+    0xef,
+    ...new TextEncoder().encode('</td>'),
+  ])
+
+  it('reads a windows-1255 page from its meta tag or header', () => {
+    expect(decodePage(bytes, null)).toContain('<td>חלבון</td>')
+    expect(decodePage(bytes.slice(29), 'text/html; charset=windows-1255')).toContain('חלבון')
+  })
+
+  it('decodes Hebrew even where TextDecoder knows only UTF-8 (Cloudflare Workers)', () => {
+    const Native = globalThis.TextDecoder
+    vi.stubGlobal(
+      'TextDecoder',
+      class extends Native {
+        constructor(label?: string) {
+          if (label && !/^utf-?8$/i.test(label)) throw new RangeError(label)
+          super(label)
+        }
+      },
+    )
+    expect(decodePage(bytes, null)).toContain('<td>חלבון</td>')
+    vi.unstubAllGlobals()
+  })
+
+  it('defaults to UTF-8', () => {
+    expect(decodePage(new TextEncoder().encode('<p>חומוס</p>'), 'text/html')).toBe('<p>חומוס</p>')
   })
 })
 

@@ -13,7 +13,7 @@ import {
   syncedSettingsSchema,
   weightEntrySchema,
 } from '../src/schema'
-import { extractPageFood } from '../src/lib/pageFood'
+import { decodePage, extractPageFood } from '../src/lib/pageFood'
 import { authenticate, login, logout, register } from './auth'
 import * as db from './db'
 
@@ -100,7 +100,7 @@ async function readPage(url: URL) {
     size += value.byteLength
   }
   void reader.cancel().catch(() => {})
-  const html = new TextDecoder().decode(await new Blob(chunks).arrayBuffer())
+  const html = decodePage(new Uint8Array(await new Blob(chunks).arrayBuffer()), res.headers.get('Content-Type'))
   return extractPageFood(html)
 }
 

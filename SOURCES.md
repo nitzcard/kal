@@ -29,11 +29,13 @@ The code: `src/lib/ai.ts`, `src/lib/foods.ts`, `src/lib/off.ts`, `src/lib/pageFo
 
 ## Israeli sites: what can be read
 
-Checked December 2026 (desk research; the sites could not be opened from the build machine, so confirm with real links).
+Tried on 7 December 2026 from a US server, as the Kal server fetches them:
 
-- **Tzameret** (Ministry of Health, `data.gov.il`): open data with a free API; already searched live. The one Hebrew source that can be used in bulk.
+- **Tzameret** (Ministry of Health, `data.gov.il`): open data, a free API that lets the browser call it; searched live. The one Hebrew source that can be used in bulk.
 - **Open Food Facts** (`il.openfoodfacts.org`): open licence, Israeli barcodes included; already searched.
-- **Supermarket sites** (Shufersal, Rami Levy, Yochananof, Carrefour IL): product pages show the label values per 100 g, which the link reader can take one page at a time. There is no public nutrition API; the price files the chains publish by law carry prices, not nutrition. Copying the catalogue in bulk is against their terms and they use bot protection, so Kal doesn't.
-- **FoodsDictionary** (`foodsdictionary.co.il`): the largest Hebrew nutrition site, commercial, no API. Single pages work through a link if the values are in the page itself; bulk copying would take their compiled database, so Kal doesn't.
+- **FoodsDictionary** (`foodsdictionary.co.il`): works by link. The values per 100 g are in the page (in windows-1255, which the reader decodes). Its robots.txt shuts out AI and SEO crawlers but not browsers; copying the whole site would take their compiled database, so Kal reads only the page you paste.
+- **Shufersal**: answered with a maintenance page (likely closed to foreign addresses), so its links can fail from the Kal server.
+- **Rami Levy**, **Yochananof**: blocked by Cloudflare's bot check, or no answer. Their links fail ("Couldn’t open that page"): use Search or Describe.
+- None of the chains has a public nutrition API; the price files they publish by law carry prices, not nutrition.
 
 A page that builds its values with JavaScript after loading shows no values to the link reader; use **Estimate from the page** or Describe.

@@ -67,7 +67,12 @@ const meta = (html: string, prop: string) =>
 function pageName(html: string, ldName?: string) {
   const raw = ldName ?? meta(html, 'og:title') ?? html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1] ?? ''
   const name = decode(raw).replace(/\s+/g, ' ').trim()
-  return name.split(/ [|–—] /)[0]?.trim() || name
+  // "Avocado, nutrition values - FoodsDictionary" → "Avocado"
+  const short = name
+    .split(/ [|–—-] /)[0]
+    ?.replace(/,\s*(ערכים תזונתיים|nutrition facts)$/iu, '')
+    .trim()
+  return short || name
 }
 
 /** Every JSON-LD object on the page, nested graphs and arrays flattened. */
@@ -185,3 +190,36 @@ export const isLink = (q: string) => /^(https?:\/\/|www\.)\S+$/i.test(q.trim())
 
 /** The barcode of an Open Food Facts product link; its own API answers those. */
 export const offBarcode = (url: string) => url.match(/openfoodfacts\.org\/(?:[a-z-]+\/)?product\/(\d{8,14})/i)?.[1]
+
+/** Windows-1255 bytes 0x80–0xFF (Hebrew), for servers whose TextDecoder knows only UTF-8; unknown bytes become U+FFFD. */
+const CP1255_HIGH =
+  '€\ufffd‚ƒ„…†‡ˆ‰\ufffd‹\ufffd\ufffd\ufffd\ufffd\ufffd‘’“”•–—˜™\ufffd›\ufffd\ufffd\ufffd\ufffd' +
+  '\u00a0¡¢£₪¥¦§¨©×«¬\u00ad®¯°±²³´µ¶·¸¹÷»¼½¾¿' +
+  'ְֱֲֳִֵֶַָֹ\ufffdֻּֽ־ֿ׀ׁׂ׃װױײ׳״\ufffd\ufffd\ufffd\ufffd\ufffd\ufffd\ufffd' +
+  'אבגדהוזחטיךכלםמןנסעףפץצקרשת\ufffd\ufffd\u200e\u200f\ufffd'
+
+/** The page's charset: the Content-Type header, else a <meta> in the first bytes; UTF-8 when neither says. */
+export function pageCharset(bytes: Uint8Array, contentType: string | null): string {
+  const head = String.fromCharCode(...bytes.subarray(0, 4096))
+  const found = contentType?.match(/charset=["']?([\w-]+)/i)?.[1] ?? head.match(/<meta[^>]+charset=["']?([\w-]+)/i)?.[1]
+  return (found ?? 'utf-8').toLowerCase()
+}
+
+/** Decode a page in its own charset. Israeli sites still use windows-1255 / iso-8859-8 (FoodsDictionary). */
+export function decodePage(bytes: Uint8Array, contentType: string | null): string {
+  const charset = pageCharset(bytes, contentType)
+  if (/^(windows-1255|cp1255|iso-8859-8(-i)?|visual|hebrew)$/.test(charset)) {
+    try {
+      return new TextDecoder('windows-1255').decode(bytes)
+    } catch {
+      let out = ''
+      for (const b of bytes) out += b < 0x80 ? String.fromCharCode(b) : CP1255_HIGH[b - 0x80]
+      return out
+    }
+  }
+  try {
+    return new TextDecoder(charset).decode(bytes)
+  } catch {
+    return new TextDecoder().decode(bytes)
+  }
+}
