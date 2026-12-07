@@ -72,12 +72,7 @@ export default function AddFood({
   }, [batches])
   const addedText = last
     ? t('addedFood', {
-        name: [...new Set(last.map((e) => e.name))]
-          .map((name) => {
-            const k = counts.get(name) ?? 1
-            return k > 1 ? `${name} ×${k}` : name
-          })
-          .join(', '),
+        name: [...counts].map(([name, k]) => (k > 1 ? `${name} ×${k}` : name)).join(', '),
       })
     : ''
   /** Page text handed to Describe when a link had no values the app could read. */

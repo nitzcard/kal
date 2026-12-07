@@ -122,7 +122,8 @@ describe('Diary meals', () => {
       fireEvent.blur(screen.getByRole('textbox', { name: /Calories/ }))
       fireEvent.click(screen.getByRole('button', { name: 'Save' }))
       expect(screen.getByRole('dialog')).toBeTruthy()
-      expect(screen.getByText(`✓ Added ${name}`)).toBeTruthy()
+      // The bar lists everything added since the sheet opened.
+      expect(screen.getByText(name === 'Apple' ? '✓ Added Apple' : '✓ Added Apple, Pear')).toBeTruthy()
     }
     expect(useStore.getState().entries.map((e) => e.name)).toEqual(['Apple', 'Pear'])
   })
