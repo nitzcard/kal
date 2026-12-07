@@ -94,11 +94,7 @@ export async function handleApi(req: Request, env: Env): Promise<Response> {
     }
     if (route === 'POST /api/logout') return noContent({ 'Set-Cookie': await logout(req, env.DB) })
 
-    const user = await authenticate(req, env.DB)
-    if (!user) return json({ error: 'unauthorized' }, 401)
-
-    if (route === 'GET /api/diary') return json({ user, ...(await db.loadDiary(env.DB, user)) })
-
+    // Shared studies, no personal data: readable without signing in.
     if (route === 'GET /api/research') {
       const { fetchedAt, running } = await db.loadResearchRun(env.DB)
       const runsUrl = env.GITHUB_REPO ? `https://github.com/${env.GITHUB_REPO}/actions/workflows/research.yml` : null
@@ -110,6 +106,11 @@ export async function handleApi(req: Request, env: Env): Promise<Response> {
         canRefresh: !!env.GITHUB_TOKEN,
       })
     }
+    const user = await authenticate(req, env.DB)
+    if (!user) return json({ error: 'unauthorized' }, 401)
+
+    if (route === 'GET /api/diary') return json({ user, ...(await db.loadDiary(env.DB, user)) })
+
     if (route === 'POST /api/research/refresh') {
       if (!env.GITHUB_TOKEN || !env.GITHUB_REPO) return json({ error: 'not configured' }, 501)
       const now = Date.now()

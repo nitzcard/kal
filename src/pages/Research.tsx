@@ -2,6 +2,7 @@ import { useEffect, useEffectEvent, useState } from 'react'
 import { z } from 'zod/mini'
 import { Link } from 'react-aria-components'
 import { api } from '../lib/api'
+import { useStore } from '../store'
 import { formatDateTime, formatWithYear } from '../lib/date'
 import { useT, type DictKey } from '../lib/i18n'
 import { parseRows, researchPaperSchema, researchTopics, type ResearchPaper, type ResearchTopic } from '../schema'
@@ -69,6 +70,7 @@ type RefreshState = 'idle' | 'sending' | 'started' | 'busy' | 'off' | 'failed'
 function ResearchInfo({ running, onStarted }: { running: boolean; onStarted: () => void }) {
   const { t } = useT()
   const [state, setState] = useState<RefreshState>('idle')
+  const signedOut = useStore((s) => s.status === 'signedOut')
   const refresh = async () => {
     setState('sending')
     try {
@@ -99,9 +101,11 @@ function ResearchInfo({ running, onStarted }: { running: boolean; onStarted: () 
       </ul>
       <p className="small">{t('researchInfoQuality')}</p>
       <p className="muted small">{t('researchInfoAi')}</p>
-      <Button className="btn" isDisabled={state === 'sending' || running} onPress={() => void refresh()}>
-        {t(state === 'sending' ? 'researchRefreshing' : 'researchRefresh')}
-      </Button>
+      {!signedOut && (
+        <Button className="btn" isDisabled={state === 'sending' || running} onPress={() => void refresh()}>
+          {t(state === 'sending' ? 'researchRefreshing' : 'researchRefresh')}
+        </Button>
+      )}
       {key && (
         <p className="small" role="status">
           {t(key)}

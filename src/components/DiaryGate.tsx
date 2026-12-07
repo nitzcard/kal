@@ -10,9 +10,10 @@ import { PageTitle } from './PageTitle'
 
 /**
  * Shows its children once the diary has loaded from the server, and a loading, sign-in or retry screen until then.
+ * With `openSignedOut`, a signed-out visitor sees the children instead of the sign-in form (the public research tab).
  * Reloads the diary whenever the app comes back to the foreground or online, so edits from another device show up.
  */
-export function DiaryGate({ children }: { children: ReactNode }) {
+export function DiaryGate({ children, openSignedOut = false }: { children: ReactNode; openSignedOut?: boolean }) {
   const { t } = useT()
   const status = useStore((s) => s.status)
   const saveErrors = useStore((s) => s.saveErrors)
@@ -37,7 +38,7 @@ export function DiaryGate({ children }: { children: ReactNode }) {
     seenErrors.current = saveErrors
   }, [saveErrors, t])
 
-  if (status === 'ready') return children
+  if (status === 'ready' || (status === 'signedOut' && openSignedOut)) return children
   if (status === 'loading') {
     return (
       <div className="page" aria-busy="true">

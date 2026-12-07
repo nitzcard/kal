@@ -34,6 +34,7 @@ const readDocs = () => {
 export default function App() {
   const { t } = useT()
   const settings = useStore((s) => s.settings)
+  const signedOut = useStore((s) => s.status === 'signedOut')
   const [tab, setTabState] = useState<Tab>(readHash)
   const [date, setDate] = useState(todayKey)
   const [docs, setDocs] = useState(readDocs)
@@ -139,6 +140,8 @@ export default function App() {
             <Link
               key={k}
               href={`#/${k}`}
+              // Signed out: only the sign-in (diary) and the public research tab work.
+              isDisabled={signedOut && k !== 'diary' && k !== 'research'}
               className={tab === k && docs === null ? 'nav-item on' : 'nav-item'}
               aria-current={tab === k && docs === null ? 'page' : undefined}
             >
@@ -152,7 +155,7 @@ export default function App() {
             {docs !== null ? (
               <Docs path={docs} />
             ) : (
-              <DiaryGate>
+              <DiaryGate openSignedOut={tab === 'research'}>
                 <Suspense fallback={null}>
                   {tab === 'diary' && <Diary date={date} setDate={setDate} goSettings={() => setTab('settings')} />}
                   {tab === 'weight' && <WeightPage />}

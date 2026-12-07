@@ -277,13 +277,14 @@ describe('research', () => {
     ...over,
   })
 
-  it('needs a session, then lists the newest studies and skips broken rows', async () => {
+  it('lists the newest studies and skips broken rows, with or without a session', async () => {
     const { env, sqlite } = await server()
     const add = sqlite.prepare('INSERT INTO research (pmid, added, data) VALUES (?, ?, ?)')
     add.run('1', '2026-12-01', JSON.stringify(paper('1', '2026-12-01')))
     add.run('2', '2026-12-03', JSON.stringify(paper('2', '2026-12-03', { summary: { en: 'Helped.', he: 'עזר.' } })))
     add.run('3', '2026-12-04', JSON.stringify({ pmid: '3' }))
-    expect((await call(env, 'GET', '/api/research')).status).toBe(401)
+    expect((await call(env, 'GET', '/api/research')).status).toBe(200)
+    expect((await call(env, 'POST', '/api/research/refresh')).status).toBe(401)
     const { cookie } = await signIn(env)
     const res = await call(env, 'GET', '/api/research', undefined, { Cookie: cookie })
     expect(await res.json()).toMatchObject({
