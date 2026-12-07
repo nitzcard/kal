@@ -81,7 +81,8 @@ export async function searchOff(query: string, lang: string, signal?: AbortSigna
   const terms = plainTerms(q)
   if (!terms) return []
   const params = new URLSearchParams({
-    q: terms,
+    // The last word is a prefix, so a half-typed word still finds products.
+    q: /[\p{L}\p{N}]$/u.test(terms) ? `${terms}*` : terms,
     langs: lang === 'he' ? 'he,en' : 'en',
     page_size: '24',
     fields: FIELDS,

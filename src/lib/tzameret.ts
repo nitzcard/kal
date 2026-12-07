@@ -76,9 +76,21 @@ export async function searchTzameret(query: string, lang: string, signal?: Abort
     .split(' ')
     .map((w) => SPELLING[w.toLowerCase()] ?? w)
     .join(' ')
-  const params = new URLSearchParams({ resource_id: FOODS, q, fields: FIELDS, limit: String(FETCH) })
   const timeout = AbortSignal.timeout(TIMEOUT_MS)
-  const res = await fetch(`${API}?${params}`, { signal: signal ? AbortSignal.any([signal, timeout]) : timeout })
+  const sig = signal ? AbortSignal.any([signal, timeout]) : timeout
+  const get = (extra: Record<string, string>) =>
+    fetch(`${API}?${new URLSearchParams({ resource_id: FOODS, fields: FIELDS, limit: String(FETCH), ...extra })}`, {
+      signal: sig,
+    })
+  // Every word matches as a prefix, so "ביסלי בר" finds "ביסלי ברביקיו" while it is still being typed.
+  const prefixes = q
+    .replace(/['’׳״]/g, '')
+    .split(' ')
+    .filter(Boolean)
+    .map((w) => `${w}:*`)
+    .join(' & ')
+  let res = await get({ q: prefixes, plain: 'false' })
+  if (!res.ok) res = await get({ q })
   if (!res.ok) throw new Error(`Tzameret ${res.status}`)
   const data: unknown = await res.json()
   const records: unknown[] =

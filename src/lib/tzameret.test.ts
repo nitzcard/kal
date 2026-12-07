@@ -59,7 +59,7 @@ describe('searchTzameret', () => {
     expect(rows.map((r) => r.name)).toEqual(['Humus'])
     const url = new URL(String(fetchMock.mock.calls[0]?.[0]))
     expect(url.host).toBe('data.gov.il')
-    expect(url.searchParams.get('q')).toBe('humus')
+    expect(url.searchParams.get('q')).toBe('humus:*')
     expect(await searchTzameret('7290000066318', 'en')).toEqual([])
     expect(fetchMock).toHaveBeenCalledTimes(1)
   })

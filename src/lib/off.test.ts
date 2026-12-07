@@ -67,7 +67,7 @@ describe('searchOff', () => {
     const input = spy.mock.calls[0]?.[0]
     const url = new URL(typeof input === 'string' ? input : '')
     expect(url.origin + url.pathname).toBe('https://search.openfoodfacts.org/search')
-    expect(url.searchParams.get('q')).toBe('milk 3% and x')
+    expect(url.searchParams.get('q')).toBe('milk 3% and x*')
     expect(url.searchParams.get('langs')).toBe('he,en')
   })
 
