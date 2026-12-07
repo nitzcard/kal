@@ -1259,8 +1259,9 @@ textarea::placeholder {
 :where(button, a, [role='button'], [role='option'])[data-pressed] {
   background-image: linear-gradient(color-mix(in srgb, currentColor 12%, transparent) 0 0);
 }
-/* Ripple (components/ripple.ts): clipped to the control only while one is running. */
-:where(button, a, [role='tab'], [role='option']):has(> .ripple) {
+/* Ripple (components/ripple.ts): clipped to the control only while one is running.
+   Zero specificity, so a control that is already positioned (the fixed + button) keeps its place mid-press. */
+:where(:is(button, a, [role='tab'], [role='option']):has(> .ripple)) {
   position: relative;
   overflow: clip;
 }
