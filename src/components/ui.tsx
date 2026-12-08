@@ -3,6 +3,7 @@ import { useT } from '../lib/i18n'
 import { Meter } from './Meter'
 
 export type IconName =
+  | 'minus'
   | 'diary'
   | 'scale'
   | 'chart'
@@ -54,6 +55,7 @@ const PATHS: Record<IconName, ReactNode> = {
       <circle cx="12" cy="13" r="3.5" />
     </>
   ),
+  minus: <path d="M5 12h14" />,
   close: <path d="M6 6l12 12M18 6 6 18" />,
   spark: (
     <path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z" />

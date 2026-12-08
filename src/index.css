@@ -826,13 +826,23 @@ textarea:focus {
   z-index: 1;
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding-block: 8px;
-  padding-inline: 14px 8px;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 8px;
   background: var(--surface);
   border: 1px solid var(--track);
   border-radius: var(--radius);
   box-shadow: 0 4px 16px rgb(0 0 0 / 0.15);
+}
+.added-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding-inline: 10px;
+  border-radius: 16px;
+  background: var(--track);
+  font-weight: 600;
 }
 .added-text {
   flex: 1;

@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
+import { createContext, useCallback, useContext, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
 import { uid, useStore } from '../store'
 import { useT, type DictKey } from '../lib/i18n'
 import { InfoTip } from '../components/InfoTip'
@@ -45,43 +45,37 @@ interface Per100 extends Macros {
 }
 
 /** The sheet stays open after adding, so several foods can be logged in a row: the input clears and a bar confirms. */
-export default function AddFood({
-  date,
-  initialMeal,
-  onDone,
-}: {
-  date: string
-  initialMeal: Meal
-  onDone: () => void
-}) {
+export default function AddFood({ date, initialMeal }: { date: string; initialMeal: Meal }) {
   const { t } = useT()
   const addEntries = useStore((s) => s.addEntries)
   const [meal, setMeal] = useState<Meal>(initialMeal)
   const [mode, setMode] = useState<Mode>('search')
   const deleteEntry = useStore((s) => s.deleteEntry)
-  /** What was added while the sheet has been open, one batch per tap, so the last one can be undone. */
-  const [batches, setBatches] = useState<FoodEntry[][]>([])
+  /** What was added while the sheet has been open, across all meals. */
+  const [added, setAdded] = useState<FoodEntry[]>([])
   const [aiCount, setAiCount] = useState(0)
   const [manualCount, setManualCount] = useState(0)
-  const last = batches.at(-1)
-  /** How many of each food were added since the sheet opened: the bar and the food's own row show "×2". */
+  /** Only the open meal's additions are shown: switching tabs never mixes them. */
+  const mine = useMemo(() => added.filter((e) => e.meal === meal), [added, meal])
+  /** How many of each food were added to this meal: the bar and the food's own row show "×2". */
   const counts = useMemo(() => {
     const m = new Map<string, number>()
-    for (const e of batches.flat()) m.set(e.name, (m.get(e.name) ?? 0) + 1)
+    for (const e of mine) m.set(e.name, (m.get(e.name) ?? 0) + 1)
     return m
-  }, [batches])
-  const addedText = last
-    ? t('addedFood', {
-        name: [...counts].map(([name, k]) => (k > 1 ? `${name} ×${k}` : name)).join(', '),
-      })
-    : ''
+  }, [mine])
   /** Page text handed to Describe when a link had no values the app could read. */
   const [aiText, setAiText] = useState('')
 
-  const undo = () => {
-    last?.forEach((e) => deleteEntry(e.id))
-    setBatches((b) => b.slice(0, -1))
-  }
+  /** Removes the latest added copy of one food from this meal. */
+  const removeOne = useCallback(
+    (name: string) => {
+      const e = mine.findLast((x) => x.name === name)
+      if (!e) return
+      deleteEntry(e.id)
+      setAdded((a) => a.filter((x) => x.id !== e.id))
+    },
+    [mine, deleteEntry],
+  )
 
   const add = (items: (Macros & { name: string; amount?: string; source: FoodSource })[]) => {
     const now = Date.now()
@@ -100,97 +94,99 @@ export default function AddFood({
       createdAt: now + idx,
     }))
     addEntries(list)
-    setBatches((b) => [...b, list])
+    setAdded((a) => [...a, ...list])
   }
 
   // The status line is always there, so screen readers announce what appears in it.
   const addedBar = (
-    <div className={last ? 'added-bar' : 'sr-only'}>
-      <span className="added-text" role="status">
-        {addedText}
+    <div className={mine.length ? 'added-bar' : 'sr-only'}>
+      <span className="sr-only" role="status">
+        {mine.length
+          ? t('addedFood', { name: [...counts].map(([name, k]) => (k > 1 ? `${name} ×${k}` : name)).join(', ') })
+          : ''}
       </span>
-      {last && (
-        <>
-          <Button className="link" onPress={undo}>
-            {t('undo')}
-          </Button>
-          <Button className="btn primary" onPress={onDone}>
-            {t('done')}
-          </Button>
-        </>
-      )}
+      {[...counts].map(([name, k]) => (
+        <Button key={name} className="added-chip" aria-label={t('removeOne', { name })} onPress={() => removeOne(name)}>
+          <span>{k > 1 ? `${name} ×${k}` : name}</span>
+          <Icon name="close" size={14} />
+        </Button>
+      ))}
     </div>
   )
 
   return (
-    <div className="add-food">
-      <Chips
-        label={t('meal')}
-        layout="grid"
-        value={meal}
-        onChange={setMeal}
-        options={MEALS.map((m) => ({ value: m, label: t(m) }))}
-      />
-      {mode !== 'search' && addedBar}
-      <SegmentedTabs
-        label={t('addMethod')}
-        value={mode}
-        onChange={setMode}
-        tabs={[
-          {
-            value: 'search',
-            icon: 'search',
-            label: t('tabSearch'),
-            content: (
-              <SearchTab
-                meal={meal}
-                counts={counts}
-                onAdd={(i) => add([i])}
-                onDescribe={(text) => {
-                  setAiText(text)
-                  setAiCount((c) => c + 1)
-                  setMode('ai')
-                }}
-                banner={mode === 'search' ? addedBar : null}
-              />
-            ),
-          },
-          {
-            value: 'ai',
-            icon: 'spark',
-            label: t('tabAi'),
-            content: (
-              <AiTab
-                key={aiCount}
-                autoFocus={aiCount > 0}
-                initialText={aiText}
-                onAdd={(items) => {
-                  add(items.map((i) => ({ ...i, source: 'ai' })))
-                  setAiText('')
-                  setAiCount((c) => c + 1)
-                }}
-              />
-            ),
-          },
-          {
-            value: 'manual',
-            icon: 'plus',
-            label: t('tabManual'),
-            content: (
-              <EntryForm
-                key={manualCount}
-                onSave={(d) => {
-                  add([{ ...d, source: 'manual' }])
-                  setManualCount((c) => c + 1)
-                }}
-              />
-            ),
-          },
-        ]}
-      />
-    </div>
+    <AddedContext.Provider value={removeOne}>
+      <div className="add-food">
+        <Chips
+          label={t('meal')}
+          layout="grid"
+          value={meal}
+          onChange={setMeal}
+          options={MEALS.map((m) => ({ value: m, label: t(m) }))}
+        />
+        {mode !== 'search' && addedBar}
+        <SegmentedTabs
+          label={t('addMethod')}
+          value={mode}
+          onChange={setMode}
+          tabs={[
+            {
+              value: 'search',
+              icon: 'search',
+              label: t('tabSearch'),
+              content: (
+                <SearchTab
+                  meal={meal}
+                  counts={counts}
+                  onAdd={(i) => add([i])}
+                  onDescribe={(text) => {
+                    setAiText(text)
+                    setAiCount((c) => c + 1)
+                    setMode('ai')
+                  }}
+                  banner={mode === 'search' ? addedBar : null}
+                />
+              ),
+            },
+            {
+              value: 'ai',
+              icon: 'spark',
+              label: t('tabAi'),
+              content: (
+                <AiTab
+                  key={aiCount}
+                  autoFocus={aiCount > 0}
+                  initialText={aiText}
+                  onAdd={(items) => {
+                    add(items.map((i) => ({ ...i, source: 'ai' })))
+                    setAiText('')
+                    setAiCount((c) => c + 1)
+                  }}
+                />
+              ),
+            },
+            {
+              value: 'manual',
+              icon: 'plus',
+              label: t('tabManual'),
+              content: (
+                <EntryForm
+                  key={manualCount}
+                  onSave={(d) => {
+                    add([{ ...d, source: 'manual' }])
+                    setManualCount((c) => c + 1)
+                  }}
+                />
+              ),
+            },
+          ]}
+        />
+      </div>
+    </AddedContext.Provider>
   )
 }
+
+const AddedContext = createContext<(name: string) => void>(() => {})
 
 const round1 = (v: number) => Math.round(v * 10) / 10
 
@@ -643,6 +639,18 @@ function AddedCount({ n }: { n?: number }) {
   return n && n > 1 ? <span className="added-count num">×{n}</span> : null
 }
 
+/** Takes back one copy of a food added while the sheet is open; absent until there is one. */
+function RemoveOne({ name, n }: { name: string; n?: number }) {
+  const { t } = useT()
+  const removeOne = useContext(AddedContext)
+  if (!n) return null
+  return (
+    <Button className="icon-btn small" aria-label={t('removeOne', { name })} onPress={() => removeOne(name)}>
+      <Icon name="minus" size={16} />
+    </Button>
+  )
+}
+
 function ResultList({
   title,
   rows,
@@ -660,7 +668,7 @@ function ResultList({
       {title && <h3 className="list-title">{title}</h3>}
       <ul className="results">
         {rows.map((r) => (
-          <li key={r.key}>
+          <li key={r.key} className="saved-row">
             <Button className="entry" onPress={() => onPick(r)}>
               <span className="entry-main">
                 <span className="entry-name">{r.name}</span>
@@ -672,6 +680,7 @@ function ResultList({
               <AddedCount n={counts.get(r.name)} />
               <Icon name="plus" size={18} />
             </Button>
+            <RemoveOne name={r.name} n={counts.get(r.name)} />
           </li>
         ))}
       </ul>
@@ -836,6 +845,7 @@ function MyFoods({
               <AddedCount n={counts.get(f.name)} />
               <Icon name="plus" size={18} />
             </Button>
+            <RemoveOne name={f.name} n={counts.get(f.name)} />
             <Button className="icon-btn small" aria-label={`${t('unsaveFood')}: ${f.name}`} onPress={() => remove(f)}>
               <Icon name="trash" size={16} />
             </Button>
@@ -994,7 +1004,7 @@ function HistoryList({
       <h3 className="list-title">{t('history')}</h3>
       <ul className="results">
         {rows.map((e) => (
-          <li key={e.id}>
+          <li key={e.id} className="saved-row">
             <Button
               className="entry"
               onPress={() => {
@@ -1012,6 +1022,7 @@ function HistoryList({
               <AddedCount n={counts.get(e.name)} />
               <Icon name="plus" size={18} />
             </Button>
+            <RemoveOne name={e.name} n={counts.get(e.name)} />
           </li>
         ))}
       </ul>

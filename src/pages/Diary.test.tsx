@@ -128,17 +128,14 @@ describe('Diary meals', () => {
     expect(useStore.getState().entries.map((e) => e.name)).toEqual(['Apple', 'Pear'])
   })
 
-  it('undoes the last food from the add sheet and closes it with Done', () => {
+  it('removes one food from the add sheet', () => {
     useStore.setState({ entries: [entry(addDays(todayKey(), -1))] })
     renderDiary(todayKey())
     fireEvent.click(screen.getByRole('button', { name: 'Add to lunch' }))
     fireEvent.click(screen.getByRole('button', { name: /Salmon/ }))
     expect(useStore.getState().entries).toHaveLength(2)
-    fireEvent.click(screen.getByRole('button', { name: 'Undo' }))
+    fireEvent.click(screen.getAllByRole('button', { name: /Remove one Salmon/ })[0]!)
     expect(useStore.getState().entries).toHaveLength(1)
-    fireEvent.click(screen.getByRole('button', { name: /Salmon/ }))
-    fireEvent.click(screen.getByRole('button', { name: 'Done' }))
-    expect(screen.queryByRole('dialog')).toBeNull()
   })
 
   it('searches Open Food Facts by itself in its own group, whatever else matches', async () => {

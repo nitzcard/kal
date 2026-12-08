@@ -21,7 +21,7 @@ afterEach(() => {
 
 describe('My foods', () => {
   it('saves an AI result without logging it, then adds it from Search by weight', async () => {
-    render(<AddFood date="2026-12-05" initialMeal="lunch" onDone={() => {}} />)
+    render(<AddFood date="2026-12-05" initialMeal="lunch" />)
     fireEvent.click(screen.getByRole('tab', { name: 'Describe' }))
     fireEvent.change(screen.getByRole('textbox', { name: /what did you eat/i }), { target: { value: 'granola' } })
     fireEvent.click(screen.getByRole('button', { name: 'Estimate' }))
@@ -39,7 +39,7 @@ describe('My foods', () => {
 
 describe('Tabs', () => {
   it('keeps what was typed when switching tabs and back', () => {
-    render(<AddFood date="2026-12-05" initialMeal="lunch" onDone={() => {}} />)
+    render(<AddFood date="2026-12-05" initialMeal="lunch" />)
     fireEvent.click(screen.getByRole('tab', { name: 'Describe' }))
     fireEvent.change(screen.getByRole('textbox', { name: /what did you eat/i }), { target: { value: 'two eggs' } })
     fireEvent.click(screen.getByRole('tab', { name: 'Manual' }))
@@ -53,7 +53,7 @@ describe('Tabs', () => {
 
 describe('Built-in units', () => {
   it('starts a food eaten by count on one unit', () => {
-    render(<AddFood date="2026-12-05" initialMeal="lunch" onDone={() => {}} />)
+    render(<AddFood date="2026-12-05" initialMeal="lunch" />)
     fireEvent.click(screen.getByRole('tab', { name: 'Search' }))
     fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'egg whole' } })
     fireEvent.click(screen.getByRole('button', { name: /^Egg, whole \(large\)/ }))
@@ -64,7 +64,7 @@ describe('Built-in units', () => {
 
 describe('Default amount', () => {
   const pickCottage = () => {
-    render(<AddFood date="2026-12-05" initialMeal="lunch" onDone={() => {}} />)
+    render(<AddFood date="2026-12-05" initialMeal="lunch" />)
     fireEvent.click(screen.getByRole('tab', { name: 'Search' }))
     fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'cottage' } })
     // The history row comes first; the built-in food is the last match.
@@ -96,7 +96,7 @@ describe('History in Search', () => {
         { ...old, id: 'b', name: 'Salmon', kcal: 500, createdAt: 2 },
       ],
     })
-    render(<AddFood date="2026-12-05" initialMeal="lunch" onDone={() => {}} />)
+    render(<AddFood date="2026-12-05" initialMeal="lunch" />)
     fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'cottage' } })
     expect(screen.queryByRole('button', { name: /^Salmon/ })).toBeNull()
     fireEvent.click(screen.getAllByRole('button', { name: /^Cottage cheese 5%/ })[0]!)
@@ -108,7 +108,7 @@ describe('Adding the same food again', () => {
   it('shows ×N on its row and in the Added bar', () => {
     const old = { date: '2026-12-04', meal: 'lunch', source: 'db', protein: 0, carbs: 0, fat: 0 } as const
     useStore.setState({ entries: [{ ...old, id: 'a', name: 'Egg', amount: '1 egg', kcal: 79, createdAt: 1 }] })
-    render(<AddFood date="2026-12-05" initialMeal="lunch" onDone={() => {}} />)
+    render(<AddFood date="2026-12-05" initialMeal="lunch" />)
     const egg = () => screen.getByRole('button', { name: /^Egg/ })
     fireEvent.click(egg())
     expect(egg().textContent).not.toContain('×')
@@ -116,8 +116,22 @@ describe('Adding the same food again', () => {
     fireEvent.click(egg())
     expect(egg().textContent).toContain('×3')
     expect(screen.getByText('✓ Added Egg ×3')).toBeTruthy()
-    fireEvent.click(screen.getByRole('button', { name: 'Undo' }))
+    fireEvent.click(screen.getAllByRole('button', { name: 'Remove one Egg' })[0]!)
     expect(egg().textContent).toContain('×2')
+  })
+
+  it("keeps each meal's added foods apart and removes one from its row", () => {
+    const old = { date: '2026-12-04', meal: 'lunch', source: 'db', protein: 0, carbs: 0, fat: 0 } as const
+    useStore.setState({ entries: [{ ...old, id: 'a', name: 'Egg', amount: '1 egg', kcal: 79, createdAt: 1 }] })
+    render(<AddFood date="2026-12-05" initialMeal="lunch" />)
+    fireEvent.click(screen.getByRole('button', { name: /^Egg/ }))
+    expect(screen.getByText('✓ Added Egg')).toBeTruthy()
+    fireEvent.click(screen.getByRole('radio', { name: 'Dinner' }))
+    expect(screen.queryByText('✓ Added Egg')).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Remove one Egg' })).toBeNull()
+    fireEvent.click(screen.getByRole('radio', { name: 'Lunch' }))
+    fireEvent.click(screen.getAllByRole('button', { name: 'Remove one Egg' })[0]!)
+    expect(useStore.getState().entries).toHaveLength(1)
   })
 })
 
@@ -132,7 +146,7 @@ describe('Food by link', () => {
           })
         : new Response(null, { status: 204 }),
     )
-    render(<AddFood date="2026-12-05" initialMeal="lunch" onDone={() => {}} />)
+    render(<AddFood date="2026-12-05" initialMeal="lunch" />)
     fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'https://shop.example/hummus' } })
     fireEvent.click(await screen.findByRole('button', { name: /^Hummus/ }))
     fireEvent.change(screen.getByRole('textbox', { name: 'Grams' }), { target: { value: '50' } })
@@ -146,7 +160,7 @@ describe('Food by link', () => {
         ? Response.json({ name: 'Pasta bake', text: 'Serves 4. 600 g pasta…', nutrition: null })
         : new Response(null, { status: 204 }),
     )
-    render(<AddFood date="2026-12-05" initialMeal="lunch" onDone={() => {}} />)
+    render(<AddFood date="2026-12-05" initialMeal="lunch" />)
     fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'www.recipes.example/bake' } })
     fireEvent.click(await screen.findByRole('button', { name: 'Estimate from the page' }))
     expect(screen.getByDisplayValue(/Pasta bake\s+Serves 4/)).toBeTruthy()
