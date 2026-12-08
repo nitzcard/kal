@@ -916,6 +916,15 @@ textarea:focus {
 .saved-row {
   display: flex;
   align-items: center;
+  border-radius: var(--radius-sm);
+  transition: background 0.15s;
+}
+/* Hover covers the whole row, icons included. */
+.saved-row:hover {
+  background: var(--surface-2);
+}
+.saved-row .entry[data-hovered] {
+  background: none;
 }
 
 .ai-actions {

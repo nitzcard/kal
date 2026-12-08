@@ -433,6 +433,8 @@ function SearchTab({
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [picked, setPicked] = useState<Per100 | null>(null)
+  /** A history food without a known weight, being given a number of its portion. */
+  const [counted, setCounted] = useState<HistoryFood | null>(null)
   const abort = useRef<AbortController | null>(null)
 
   const local: Per100[] = useMemo(
@@ -520,6 +522,20 @@ function SearchTab({
     return () => clearTimeout(timer)
   }, [pending])
 
+  if (counted)
+    return (
+      <ServingPicker
+        name={counted.name}
+        values={counted}
+        unit={counted.amount}
+        onBack={() => setCounted(null)}
+        onAdd={(i) => {
+          onAdd({ ...i, source: counted.source })
+          setCounted(null)
+          reset('')
+        }}
+      />
+    )
   if (picked)
     return (
       <PortionPicker
@@ -588,6 +604,7 @@ function SearchTab({
             onHide={history.hide}
             counts={counts}
             onPick={setPicked}
+            onCount={setCounted}
             onAdd={(i) => {
               onAdd(i)
               reset('')
@@ -784,11 +801,14 @@ function LinkResult({
 function ServingPicker({
   name,
   values,
+  unit,
   onBack,
   onAdd,
 }: {
   name: string
   values: Macros
+  /** What one serving is called when it is not just "1 serving" (a history row's own amount). */
+  unit?: string
   onBack: () => void
   onAdd: (i: Macros & { name: string; amount: string; source: FoodSource }) => void
 }) {
@@ -825,7 +845,12 @@ function ServingPicker({
           onAdd({
             ...m,
             name,
-            amount: count === 1 ? t('oneServing') : t('servingsN', { n: n(Number(count)) }),
+            amount:
+              count === 1
+                ? (unit ?? t('oneServing'))
+                : unit
+                  ? `${n(Number(count))} × ${unit}`
+                  : t('servingsN', { n: n(Number(count)) }),
             source: 'manual',
           })
         }
@@ -1082,6 +1107,7 @@ function HistoryList({
   rows,
   counts,
   onPick,
+  onCount,
   onAdd,
   onHide,
 }: {
@@ -1089,6 +1115,7 @@ function HistoryList({
   onHide: (e: HistoryFood, at?: number) => void
   counts: ReadonlyMap<string, number>
   onPick: (r: Per100) => void
+  onCount: (e: HistoryFood) => void
   onAdd: (i: Macros & { name: string; amount?: string; source: FoodSource }) => void
 }) {
   const { t, n } = useT()
@@ -1122,11 +1149,12 @@ function HistoryList({
                 <Icon name="plus" size={18} />
               </Button>
               <RemoveOne name={e.name} n={counts.get(e.name)} />
-              {grams && (
+              {
                 <Button
                   className="icon-btn small"
                   aria-label={`${t('setAmount')}: ${e.name}`}
                   onPress={() => {
+                    if (!grams) return onCount(e)
                     const per = 100 / grams
                     onPick({
                       key: `h-${e.id}`,
@@ -1143,7 +1171,7 @@ function HistoryList({
                 >
                   <Icon name="pencil" size={16} />
                 </Button>
-              )}
+              }
               <Button className="icon-btn small" aria-label={t('removeFromHistory')} onPress={() => remove(e)}>
                 <Icon name="trash" size={16} />
               </Button>

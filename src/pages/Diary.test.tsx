@@ -132,7 +132,7 @@ describe('Diary meals', () => {
     useStore.setState({ entries: [entry(addDays(todayKey(), -1))] })
     renderDiary(todayKey())
     fireEvent.click(screen.getByRole('button', { name: 'Add to lunch' }))
-    fireEvent.click(screen.getByRole('button', { name: /Salmon/ }))
+    fireEvent.click(screen.getByRole('button', { name: /^Salmon/ }))
     expect(useStore.getState().entries).toHaveLength(2)
     fireEvent.click(screen.getAllByRole('button', { name: /Remove one Salmon/ })[0]!)
     expect(useStore.getState().entries).toHaveLength(1)
