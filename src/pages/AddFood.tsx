@@ -706,6 +706,7 @@ function LinkResult({
 }) {
   const { t, n, lang } = useT()
   const [found, setFound] = useState<{ row: Per100 | null; page?: PageFood } | 'busy' | 'failed'>('busy')
+  const [counting, setCounting] = useState(false)
 
   useEffect(() => {
     const ctrl = new AbortController()
@@ -743,16 +744,21 @@ function LinkResult({
               : t('linkNoValues')}
       </p>
       {row && !asServing && <ResultList rows={[row]} counts={counts} onPick={onPick} />}
-      {row && asServing && (
+      {row && asServing && counting && (
+        <ServingPicker
+          name={row.name}
+          values={asServing}
+          onBack={() => setCounting(false)}
+          onAdd={(i) => {
+            onAdd(i)
+            setCounting(false)
+          }}
+        />
+      )}
+      {row && asServing && !counting && (
         <ul className="results">
           <li>
-            <Button
-              className="entry"
-              onPress={() => {
-                const { kcal, protein, carbs, fat, fiber } = asServing
-                onAdd({ name: row.name, amount: t('oneServing'), kcal, protein, carbs, fat, fiber, source: 'manual' })
-              }}
-            >
+            <Button className="entry" onPress={() => setCounting(true)}>
               <span className="entry-main">
                 <span className="entry-name">{row.name}</span>
                 <span className="muted small">
@@ -770,6 +776,62 @@ function LinkResult({
           <Icon name="spark" size={18} /> {t('linkDescribe')}
         </Button>
       )}
+    </div>
+  )
+}
+
+/** A page value given per serving with no weight: choose how many servings were eaten. */
+function ServingPicker({
+  name,
+  values,
+  onBack,
+  onAdd,
+}: {
+  name: string
+  values: Macros
+  onBack: () => void
+  onAdd: (i: Macros & { name: string; amount: string; source: FoodSource }) => void
+}) {
+  const { t, n } = useT()
+  const [count, setCount] = useState<number | ''>(1)
+  const f = count || 0
+  const m = {
+    kcal: values.kcal * f,
+    protein: values.protein * f,
+    carbs: values.carbs * f,
+    fat: values.fat * f,
+    fiber: (values.fiber ?? 0) * f,
+  }
+  return (
+    <div className="tab-body">
+      <Button className="link" onPress={onBack}>
+        <Icon name="prev" size={16} /> {t('tabSearch')}
+      </Button>
+      <h3>{name}</h3>
+      <Chips
+        label={t('servings')}
+        value={count === '' ? null : `s${count}`}
+        onChange={(v) => setCount(Number(v.slice(1)))}
+        options={[0.5, 1, 1.5, 2, 3].map((c) => ({ value: `s${c}`, label: n(c) }))}
+      />
+      <NumberField label={t('servings')} value={count} onChange={setCount} step="0.5" />
+      <div className="portion-summary">
+        <strong className="big num">{n(m.kcal)}</strong> <span className="muted">{t('kcal')}</span>
+      </div>
+      <Button
+        className="btn primary block"
+        isDisabled={!count}
+        onPress={() =>
+          onAdd({
+            ...m,
+            name,
+            amount: count === 1 ? t('oneServing') : t('servingsN', { n: n(Number(count)) }),
+            source: 'manual',
+          })
+        }
+      >
+        {t('add')}
+      </Button>
     </div>
   )
 }
