@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test'
 import type { FoodEntry, Meal } from '../types'
-import { foodHistory } from './history'
+import { foodHistory, historyKey } from './history'
 
 const entry = (name: string, meal: Meal, createdAt: number): FoodEntry => ({
   id: `${createdAt}`,
@@ -22,5 +22,12 @@ describe('foodHistory', () => {
     expect(foodHistory(entries, 'lunch').map((f) => f.name)).toEqual(['Rice', 'Egg'])
     expect(foodHistory(entries, 'dinner').map((f) => f.name)).toEqual(['Egg', 'Rice'])
     expect(foodHistory(entries, 'dinner')[0]).toMatchObject({ id: '3', count: 2 })
+  })
+
+  it('hides a row until the food is logged again', () => {
+    const entries = [entry('Rice', 'lunch', 1), entry('Egg', 'lunch', 2)]
+    const hidden = { [historyKey(entries[0]!)]: 5 }
+    expect(foodHistory(entries, 'lunch', hidden).map((f) => f.name)).toEqual(['Egg'])
+    expect(foodHistory([...entries, entry('Rice', 'lunch', 9)], 'lunch', hidden).map((f) => f.name)).toContain('Rice')
   })
 })

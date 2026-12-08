@@ -7,7 +7,7 @@ import { AiError, type AiErrorCode, estimateFood, fileToImage, hasKey, supportsI
 import { matchesFood, searchFoods } from '../lib/foods'
 import { MAX_PACKAGE_G } from '../lib/guards'
 import { toast } from '../lib/toast'
-import { foodHistory, type HistoryFood } from '../lib/history'
+import { foodHistory, historyKey, type HiddenHistory, type HistoryFood } from '../lib/history'
 import { searchOff, type OffProduct } from '../lib/off'
 import { fetchPageFood } from '../lib/api'
 import { isLink, offBarcode, type PageFood } from '../lib/pageFood'
@@ -582,9 +582,10 @@ function SearchTab({
             onDescribe={onDescribe}
           />
         )}
-        {history.length > 0 && (
+        {history.rows.length > 0 && (
           <HistoryList
-            rows={history}
+            rows={history.rows}
+            onHide={history.hide}
             counts={counts}
             onPick={setPicked}
             onAdd={(i) => {
@@ -990,8 +991,28 @@ const MAX_HISTORY = 20
 /** The history, best guesses for this meal first; the search narrows it. */
 function useHistory(q: string, meal: Meal) {
   const entries = useStore((s) => s.entries)
-  const all = useMemo(() => foodHistory(entries, meal), [entries, meal])
-  return all.filter((e) => matchesFood(e.name, q)).slice(0, MAX_HISTORY)
+  const [hidden, setHidden] = useState<HiddenHistory>(readHidden)
+  const all = useMemo(() => foodHistory(entries, meal, hidden), [entries, meal, hidden])
+  const rows = all.filter((e) => matchesFood(e.name, q)).slice(0, MAX_HISTORY)
+  /** Hides a row (on this device), or brings it back with `at` 0. */
+  const hide = (e: HistoryFood, at = Date.now()) => {
+    const next = { ...hidden, [historyKey(e)]: at }
+    localStorage.setItem(HIDDEN_KEY, JSON.stringify(next))
+    setHidden(next)
+  }
+  return { rows, hide }
+}
+
+const HIDDEN_KEY = 'kal.hiddenHistory'
+
+function readHidden(): HiddenHistory {
+  try {
+    const v: unknown = JSON.parse(localStorage.getItem(HIDDEN_KEY) ?? '{}')
+    if (!v || typeof v !== 'object') return {}
+    return Object.fromEntries(Object.entries(v).filter((kv): kv is [string, number] => typeof kv[1] === 'number'))
+  } catch {
+    return {}
+  }
 }
 
 /** A tap logs the food again with the same portion. */
@@ -1000,13 +1021,19 @@ function HistoryList({
   counts,
   onPick,
   onAdd,
+  onHide,
 }: {
   rows: HistoryFood[]
+  onHide: (e: HistoryFood, at?: number) => void
   counts: ReadonlyMap<string, number>
   onPick: (r: Per100) => void
   onAdd: (i: Macros & { name: string; amount?: string; source: FoodSource }) => void
 }) {
   const { t, n } = useT()
+  const remove = (e: HistoryFood) => {
+    onHide(e)
+    toast(t('foodRemoved', { name: e.name }), { label: t('undo'), run: () => onHide(e, 0) })
+  }
   return (
     <div>
       <h3 className="list-title">{t('history')}</h3>
@@ -1055,6 +1082,9 @@ function HistoryList({
                   <Icon name="scale" size={16} />
                 </Button>
               )}
+              <Button className="icon-btn small" aria-label={t('removeFromHistory')} onPress={() => remove(e)}>
+                <Icon name="trash" size={16} />
+              </Button>
             </li>
           )
         })}
