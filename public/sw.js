@@ -1,5 +1,5 @@
 // Offline support: keeps the app shell so Kal opens without a connection. Never touches /api or other origins.
-const CACHE = 'kal-shell-v1'
+const CACHE = 'kal-shell-v2'
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.add('/')))
@@ -35,12 +35,13 @@ self.addEventListener('fetch', (e) => {
   }
 
   // Built files and icons: cache first, filled on first use (hashed names never change).
+  // A deleted file comes back as the SPA's index.html (200, text/html): never cache that as a script or style.
   e.respondWith(
     caches.match(req).then(
       (hit) =>
         hit ||
         fetch(req).then((res) => {
-          if (res.ok) {
+          if (res.ok && !(res.headers.get('content-type') || '').includes('text/html')) {
             const copy = res.clone()
             void caches.open(CACHE).then((c) => c.put(req, copy))
           }

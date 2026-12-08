@@ -21,3 +21,11 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) {
     navigator.serviceWorker.register('/sw.js').catch((err) => console.error('Service worker failed', err))
   })
 }
+
+// A deploy replaces the hashed files; a page opened before it can't load its lazy chunks. Reload once to get the new ones.
+window.addEventListener('vite:preloadError', (e) => {
+  e.preventDefault()
+  if (sessionStorage.getItem('kal-reloaded')) return
+  sessionStorage.setItem('kal-reloaded', '1')
+  window.location.reload()
+})
