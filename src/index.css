@@ -713,54 +713,45 @@ textarea:focus {
 .meal {
   padding: 14px 14px 8px;
 }
+/* The whole title row is the tap target for adding to the meal. */
+.meal-title {
+  margin: 0;
+}
 .meal-head {
   display: flex;
   align-items: center;
   gap: 6px;
-  padding-inline-start: 4px;
+  width: 100%;
+  min-height: 48px;
+  padding-inline: 4px 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
 }
-.meal-head h2 {
+.meal-name {
   flex: 1;
+  font-size: 1.1rem;
+  font-weight: 700;
 }
 .meal-head .muted {
   font-size: 0.85rem;
   font-weight: 500;
 }
-.meal-head .icon-btn.small {
+.meal-plus {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
   color: var(--accent);
   background: var(--surface-2);
 }
-.meal-empty {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 10px 0 6px;
-}
-/* The whole empty row is the tap target, not a small button in the corner. */
-.meal-add {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 46px;
-  padding: 0 14px;
-  border: 1px dashed var(--border);
-  border-radius: var(--radius-sm);
-  background: none;
-  color: var(--muted);
-  font: inherit;
-  font-weight: 500;
-  cursor: pointer;
-  transition:
-    background 0.15s,
-    color 0.15s,
-    border-color 0.15s;
-}
-.meal-add[data-hovered] {
-  background: var(--surface-2);
-  color: var(--text);
-}
-.meal-add .icon {
-  color: var(--accent);
+.meal-head[data-pressed] .meal-plus,
+.meal-head[data-hovered] .meal-plus {
+  background: var(--border);
 }
 .entries,
 .results,

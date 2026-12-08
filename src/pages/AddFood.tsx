@@ -1141,7 +1141,7 @@ function HistoryList({
                     })
                   }}
                 >
-                  <Icon name="scale" size={16} />
+                  <Icon name="pencil" size={16} />
                 </Button>
               )}
               <Button className="icon-btn small" aria-label={t('removeFromHistory')} onPress={() => remove(e)}>

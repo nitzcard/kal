@@ -248,31 +248,24 @@ export default function Diary({
           const mealName = lang === 'en' ? t(meal).toLowerCase() : t(meal)
           return (
             <section key={meal} className="card meal">
-              <header className="meal-head">
-                <h2>{t(meal)}</h2>
-                {list.length > 0 && (
-                  <>
+              <h2 className="meal-title">
+                <Button
+                  className="meal-head"
+                  onPress={() => setAdding(meal)}
+                  aria-label={t('addToMeal', { meal: mealName })}
+                >
+                  <span className="meal-name">{t(meal)}</span>
+                  {list.length > 0 && (
                     <span className="muted num">
                       {n(kcal)} {t('kcal')}
                     </span>
-                    <Button
-                      className="icon-btn small"
-                      onPress={() => setAdding(meal)}
-                      aria-label={t('addToMeal', { meal: mealName })}
-                    >
-                      <Icon name="plus" size={20} />
-                    </Button>
-                  </>
-                )}
-              </header>
-              {list.length === 0 ? (
-                <div className="meal-empty">
-                  <Button className="meal-add" onPress={() => setAdding(meal)}>
-                    <Icon name="plus" size={18} />
-                    {t('addToMeal', { meal: mealName })}
-                  </Button>
-                </div>
-              ) : (
+                  )}
+                  <span className="meal-plus">
+                    <Icon name="plus" size={20} />
+                  </span>
+                </Button>
+              </h2>
+              {list.length > 0 && (
                 <ul className="entries">
                   {list.map((e) => (
                     <li key={e.id}>
