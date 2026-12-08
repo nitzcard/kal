@@ -586,6 +586,7 @@ function SearchTab({
           <HistoryList
             rows={history}
             counts={counts}
+            onPick={setPicked}
             onAdd={(i) => {
               onAdd(i)
               reset('')
@@ -973,7 +974,12 @@ function startPortion(portions: TzPortion[], last?: number) {
 /** The grams in the newest entry of this name; amounts read like "250 g" or "1 tub (250 g)". */
 function lastGrams(entries: FoodEntry[], name: string) {
   const newest = entries.filter((e) => e.name === name).toSorted((a, b) => b.createdAt - a.createdAt)[0]
-  const found = newest?.amount?.match(/([\d.,]+) ?(?:g|ג׳|גרם)\)?$/)?.[1]
+  return gramsIn(newest?.amount)
+}
+
+/** The weight at the end of an amount ("250 g", "1 tub (250 g)"), if it has one. */
+function gramsIn(amount?: string) {
+  const found = amount?.match(/([\d.,]+) ?(?:g|ג׳|גרם)\)?$/)?.[1]
   return Number(found?.replaceAll(',', '')) || undefined
 }
 
@@ -992,10 +998,12 @@ function useHistory(q: string, meal: Meal) {
 function HistoryList({
   rows,
   counts,
+  onPick,
   onAdd,
 }: {
   rows: HistoryFood[]
   counts: ReadonlyMap<string, number>
+  onPick: (r: Per100) => void
   onAdd: (i: Macros & { name: string; amount?: string; source: FoodSource }) => void
 }) {
   const { t, n } = useT()
@@ -1003,28 +1011,53 @@ function HistoryList({
     <div>
       <h3 className="list-title">{t('history')}</h3>
       <ul className="results">
-        {rows.map((e) => (
-          <li key={e.id} className="saved-row">
-            <Button
-              className="entry"
-              onPress={() => {
-                const { name, amount, kcal, protein, carbs, fat, fiber, source } = e
-                onAdd({ name, amount, kcal, protein, carbs, fat, fiber, source })
-              }}
-            >
-              <span className="entry-main">
-                <span className="entry-name">{e.name}</span>
-                <span className="muted small">
-                  {e.amount ? `${e.amount} · ` : ''}
-                  {n(e.kcal)} {t('kcal')}
+        {rows.map((e) => {
+          const grams = gramsIn(e.amount)
+          return (
+            <li key={e.id} className="saved-row">
+              <Button
+                className="entry"
+                onPress={() => {
+                  const { name, amount, kcal, protein, carbs, fat, fiber, source } = e
+                  onAdd({ name, amount, kcal, protein, carbs, fat, fiber, source })
+                }}
+              >
+                <span className="entry-main">
+                  <span className="entry-name">{e.name}</span>
+                  <span className="muted small">
+                    {e.amount ? `${e.amount} · ` : ''}
+                    {n(e.kcal)} {t('kcal')}
+                  </span>
                 </span>
-              </span>
-              <AddedCount n={counts.get(e.name)} />
-              <Icon name="plus" size={18} />
-            </Button>
-            <RemoveOne name={e.name} n={counts.get(e.name)} />
-          </li>
-        ))}
+                <AddedCount n={counts.get(e.name)} />
+                <Icon name="plus" size={18} />
+              </Button>
+              <RemoveOne name={e.name} n={counts.get(e.name)} />
+              {grams && (
+                <Button
+                  className="icon-btn small"
+                  aria-label={`${t('setAmount')}: ${e.name}`}
+                  onPress={() => {
+                    const per = 100 / grams
+                    onPick({
+                      key: `h-${e.id}`,
+                      name: e.name,
+                      kcal: e.kcal * per,
+                      protein: e.protein * per,
+                      carbs: e.carbs * per,
+                      fat: e.fat * per,
+                      fiber: (e.fiber ?? 0) * per,
+                      serving: grams,
+                      source: e.source,
+                    })
+                  }}
+                >
+                  <Icon name="scale" size={16} />
+                </Button>
+              )}
+            </li>
+          )
+        })}
       </ul>
     </div>
   )

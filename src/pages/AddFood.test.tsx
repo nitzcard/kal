@@ -166,3 +166,15 @@ describe('Food by link', () => {
     expect(screen.getByDisplayValue(/Pasta bake\s+Serves 4/)).toBeTruthy()
   })
 })
+
+describe('History amount', () => {
+  it('opens the gram picker from a history row', () => {
+    const old = { date: '2026-12-04', meal: 'lunch', source: 'db', protein: 0, carbs: 0, fat: 0 } as const
+    useStore.setState({ entries: [{ ...old, id: 'a', name: 'Rice', amount: '200 g', kcal: 260, createdAt: 1 }] })
+    render(<AddFood date="2026-12-05" initialMeal="lunch" />)
+    fireEvent.click(screen.getByRole('button', { name: 'Set amount: Rice' }))
+    fireEvent.change(screen.getByRole('textbox', { name: 'Grams' }), { target: { value: '100' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Add' }))
+    expect(useStore.getState().entries.find((e) => e.id !== 'a')?.kcal).toBe(130)
+  })
+})
