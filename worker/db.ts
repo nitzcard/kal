@@ -220,3 +220,13 @@ export async function markResearchRequested(db: D1Database, at: string) {
     .bind(at)
     .run()
 }
+
+/** Most characters one feedback message may have. */
+export const FEEDBACK_MAX = 2000
+
+export async function addFeedback(db: D1Database, user: string, message: string) {
+  await db
+    .prepare('INSERT INTO feedback (user_id, message, created_at) VALUES (?1, ?2, ?3)')
+    .bind(user, message, new Date().toISOString())
+    .run()
+}

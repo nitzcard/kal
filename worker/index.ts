@@ -220,6 +220,15 @@ export async function handleApi(req: Request, env: Env): Promise<Response> {
       return noContent()
     }
 
+    if (route === 'POST /api/feedback') {
+      const { message } = await readBody(
+        req,
+        z.object({ message: z.string().check(z.trim(), z.minLength(1), z.maxLength(db.FEEDBACK_MAX)) }),
+      )
+      await db.addFeedback(env.DB, user, message)
+      return noContent()
+    }
+
     if (route === 'POST /api/import') {
       const raw = await req.json().catch(() => undefined)
       const mode = z.object({ mode: z.enum(['replace', 'merge']) }).safeParse(raw)

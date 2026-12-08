@@ -219,6 +219,17 @@ describe('diary routes', () => {
     expect((await api('PUT', '/api/settings', { settings: { lang: 'fr' } })).status).toBe(400)
   })
 
+  it('stores feedback with the username, and refuses an empty one', async () => {
+    const { env, sqlite } = await server()
+    const { cookie } = await signIn(env)
+    const send = (message: string) => call(env, 'POST', '/api/feedback', { message }, { Cookie: cookie })
+    expect((await send('  add a barcode scanner ')).status).toBe(204)
+    expect((await send('   ')).status).toBe(400)
+    expect(sqlite.prepare('SELECT user_id, message FROM feedback').all()).toEqual([
+      { user_id: 'me', message: 'add a barcode scanner' },
+    ])
+  })
+
   it('imports a backup, replacing or merging', async () => {
     const api = await signedIn()
     const diary = async () => (await api('GET', '/api/diary')).json()

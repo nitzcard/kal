@@ -14,6 +14,8 @@ import { FileTrigger } from 'react-aria-components'
 import { Segmented } from '../components/Segmented'
 import { toast } from '../lib/toast'
 import { useInstall } from '../lib/install'
+import { Sheet } from '../components/Sheet'
+import { api } from '../lib/api'
 
 const MIN_AGE = 10
 
@@ -51,7 +53,25 @@ export default function SettingsPage() {
   const [firstWeight, setFirstWeight] = useState<number | ''>('')
   const [savedAt, setSavedAt] = useState(0)
   const [question, setQuestion] = useState<Question | null>(null)
+  const [feedbackOpen, setFeedbackOpen] = useState(false)
+  const [feedback, setFeedback] = useState('')
+  const [sending, setSending] = useState(false)
   const current = latestWeight(weights)
+
+  const sendFeedback = async () => {
+    if (!feedback.trim() || sending) return
+    setSending(true)
+    try {
+      await api('POST', '/api/feedback', { message: feedback })
+      setFeedback('')
+      setFeedbackOpen(false)
+      toast(t('feedbackThanks'))
+    } catch {
+      toast(t('feedbackFailed'))
+    } finally {
+      setSending(false)
+    }
+  }
 
   const preview = useMemo(() => {
     const ws = current || !firstWeight ? weights : [...weights, { date: todayKey(), kg: firstWeight }]
@@ -372,6 +392,12 @@ export default function SettingsPage() {
         </section>
       )}
 
+      <section className="card form">
+        <Button className="btn soft" onPress={() => setFeedbackOpen(true)}>
+          {t('feedback')}
+        </Button>
+      </section>
+
       {!installed && (
         <section className="card form">
           <Button
@@ -388,6 +414,15 @@ export default function SettingsPage() {
       )}
 
       <p className="muted small num">{t('versionFrom', { d: formatDateTime(__BUILT_AT__, settings.lang) })}</p>
+
+      <Sheet open={feedbackOpen} onClose={() => setFeedbackOpen(false)} title={t('feedback')}>
+        <div className="form">
+          <TextField label={t('feedbackLabel')} value={feedback} onChange={setFeedback} rows={5} autoFocus />
+          <Button className="btn" isDisabled={!feedback.trim() || sending} onPress={() => void sendFeedback()}>
+            {t('feedbackSend')}
+          </Button>
+        </div>
+      </Sheet>
 
       <ConfirmDialog question={question} onClose={() => setQuestion(null)} />
     </div>

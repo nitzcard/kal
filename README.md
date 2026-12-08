@@ -35,7 +35,7 @@ When the shape of the settings kept in the browser changes, bump `STORAGE_VERSIO
 The diary lives only in D1 (SQLite); the app holds it in memory while open and never writes it to the browser.
 
 - **API** (`worker/index.ts`): a Cloudflare Worker serving `/api/*`; everything else is the static app. `GET /api/diary` loads the whole diary; adds, edits and deletes are small requests that the app sends in order in the background, showing the change at once. If a save fails, the app reloads the diary from the server and says so. It also reloads when it comes back to the foreground, so edits from another device show up.
-- **Database** (`migrations/`, `worker/db.ts`): `entries`, `weights`, `profiles`, `foods` and `settings`, every row keyed by the username; `users`, `sessions` and `login_failures` for sign-in.
+- **Database** (`migrations/`, `worker/db.ts`): `entries`, `weights`, `profiles`, `foods` and `settings`, every row keyed by the username; `users`, `sessions` and `login_failures` for sign-in; `feedback` for the notes people send.
 - **Sign-in** (`worker/auth.ts`, `worker/password.ts`): username + password. Anyone can create an account: the sign-in screen has a **Create account** button under the main button that switches it to a username + password form (`POST /api/register`). A taken username is refused (never overwritten); a new account is signed in straight away. The owner can still reset passwords and remove accounts with `npm run user` (see [Managing accounts](#managing-accounts)).
   - Passwords are hashed with PBKDF2-SHA256 (100,000 iterations, a random salt each): by the Worker on sign-up, or on your machine with `npm run user`.
   - Signing in sets an HttpOnly, Secure, SameSite cookie with a random token, valid 180 days; the database keeps only its SHA-256. Signing out ends that device's session.
@@ -47,6 +47,10 @@ The diary lives only in D1 (SQLite); the app holds it in memory while open and n
 ### Database changes
 
 The `kal` D1 database already exists (`wrangler.jsonc`). The GitHub deploy applies new files in `migrations/` to the live database **before** it deploys the code, so the two never get out of step. This needs the `CLOUDFLARE_API_TOKEN` to have the **D1 Edit** permission (add it once under Cloudflare → My Profile → API Tokens). From your machine, `npm run db:migrate` does the same (needs `npx wrangler login` once), and `npm run deploy` does it too.
+
+## Feedback
+
+**Settings → Send feedback** opens a bottom sheet to write a request or note (up to 2000 characters). It goes to `POST /api/feedback` and is stored with the username and time in the `feedback` table. Read the latest 50 with `npm run feedback` (needs `npx wrangler login`; add `--local`-style changes by editing the script if you want the dev database).
 
 ## Docs inside the app
 
