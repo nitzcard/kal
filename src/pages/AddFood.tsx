@@ -449,6 +449,7 @@ function SearchTab({
         fiber: f.fiber,
         serving: f.serving,
         source: 'db',
+        tzCode: f.tzCode,
         portions: f.unit && [{ label: f.unit[lang === 'he' ? 1 : 0], grams: f.serving }],
       })),
     [q, lang],
@@ -1014,10 +1015,12 @@ function PortionPicker({
         }}
         options={[
           ...portions.map((p, i) => ({ value: `p${i}`, label: `${p.label} · ${n(p.grams)} ${t('g')}` })),
-          ...[...new Set([food.serving, 50, 100, 150, 200])].map((g) => ({
-            value: `g${g}`,
-            label: `${n(g)} ${t('g')}`,
-          })),
+          ...[...new Set([food.serving, 50, 100, 150, 200])]
+            .toSorted((a, b) => a - b)
+            .map((g) => ({
+              value: `g${g}`,
+              label: `${n(g)} ${t('g')}`,
+            })),
         ]}
       />
       <NumberField label={t('grams')} value={grams} onChange={chooseGrams} suffix={t('g')} />

@@ -93,6 +93,8 @@ export interface DbFood {
   serving: number
   /** Set for foods eaten by count; one weighs `serving` grams. */
   unit?: [en: string, he: string]
+  /** Tzameret food code, to offer its sizes (small / medium / large) beside the one unit. */
+  tzCode?: string
 }
 
 /** Built-in foods that are eaten by count; one of them weighs the typical serving: english name → [unit, Hebrew unit]. */
@@ -117,6 +119,9 @@ const COUNTED: Record<string, [string, string]> = {
   Tomato: ['tomato', 'עגבנייה'],
 }
 
+/** Built-in foods whose government-database entry lists sizes: english name → Tzameret code. */
+const TZ_CODES: Record<string, string> = { Apple: '3201' }
+
 export const FOODS: DbFood[] = ROWS.map(([en, he, kcal, protein, carbs, fat, serving, fiber], i) => ({
   id: `db${i}`,
   en,
@@ -128,6 +133,7 @@ export const FOODS: DbFood[] = ROWS.map(([en, he, kcal, protein, carbs, fat, ser
   fiber,
   serving,
   unit: COUNTED[en],
+  tzCode: TZ_CODES[en],
 }))
 
 const norm = (s: string) =>
