@@ -19,6 +19,7 @@ import { SearchField } from '../components/Field'
 import { InfoTip } from '../components/InfoTip'
 import { Meter } from '../components/Meter'
 import { PageTitle } from '../components/PageTitle'
+import { Icon } from '../components/ui'
 
 type Filter = ResearchTopic | 'all'
 type DesignFilter = ResearchPaper['design'] | 'all'
@@ -124,6 +125,37 @@ function ResearchInfo({ running, onStarted }: { running: boolean; onStarted: () 
   )
 }
 
+/** Share button: the phone's share sheet, or else copy the link. */
+function ShareButton() {
+  const { t } = useT()
+  const [copied, setCopied] = useState(false)
+  const share = async () => {
+    const url = `${location.origin}/#/research`
+    try {
+      if (navigator.share) await navigator.share({ title: t('navResearch'), url })
+      else {
+        await navigator.clipboard.writeText(url)
+        setCopied(true)
+        setTimeout(() => setCopied(false), 2000)
+      }
+    } catch {
+      // Share sheet closed by the person: nothing to do.
+    }
+  }
+  return (
+    <>
+      <Button className="icon-btn small" aria-label={t('researchShare')} onPress={() => void share()}>
+        <Icon name="share" size={18} />
+      </Button>
+      {copied && (
+        <span className="muted small" role="status">
+          {t('researchLinkCopied')}
+        </span>
+      )}
+    </>
+  )
+}
+
 /** Studies from the daily research job (scripts/research.ts), newest first, filtered by topic. */
 export default function Research() {
   const { t, lang } = useT()
@@ -177,6 +209,7 @@ export default function Research() {
         <InfoTip label={t('researchAbout')}>
           <ResearchInfo running={!!data?.running} onStarted={reload} />
         </InfoTip>
+        <ShareButton />
       </div>
       {data && !data.running && (
         <p className="muted small">

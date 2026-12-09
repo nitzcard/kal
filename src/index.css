@@ -164,7 +164,8 @@ p {
   padding-top: 10px;
 }
 /* The title's letters sit below the middle of its line box, so the (i) is nudged down to meet them. */
-.row > .page-title ~ .icon-btn {
+.row > .page-title ~ .icon-btn,
+.row > .page-title ~ .icon-btn ~ .icon-btn {
   position: relative;
   top: 4px;
 }
