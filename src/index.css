@@ -142,9 +142,13 @@ p {
   overscroll-behavior-y: contain;
 }
 .main {
-  padding: 12px 16px calc(var(--nav-h) + 110px + env(safe-area-inset-bottom));
+  padding: 12px 16px calc(var(--nav-h) + 40px + env(safe-area-inset-bottom));
   max-width: 680px;
   margin: 0 auto;
+}
+/* Room to scroll the last row above the floating nav; the diary's add button needs more. A short page then doesn't scroll. */
+.main:has(.fab) {
+  padding-bottom: calc(var(--nav-h) + 110px + env(safe-area-inset-bottom));
 }
 .page {
   display: flex;
