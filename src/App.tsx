@@ -22,8 +22,11 @@ export type Tab = 'diary' | 'weight' | 'stats' | 'research' | 'settings'
 const TABS: Tab[] = ['diary', 'weight', 'stats', 'research', 'settings']
 
 const readHash = (): Tab => {
-  return oneOf(TABS, location.hash.replace('#/', '')) ?? 'diary'
+  return oneOf(TABS, location.hash.replace('#/', '').replace(/^(research)\/\d+$/, '$1')) ?? 'diary'
 }
+
+/** A link to one study: `#/research/<pmid>`; null anywhere else. */
+const readStudy = () => /^#\/research\/(\d+)$/.exec(location.hash)?.[1] ?? null
 
 /** The hidden docs viewer: `#/docs` or `#/docs/<file>`; null anywhere else. */
 const readDocs = () => {
@@ -38,6 +41,7 @@ export default function App() {
   const [tab, setTabState] = useState<Tab>(readHash)
   const [date, setDate] = useState(todayKey)
   const [docs, setDocs] = useState(readDocs)
+  const [study, setStudy] = useState(readStudy)
 
   // An installed app can stay open for days: when it comes back after midnight,
   // move the diary from "yesterday" to the new today.
@@ -79,6 +83,7 @@ export default function App() {
     const onHash = () => {
       setTabState(readHash())
       setDocs(readDocs())
+      setStudy(readStudy())
     }
     window.addEventListener('hashchange', onHash)
     return () => window.removeEventListener('hashchange', onHash)
@@ -167,7 +172,7 @@ export default function App() {
                       }}
                     />
                   )}
-                  {tab === 'research' && <Research />}
+                  {tab === 'research' && <Research pmid={study} />}
                   {tab === 'settings' && <SettingsPage />}
                 </Suspense>
               </DiaryGate>

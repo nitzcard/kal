@@ -156,7 +156,7 @@ function ShareButton({ title, text, url }: { title: string; text: string; url: s
 }
 
 /** Studies from the daily research job (scripts/research.ts), newest first, filtered by topic. */
-export default function Research() {
+export default function Research({ pmid = null }: { pmid?: string | null }) {
   const { t, lang } = useT()
   const [data, setData] = useState<ResearchData | null>(null)
   const [failed, setFailed] = useState(false)
@@ -181,6 +181,7 @@ export default function Research() {
   const words = query.toLowerCase().split(/\s+/).filter(Boolean)
   const shown =
     data?.papers.filter((p) => {
+      if (pmid) return p.pmid === pmid
       if (filter !== 'all' && !p.topics.includes(filter)) return false
       if (design !== 'all' && p.design !== design) return false
       if (!words.length) return true
@@ -215,31 +216,40 @@ export default function Research() {
         </p>
       )}
 
-      <SearchField
-        label={t('researchSearch')}
-        placeholder={t('researchSearch')}
-        value={query}
-        onChange={setQuery}
-        autoFocus={false}
-      />
-      <Chips<Filter>
-        label={t('researchTopic')}
-        value={filter}
-        onChange={setFilter}
-        options={[
-          { value: 'all', label: t('researchAll') },
-          ...researchTopics.map((k) => ({ value: k, label: t(TOPIC_LABEL[k]) })),
-        ]}
-      />
-      <Chips<DesignFilter>
-        label={t('researchType')}
-        value={design}
-        onChange={setDesign}
-        options={[
-          { value: 'all', label: t('researchAll') },
-          ...researchDesigns.map((k) => ({ value: k, label: t(DESIGN_LABEL[k]) })),
-        ]}
-      />
+      {pmid && (
+        <Link className="small" href="#/research">
+          {t('researchShowAll')}
+        </Link>
+      )}
+      {!pmid && (
+        <>
+          <SearchField
+            label={t('researchSearch')}
+            placeholder={t('researchSearch')}
+            value={query}
+            onChange={setQuery}
+            autoFocus={false}
+          />
+          <Chips<Filter>
+            label={t('researchTopic')}
+            value={filter}
+            onChange={setFilter}
+            options={[
+              { value: 'all', label: t('researchAll') },
+              ...researchTopics.map((k) => ({ value: k, label: t(TOPIC_LABEL[k]) })),
+            ]}
+          />
+          <Chips<DesignFilter>
+            label={t('researchType')}
+            value={design}
+            onChange={setDesign}
+            options={[
+              { value: 'all', label: t('researchAll') },
+              ...researchDesigns.map((k) => ({ value: k, label: t(DESIGN_LABEL[k]) })),
+            ]}
+          />
+        </>
+      )}
 
       {data?.running && (
         <Link className="card job-progress" href={data.runsUrl ?? undefined} target="_blank" rel="noreferrer">
@@ -277,7 +287,9 @@ export default function Research() {
           …
         </p>
       ) : shown.length === 0 ? (
-        <p className="card muted">{t(data.papers.length ? 'researchNoMatch' : 'researchEmpty')}</p>
+        <p className="card muted">
+          {t(pmid ? 'researchGone' : data.papers.length ? 'researchNoMatch' : 'researchEmpty')}
+        </p>
       ) : (
         <ul className="research-list">
           {shown.map((p) => (
@@ -338,7 +350,7 @@ export default function Research() {
                 <ShareButton
                   title={p.card?.[lang].title ?? p.title}
                   text={p.card?.[lang].conclusion ?? p.summary?.[lang] ?? p.conclusion ?? ''}
-                  url={`https://pubmed.ncbi.nlm.nih.gov/${p.pmid}/`}
+                  url={`${location.origin}/#/research/${p.pmid}`}
                 />
               </div>
             </li>
