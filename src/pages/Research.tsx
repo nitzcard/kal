@@ -142,16 +142,13 @@ function ShareButton({ title, text, url }: { title: string; text: string; url: s
     }
   }
   return (
-    <>
-      <Button className="icon-btn small" aria-label={t('researchShare')} onPress={() => void share()}>
-        <Icon name="share" size={16} />
-      </Button>
-      {copied && (
-        <span className="muted small" role="status">
-          {t('researchLinkCopied')}
-        </span>
-      )}
-    </>
+    <Button
+      className={copied ? 'icon-btn small share on' : 'icon-btn small share'}
+      aria-label={copied ? t('researchLinkCopied') : t('researchShare')}
+      onPress={() => void share()}
+    >
+      <Icon name={copied ? 'check' : 'share'} size={18} />
+    </Button>
   )
 }
 
@@ -294,10 +291,17 @@ export default function Research({ pmid = null }: { pmid?: string | null }) {
         <ul className="research-list">
           {shown.map((p) => (
             <li key={p.pmid} className="card research">
-              <p className="muted small">
-                <strong className="research-design">{t(DESIGN_LABEL[p.design])}</strong> ·{' '}
-                {p.topics.map((k) => t(TOPIC_LABEL[k])).join(', ')} · {formatWithYear(p.date, lang)}
-              </p>
+              <div className="research-head">
+                <p className="muted small">
+                  <strong className="research-design">{t(DESIGN_LABEL[p.design])}</strong> ·{' '}
+                  {p.topics.map((k) => t(TOPIC_LABEL[k])).join(', ')} · {formatWithYear(p.date, lang)}
+                </p>
+                <ShareButton
+                  title={p.card?.[lang].title ?? p.title}
+                  text={p.card?.[lang].conclusion ?? p.summary?.[lang] ?? p.conclusion ?? ''}
+                  url={`${location.origin}/#/research/${p.pmid}`}
+                />
+              </div>
               {p.card ? (
                 <>
                   <h2 className="card-title">{p.card[lang].title}</h2>
@@ -338,21 +342,14 @@ export default function Research({ pmid = null }: { pmid?: string | null }) {
                   .filter((x) => x !== null)
                   .join(' · ')}
               </p>
-              <div className="row">
-                <Link
-                  className="small"
-                  href={`https://pubmed.ncbi.nlm.nih.gov/${p.pmid}/`}
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  {t('researchOpen')} ↗
-                </Link>
-                <ShareButton
-                  title={p.card?.[lang].title ?? p.title}
-                  text={p.card?.[lang].conclusion ?? p.summary?.[lang] ?? p.conclusion ?? ''}
-                  url={`${location.origin}/#/research/${p.pmid}`}
-                />
-              </div>
+              <Link
+                className="small"
+                href={`https://pubmed.ncbi.nlm.nih.gov/${p.pmid}/`}
+                target="_blank"
+                rel="noreferrer"
+              >
+                {t('researchOpen')} ↗
+              </Link>
             </li>
           ))}
         </ul>

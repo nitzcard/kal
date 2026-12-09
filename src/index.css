@@ -1514,6 +1514,20 @@ textarea::placeholder {
   margin: 0;
   text-align: start;
 }
+.research-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  /* The button is a full tap target but sits in the card's padding, so the card stays compact. */
+  margin-block: -8px -4px;
+  margin-inline-end: -10px;
+}
+.research-head > p {
+  flex: 1;
+}
+.icon-btn.share.on {
+  color: var(--accent);
+}
 .research-design {
   color: var(--accent);
   font-weight: 600;
