@@ -125,16 +125,15 @@ function ResearchInfo({ running, onStarted }: { running: boolean; onStarted: () 
   )
 }
 
-/** Share button: the phone's share sheet, or else copy the link. */
-function ShareButton() {
+/** Share one study: the phone's share sheet, or else copy its text and PubMed link. */
+function ShareButton({ title, text, url }: { title: string; text: string; url: string }) {
   const { t } = useT()
   const [copied, setCopied] = useState(false)
   const share = async () => {
-    const url = `${location.origin}/#/research`
     try {
-      if (navigator.share) await navigator.share({ title: t('navResearch'), url })
+      if (navigator.share) await navigator.share({ title, text, url })
       else {
-        await navigator.clipboard.writeText(url)
+        await navigator.clipboard.writeText(`${title}\n${text}\n${url}`)
         setCopied(true)
         setTimeout(() => setCopied(false), 2000)
       }
@@ -145,7 +144,7 @@ function ShareButton() {
   return (
     <>
       <Button className="icon-btn small" aria-label={t('researchShare')} onPress={() => void share()}>
-        <Icon name="share" size={18} />
+        <Icon name="share" size={16} />
       </Button>
       {copied && (
         <span className="muted small" role="status">
@@ -209,7 +208,6 @@ export default function Research() {
         <InfoTip label={t('researchAbout')}>
           <ResearchInfo running={!!data?.running} onStarted={reload} />
         </InfoTip>
-        <ShareButton />
       </div>
       {data && !data.running && (
         <p className="muted small">
@@ -328,14 +326,21 @@ export default function Research() {
                   .filter((x) => x !== null)
                   .join(' · ')}
               </p>
-              <Link
-                className="small"
-                href={`https://pubmed.ncbi.nlm.nih.gov/${p.pmid}/`}
-                target="_blank"
-                rel="noreferrer"
-              >
-                {t('researchOpen')} ↗
-              </Link>
+              <div className="row">
+                <Link
+                  className="small"
+                  href={`https://pubmed.ncbi.nlm.nih.gov/${p.pmid}/`}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  {t('researchOpen')} ↗
+                </Link>
+                <ShareButton
+                  title={p.card?.[lang].title ?? p.title}
+                  text={p.card?.[lang].conclusion ?? p.summary?.[lang] ?? p.conclusion ?? ''}
+                  url={`https://pubmed.ncbi.nlm.nih.gov/${p.pmid}/`}
+                />
+              </div>
             </li>
           ))}
         </ul>
