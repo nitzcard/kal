@@ -1,5 +1,6 @@
 /**
- * The diary API: `/api/*` only (wrangler.jsonc `run_worker_first`); everything else is the static app.
+ * The diary API: `/api/*`, and `/research/<pmid>` for link previews (wrangler.jsonc `run_worker_first`); everything
+ * else is the static app.
  * Sign-in is username + password with a session cookie (`./auth`). Every body is validated with the app's own schemas
  * (src/schema.ts) before it reaches the database.
  */
@@ -13,6 +14,7 @@ import {
   syncedSettingsSchema,
   weightEntrySchema,
 } from '../src/schema'
+import { pickLang, withPreview } from './share'
 import { decodePage, extractPageFood } from '../src/lib/pageFood'
 import { authenticate, login, logout, register } from './auth'
 import * as db from './db'
@@ -250,9 +252,26 @@ export async function handleApi(req: Request, env: Env): Promise<Response> {
   return json({ error: 'not found' }, 404)
 }
 
+/**
+ * `/research/<pmid>`: the app's own page, with that study's title and conclusion in its head so a chat app can show
+ * a preview of the link. The app then moves to `#/research/<pmid>`. A study that is gone gets the plain page.
+ */
+async function studyPage(req: Request, env: Env, pmid: string): Promise<Response> {
+  const shell = await env.ASSETS.fetch(new Request(new URL('/', req.url), { headers: req.headers }))
+  const paper = shell.ok ? await db.loadResearchPaper(env.DB, pmid) : null
+  if (!paper) return shell
+  const html = withPreview(await shell.text(), paper, pickLang(req.headers.get('Accept-Language')), req.url)
+  const headers = new Headers(shell.headers)
+  headers.delete('Content-Length')
+  headers.delete('ETag')
+  return new Response(html, { status: 200, headers })
+}
+
 export default {
   async fetch(req, env) {
     if (new URL(req.url).pathname.startsWith('/api/')) return handleApi(req, env)
+    const study = /^\/research\/(\d{1,10})\/?$/.exec(new URL(req.url).pathname)
+    if (study?.[1] && req.method === 'GET') return studyPage(req, env, study[1])
     return env.ASSETS.fetch(req)
   },
 } satisfies ExportedHandler<Env>

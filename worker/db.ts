@@ -182,6 +182,13 @@ export async function loadResearch(db: D1Database) {
     .filter((p) => p !== null)
 }
 
+/** One study by its PubMed id, or null when it is not stored (or was deleted after a year). */
+export async function loadResearchPaper(db: D1Database, pmid: string) {
+  const row = await db.prepare('SELECT data FROM research WHERE pmid = ?1').bind(pmid).first()
+  const r = entryRow.safeParse(row)
+  return r.success ? parseJson(researchPaperSchema, r.data.data) : null
+}
+
 /** A job that has not reported for this long is taken as stopped, so a crashed one never leaves the bar stuck. */
 const JOB_STALE_MS = 20 * 60_000
 

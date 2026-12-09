@@ -21,6 +21,10 @@ const Research = lazy(() => import('./pages/Research'))
 export type Tab = 'diary' | 'weight' | 'stats' | 'research' | 'settings'
 const TABS: Tab[] = ['diary', 'weight', 'stats', 'research', 'settings']
 
+// A shared link is `/research/<pmid>` (the server puts a preview in its head); the app itself routes on the hash.
+const sharedPath = /^\/research\/(\d+)\/?$/.exec(location.pathname)
+if (sharedPath) history.replaceState(null, '', `/#/research/${sharedPath[1]}`)
+
 const readHash = (): Tab => {
   return oneOf(TABS, location.hash.replace('#/', '').replace(/^(research)\/\d+$/, '$1')) ?? 'diary'
 }

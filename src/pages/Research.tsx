@@ -131,7 +131,7 @@ function CopyLinkButton({ pmid }: { pmid: string }) {
   const [copied, setCopied] = useState(false)
   const copy = async () => {
     try {
-      await navigator.clipboard.writeText(`${location.origin}/#/research/${pmid}`)
+      await navigator.clipboard.writeText(`${location.origin}/research/${pmid}`)
       setCopied(true)
       setTimeout(() => setCopied(false), 2000)
     } catch {
