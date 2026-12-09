@@ -125,29 +125,23 @@ function ResearchInfo({ running, onStarted }: { running: boolean; onStarted: () 
   )
 }
 
-/** Share one study: the phone's share sheet, or else copy its text and PubMed link. */
-function ShareButton({ title, text, url }: { title: string; text: string; url: string }) {
+/** Copies the link to one study's card in Kal. */
+function CopyLinkButton({ pmid }: { pmid: string }) {
   const { t } = useT()
   const [copied, setCopied] = useState(false)
-  const share = async () => {
+  const copy = async () => {
     try {
-      if (navigator.share) await navigator.share({ title, text, url })
-      else {
-        await navigator.clipboard.writeText(`${title}\n${text}\n${url}`)
-        setCopied(true)
-        setTimeout(() => setCopied(false), 2000)
-      }
+      await navigator.clipboard.writeText(`${location.origin}/#/research/${pmid}`)
+      setCopied(true)
+      setTimeout(() => setCopied(false), 2000)
     } catch {
-      // Share sheet closed by the person: nothing to do.
+      // Clipboard refused: nothing to do.
     }
   }
   return (
-    <Button
-      className={copied ? 'icon-btn small share on' : 'icon-btn small share'}
-      aria-label={copied ? t('researchLinkCopied') : t('researchShare')}
-      onPress={() => void share()}
-    >
+    <Button className="btn soft block" onPress={() => void copy()}>
       <Icon name={copied ? 'check' : 'share'} size={18} />
+      <span role="status">{t(copied ? 'researchLinkCopied' : 'researchShare')}</span>
     </Button>
   )
 }
@@ -291,17 +285,10 @@ export default function Research({ pmid = null }: { pmid?: string | null }) {
         <ul className="research-list">
           {shown.map((p) => (
             <li key={p.pmid} className="card research">
-              <div className="research-head">
-                <p className="muted small">
-                  <strong className="research-design">{t(DESIGN_LABEL[p.design])}</strong> ·{' '}
-                  {p.topics.map((k) => t(TOPIC_LABEL[k])).join(', ')} · {formatWithYear(p.date, lang)}
-                </p>
-                <ShareButton
-                  title={p.card?.[lang].title ?? p.title}
-                  text={p.card?.[lang].conclusion ?? p.summary?.[lang] ?? p.conclusion ?? ''}
-                  url={`${location.origin}/#/research/${p.pmid}`}
-                />
-              </div>
+              <p className="muted small">
+                <strong className="research-design">{t(DESIGN_LABEL[p.design])}</strong> ·{' '}
+                {p.topics.map((k) => t(TOPIC_LABEL[k])).join(', ')} · {formatWithYear(p.date, lang)}
+              </p>
               {p.card ? (
                 <>
                   <h2 className="card-title">{p.card[lang].title}</h2>
@@ -350,6 +337,7 @@ export default function Research({ pmid = null }: { pmid?: string | null }) {
               >
                 {t('researchOpen')} ↗
               </Link>
+              <CopyLinkButton pmid={p.pmid} />
             </li>
           ))}
         </ul>
