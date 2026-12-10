@@ -1456,27 +1456,12 @@ textarea::placeholder {
   font-weight: 700;
 }
 
-/* "✨ What could be improved?" opens the Ask sheet: on the Diary's date line, and beside the Progress title. */
-.ask-chip,
-.today-chip {
-  flex: none;
-  white-space: nowrap;
-}
+/* "✨ What could be improved?" opens the Ask sheet: under the macros on the Diary; "✨ Insights" beside the Progress title. */
 .ask-chip {
+  grid-column: 1 / -1;
+  justify-self: start;
   gap: 4px;
-}
-/* The full date gives way first when the line is short of room. */
-.date-sub small {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-/* Very narrow phones (iPhone SE): only the sparkles, so the chip still fits beside Back to today. */
-@media (max-width: 360px) {
-  .ask-chip-label {
-    display: none;
-  }
+  padding-block: 4px;
 }
 .ask-star {
   gap: 6px;
