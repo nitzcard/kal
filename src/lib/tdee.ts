@@ -208,7 +208,7 @@ export function computeTargets(
       adaptive,
       kcal: profile?.customCalories ?? Math.round(tdee),
       protein: w ? w * (profile?.proteinPerKg || DEFAULT_PROTEIN_PER_KG) : 0,
-      fiber: profile?.fiberMin || defaultFiber(tdee),
+      fiber: profile?.fiberMin || defaultFiber(profile?.customCalories ?? Math.round(tdee)),
       floored: false,
     }
   }
@@ -231,7 +231,7 @@ export function computeTargets(
   }
   kcal = Math.round(kcal)
   const protein = (profile.proteinPerKg || DEFAULT_PROTEIN_PER_KG) * w
-  const fiber = profile.fiberMin || defaultFiber(tdee)
+  const fiber = profile.fiberMin || defaultFiber(kcal)
   return {
     tdee,
     tdeeSource: useMeasured ? 'adaptive' : 'formula',

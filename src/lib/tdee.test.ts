@@ -179,15 +179,15 @@ describe('default fiber target', () => {
   }
   const weights = [{ date: '2026-06-01', kg: 60 }]
 
-  it('is 14 g per 1,000 kcal of daily burn', () => {
+  it('is 14 g per 1,000 kcal of the calorie target', () => {
     const r = computeTargets(small, [], weights, '2026-06-01')
-    expect(r.fiber).toBe(Math.round((14 * r.tdee) / 1000))
+    expect(r.fiber).toBe(Math.round((14 * r.kcal) / 1000))
   })
 
-  it('does not drop with a calorie deficit', () => {
+  it('drops with a calorie deficit', () => {
     const keep = computeTargets(small, [], weights, '2026-06-01')
     const lose = computeTargets({ ...small, goal: 'lose' }, [], weights, '2026-06-01')
-    expect(lose.fiber).toBe(keep.fiber)
+    expect(lose.fiber).toBeLessThan(keep.fiber)
   })
 
   it('yields to a manual minimum', () => {
