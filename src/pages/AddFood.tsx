@@ -833,7 +833,7 @@ function ServingPicker({
         label={t('servings')}
         value={count === '' ? null : `s${count}`}
         onChange={(v) => setCount(Number(v.slice(1)))}
-        options={[0.5, 1, 1.5, 2, 3].map((c) => ({ value: `s${c}`, label: n(c) }))}
+        options={[0.5, 1, 1.5, 2, 3].map((c) => ({ value: `s${c}`, label: n(c, Number.isInteger(c) ? 0 : 1) }))}
       />
       <NumberField label={t('servings')} value={count} onChange={setCount} step="0.5" />
       <div className="portion-summary">
