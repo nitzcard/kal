@@ -101,14 +101,35 @@ const responseSchema = z.object({ items: z.array(z.unknown()) })
 // Provider response envelopes: only the fields we read. Optional/nullable so a
 // missing field ends up as a parse error from `parseItems`, not a crash.
 const optText = z.optional(z.nullable(z.string()))
+const openAiToolCall = z.object({ id: z.string(), function: z.object({ name: z.string(), arguments: z.string() }) })
 const openAiEnvelope = z.object({
-  choices: z.optional(z.array(z.object({ message: z.optional(z.object({ content: optText, refusal: optText })) }))),
+  choices: z.optional(
+    z.array(
+      z.object({
+        message: z.optional(
+          z.object({ content: optText, refusal: optText, tool_calls: z.optional(z.nullable(z.array(openAiToolCall))) }),
+        ),
+      }),
+    ),
+  ),
 })
 const geminiEnvelope = z.object({
   candidates: z.optional(
     z.array(
       z.object({
-        content: z.optional(z.object({ parts: z.optional(z.array(z.object({ text: optText }))) })),
+        // Loose parts: a function call's thought signature must go back to Gemini untouched.
+        content: z.optional(
+          z.object({
+            parts: z.optional(
+              z.array(
+                z.looseObject({
+                  text: optText,
+                  functionCall: z.optional(z.object({ name: z.string(), args: z.optional(z.unknown()) })),
+                }),
+              ),
+            ),
+          }),
+        ),
         finishReason: optText,
       }),
     ),
@@ -337,23 +358,76 @@ Data:
 ${JSON.stringify(data)}`
 }
 
-const anthropicChat = async (s: Settings, system: string, messages: ChatMessage[]) => {
+/** A tool the model may call while answering (the app's own, src/lib/tools.ts). */
+export interface AgentTool {
+  name: string
+  description: string
+  inputSchema: Record<string, unknown>
+  /** Changes the diary (the chat notes it). */
+  write?: boolean
+}
+/** Runs one tool call; the text goes back to the model, and an error tells it what went wrong. */
+export type RunTool = (name: string, args: unknown) => Promise<{ text: string; isError: boolean }>
+export interface Agent {
+  tools: readonly AgentTool[]
+  run: RunTool
+}
+/** Most model → tool → model rounds in one answer. */
+const MAX_ROUNDS = 8
+
+/** Instructions for the chat that has tools: it looks the diary up itself instead of being handed all of it. */
+export function agentSystemPrompt(lang: Lang, today: string) {
+  const language = lang === 'he' ? 'Hebrew' : 'English'
+  return `You are the nutrition coach and assistant inside Kal, a calorie and macro diary. Today is ${today} (dates are YYYY-MM-DD; kcal, grams, kg).
+
+You have tools. Use them: look up the days, periods, foods, weigh-ins or profile the question needs, instead of guessing; take only the slice you need. You can also change the diary (add, edit or delete foods, weigh-ins, the profile) when the person asks you to.
+
+- Answer in ${language}, short enough for a phone screen: at most 6 points, each one or two sentences. Plain text only: no markdown, no headings, no bold; start each point on its own line with "• ".
+- Be specific: name the foods, meals and numbers from the tool results. Judge against their targets (calories, minimum protein and fiber) and goal; carbs and fat have no target. Never invent foods or numbers; if the data is too thin, say so.
+- Change the diary only for what the person asked for. When logging a food, estimate the calories and macros for the whole portion if they gave none, and say it is an estimate. Before deleting something, or changing the profile or goal, say what you are about to do and ask them to confirm, unless they already said so clearly.
+- After a change, say in one line what you changed.
+- You may also answer general questions about food, nutrition, exercise or the app, briefly. This is general guidance, not medical advice; don't moralise about food.`
+}
+
+const anthropicChat = async (s: Settings, system: string, messages: ChatMessage[], agent?: Agent) => {
   const { default: Anthropic } = await import('@anthropic-ai/sdk')
   const client = new Anthropic({ apiKey: s.keys.anthropic, dangerouslyAllowBrowser: true, timeout: REQUEST_TIMEOUT_MS })
   const model = s.models.anthropic || 'claude-opus-5-5'
+  const convo: Anthropic.Beta.BetaMessageParam[] = messages.map((m) => ({ role: m.role, content: m.text }))
   try {
-    const response = await client.beta.messages.create({
-      model,
-      max_tokens: 4000,
-      system,
-      messages: messages.map((m) => ({ role: m.role, content: m.text })),
-      output_config: { effort: 'low' },
-      ...(FALLBACK_MODELS.has(model)
-        ? { betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default' as const }
-        : {}),
-    })
-    if (response.stop_reason === 'refusal') throw new AiError('refusal')
-    return response.content.flatMap((b) => (b.type === 'text' ? [b.text] : [])).join('')
+    for (let round = 0; ; round++) {
+      const response = await client.beta.messages.create({
+        model,
+        max_tokens: 4000,
+        system,
+        messages: convo,
+        output_config: { effort: 'low' },
+        ...(agent
+          ? {
+              tools: agent.tools.map((t) => ({
+                name: t.name,
+                description: t.description,
+                input_schema: { type: 'object' as const, ...t.inputSchema },
+              })),
+            }
+          : {}),
+        ...(FALLBACK_MODELS.has(model)
+          ? { betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default' as const }
+          : {}),
+      })
+      if (response.stop_reason === 'refusal') throw new AiError('refusal')
+      const calls = response.content.filter((b) => b.type === 'tool_use')
+      if (!agent || !calls.length || round >= MAX_ROUNDS) {
+        return response.content.flatMap((b) => (b.type === 'text' ? [b.text] : [])).join('')
+      }
+      convo.push({ role: 'assistant', content: response.content })
+      const results: Anthropic.Beta.BetaToolResultBlockParam[] = []
+      for (const c of calls) {
+        const r = await agent.run(c.name, c.input)
+        results.push({ type: 'tool_result', tool_use_id: c.id, content: r.text, is_error: r.isError })
+      }
+      convo.push({ role: 'user', content: results })
+    }
   } catch (e) {
     if (e instanceof AiError) throw e
     if (e instanceof Anthropic.AuthenticationError || e instanceof Anthropic.PermissionDeniedError)
@@ -370,47 +444,108 @@ async function openAiChat(
   model: string,
   system: string,
   messages: ChatMessage[],
+  agent?: Agent,
 ) {
-  const res = await fetchWithTimeout(url, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...(key ? { Authorization: `Bearer ${key}` } : {}) },
-    body: JSON.stringify({
-      model,
-      messages: [{ role: 'system', content: system }, ...messages.map((m) => ({ role: m.role, content: m.text }))],
-    }),
-  })
-  if (!key && (res.status === 402 || res.status === 429 || res.status === 503)) throw new AiError('freeRate')
-  if (res.status === 401 || res.status === 403) throw new AiError('key')
-  if (res.status === 429 || res.status === 503) throw new AiError('rate')
-  if (!res.ok) throw new AiError('generic', `${res.status} ${(await res.text()).slice(0, 200)}`)
-  const msg = (await readEnvelope(res, openAiEnvelope)).choices?.[0]?.message
-  if (msg?.refusal) throw new AiError('refusal')
-  return msg?.content ?? ''
+  const convo: Record<string, unknown>[] = [
+    { role: 'system', content: system },
+    ...messages.map((m) => ({ role: m.role, content: m.text })),
+  ]
+  for (let round = 0; ; round++) {
+    const res = await fetchWithTimeout(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...(key ? { Authorization: `Bearer ${key}` } : {}) },
+      body: JSON.stringify({
+        model,
+        messages: convo,
+        ...(agent
+          ? {
+              tools: agent.tools.map((t) => ({
+                type: 'function',
+                function: { name: t.name, description: t.description, parameters: t.inputSchema },
+              })),
+            }
+          : {}),
+      }),
+    })
+    if (!key && (res.status === 402 || res.status === 429 || res.status === 503)) throw new AiError('freeRate')
+    if (res.status === 401 || res.status === 403) throw new AiError('key')
+    if (res.status === 429 || res.status === 503) throw new AiError('rate')
+    if (!res.ok) throw new AiError('generic', `${res.status} ${(await res.text()).slice(0, 200)}`)
+    const msg = (await readEnvelope(res, openAiEnvelope)).choices?.[0]?.message
+    if (msg?.refusal) throw new AiError('refusal')
+    const calls = msg?.tool_calls ?? []
+    if (!agent || !calls.length || round >= MAX_ROUNDS) return msg?.content ?? ''
+    convo.push({
+      role: 'assistant',
+      content: msg?.content ?? null,
+      tool_calls: calls.map((c) => ({ id: c.id, type: 'function', function: c.function })),
+    })
+    for (const c of calls) {
+      let args: unknown
+      try {
+        args = JSON.parse(c.function.arguments || '{}')
+      } catch {
+        args = undefined
+      }
+      const r = await agent.run(c.function.name, args)
+      convo.push({ role: 'tool', tool_call_id: c.id, content: r.text })
+    }
+  }
 }
 
-async function geminiChat(s: Settings, system: string, messages: ChatMessage[]) {
+async function geminiChat(s: Settings, system: string, messages: ChatMessage[], agent?: Agent) {
   const model = s.models.gemini || 'gemini-2.5-flash'
-  const res = await fetchWithTimeout(
-    `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
-    {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': s.keys.gemini },
-      body: JSON.stringify({
-        systemInstruction: { parts: [{ text: system }] },
-        contents: messages.map((m) => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: m.text }] })),
-      }),
-    },
-  )
-  if (res.status === 400 || res.status === 401 || res.status === 403) {
-    const txt = await res.text()
-    if (/api key|API_KEY|permission/i.test(txt)) throw new AiError('key')
-    throw new AiError('generic', txt.slice(0, 200))
+  const contents: Record<string, unknown>[] = messages.map((m) => ({
+    role: m.role === 'assistant' ? 'model' : 'user',
+    parts: [{ text: m.text }],
+  }))
+  for (let round = 0; ; round++) {
+    const res = await fetchWithTimeout(
+      `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': s.keys.gemini },
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: system }] },
+          contents,
+          ...(agent
+            ? {
+                tools: [
+                  {
+                    functionDeclarations: agent.tools.map((t) => ({
+                      name: t.name,
+                      description: t.description,
+                      parametersJsonSchema: t.inputSchema,
+                    })),
+                  },
+                ],
+              }
+            : {}),
+        }),
+      },
+    )
+    if (res.status === 400 || res.status === 401 || res.status === 403) {
+      const txt = await res.text()
+      if (/api key|API_KEY|permission/i.test(txt)) throw new AiError('key')
+      throw new AiError('generic', txt.slice(0, 200))
+    }
+    if (res.status === 429 || res.status === 503) throw new AiError('rate')
+    if (!res.ok) throw new AiError('generic', `${res.status}`)
+    const c = (await readEnvelope(res, geminiEnvelope)).candidates?.[0]
+    if (!c || c.finishReason === 'SAFETY') throw new AiError('refusal')
+    const parts = c.content?.parts ?? []
+    const calls = parts.flatMap((p) => (p.functionCall ? [p.functionCall] : []))
+    if (!agent || !calls.length || round >= MAX_ROUNDS) return parts.map((p) => p.text ?? '').join('')
+    contents.push({ role: 'model', parts })
+    const answers: Record<string, unknown>[] = []
+    for (const call of calls) {
+      const r = await agent.run(call.name, call.args)
+      answers.push({
+        functionResponse: { name: call.name, response: r.isError ? { error: r.text } : { result: r.text } },
+      })
+    }
+    contents.push({ role: 'user', parts: answers })
   }
-  if (res.status === 429 || res.status === 503) throw new AiError('rate')
-  if (!res.ok) throw new AiError('generic', `${res.status}`)
-  const c = (await readEnvelope(res, geminiEnvelope)).candidates?.[0]
-  if (!c || c.finishReason === 'SAFETY') throw new AiError('refusal')
-  return c.content?.parts?.map((p) => p.text ?? '').join('') ?? ''
 }
 
 /** Strips the markdown a model adds anyway, so the answer reads as plain text. */
@@ -421,13 +556,22 @@ export const plainAnswer = (text: string) =>
     .replace(/^\s*[-*]\s+/gm, '• ')
     .trim()
 
+/** Providers that can call tools (the free one cannot do so reliably). */
+export const supportsTools = (s: Settings) => s.provider !== 'free'
+
 /** One answer from the chosen provider, given the conversation so far (which ends with the user's question). */
-export async function askAi(s: Settings, system: string, messages: ChatMessage[]): Promise<string> {
+export async function askAi(
+  s: Settings,
+  system: string,
+  messages: ChatMessage[],
+  /** With tools the model looks things up (and changes the diary) as it answers. Not for the free provider. */
+  agent?: Agent,
+): Promise<string> {
   if (!hasKey(s)) throw new AiError('nokey')
   let text: string
   switch (s.provider) {
     case 'anthropic':
-      text = await anthropicChat(s, system, messages)
+      text = await anthropicChat(s, system, messages, agent)
       break
     case 'openai':
       text = await openAiChat(
@@ -436,10 +580,11 @@ export async function askAi(s: Settings, system: string, messages: ChatMessage[]
         s.models.openai || 'gpt-5-mini',
         system,
         messages,
+        agent,
       )
       break
     case 'gemini':
-      text = await geminiChat(s, system, messages)
+      text = await geminiChat(s, system, messages, agent)
       break
     case 'free':
       text = await openAiChat('https://text.pollinations.ai/openai', undefined, 'openai', system, messages)

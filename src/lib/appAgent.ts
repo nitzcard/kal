@@ -1,0 +1,31 @@
+/**
+ * The in-app chat's tools, run on this browser's diary: reads see the store as it is, changes go through the store's own
+ * actions (so they sync like anything typed by hand). The same tools, with the same checks, serve MCP (worker/mcp.ts).
+ */
+import { useStore } from '../store'
+import type { Agent } from './ai'
+import { todayKey } from './date'
+import { ALL_TOOLS, type Ops } from './tools'
+
+const ops: Ops = {
+  putEntry: (e) => {
+    const { entries, addEntries, updateEntry } = useStore.getState()
+    if (entries.some((x) => x.id === e.id)) updateEntry(e.id, e)
+    else addEntries([e])
+  },
+  deleteEntry: (id) => useStore.getState().deleteEntry(id),
+  putWeight: (date, kg) => useStore.getState().setWeight(date, kg),
+  deleteWeight: (date) => useStore.getState().deleteWeight(date),
+  putProfile: (p) => useStore.getState().setProfile(p),
+}
+
+export const appAgent: Pick<Agent, 'tools' | 'run'> = {
+  tools: ALL_TOOLS,
+  run: async (name, args) => {
+    const tool = ALL_TOOLS.find((x) => x.name === name)
+    if (!tool) return { text: `Unknown tool: ${name}`, isError: true }
+    const { entries, weights, profile } = useStore.getState()
+    const r = await tool.call({ diary: { entries, weights, profile }, ops, today: todayKey() }, args)
+    return r.ok ? { text: JSON.stringify(r.data), isError: false } : { text: r.error, isError: true }
+  },
+}

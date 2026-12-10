@@ -96,6 +96,27 @@ describe('MCP write tools', () => {
     expect(diary.weights).toMatchObject([{ kg: 80.5 }])
   })
 
+  it('edit and delete what is already in the diary', async () => {
+    const { env, api } = await setup()
+    await api('POST', '/api/entries', { entries: [entry('e1', { date: '2026-12-01', name: 'Hummus', kcal: 300 })] })
+    await api('PUT', '/api/weights/2026-12-01', { kg: 80 })
+    const made = await (await api('POST', '/api/mcp-token', { write: true })).json<{ token: string }>()
+    await call(env, made.token, 'update_food', { id: 'e1', kcal: 250, meal: 'dinner' })
+    const bad = await (
+      await call(env, made.token, 'delete_food', { id: 'nope' })
+    ).json<{
+      result: { isError?: boolean }
+    }>()
+    expect(bad.result.isError).toBe(true)
+    let diary = await (await api('GET', '/api/diary')).json<{ entries: { kcal: number; meal: string }[] }>()
+    expect(diary.entries).toMatchObject([{ kcal: 250, meal: 'dinner' }])
+    await call(env, made.token, 'delete_food', { id: 'e1' })
+    await call(env, made.token, 'delete_weight', { date: '2026-12-01' })
+    diary = await (await api('GET', '/api/diary')).json<{ entries: { kcal: number; meal: string }[] }>()
+    expect(diary.entries).toHaveLength(0)
+    expect((await (await api('GET', '/api/diary')).json<{ weights: unknown[] }>()).weights).toHaveLength(0)
+  })
+
   it('reject bad arguments without saving', async () => {
     const { env, api } = await setup()
     const made = await (await api('POST', '/api/mcp-token', { write: true })).json<{ token: string }>()
@@ -140,7 +161,13 @@ describe('MCP', () => {
     ).json<{
       result: { tools: { name: string; annotations: { readOnlyHint: boolean } }[] }
     }>()
-    expect(list.result.tools.map((x) => x.name)).toEqual(['get_day', 'get_period', 'find_foods', 'get_weights'])
+    expect(list.result.tools.map((x) => x.name)).toEqual([
+      'get_day',
+      'get_period',
+      'find_foods',
+      'get_weights',
+      'get_profile',
+    ])
     expect(list.result.tools.every((x) => x.annotations.readOnlyHint)).toBe(true)
 
     const call = async (name: string, args: unknown, headers?: Record<string, string>, at = path) => {

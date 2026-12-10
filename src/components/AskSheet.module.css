@@ -36,3 +36,7 @@
 .input > :first-child {
   flex: 1;
 }
+
+.note {
+  margin: 0;
+}

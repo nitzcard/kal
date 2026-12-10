@@ -1,6 +1,9 @@
 import { useState } from 'react'
 import { Dialog, Heading, Modal, ModalOverlay } from 'react-aria-components'
 import { useT } from '../lib/i18n'
+import { agentSystemPrompt } from '../lib/ai'
+import { appAgent } from '../lib/appAgent'
+import { todayKey } from '../lib/date'
 import { Button } from './Button'
 import { Chat } from './AskSheet'
 import { AiSettings } from './AiSettings'
@@ -9,8 +12,10 @@ import { Icon } from './ui'
 import s from './AskPanel.module.css'
 
 /**
- * Open chat in a panel that slides in from the side: ask anything about the diary. `data` is built when the panel opens
- * and goes to the chosen AI provider with every question; nothing is kept once it closes. The key button opens a modal
+ * Open chat in a panel that slides in from the side: ask anything about the diary, or tell it to change something. The
+ * model uses tools (src/lib/tools.ts) to look up just the days it needs and to edit the diary; the free provider can't
+ * call tools, so it gets `data` (a summary built when the panel opens) with every question instead. Nothing is kept
+ * once it closes. The key button opens a modal
  * for the provider and API key (the same fields as Settings).
  */
 export function AskPanel({
@@ -26,7 +31,7 @@ export function AskPanel({
   data: () => unknown
   goSettings: () => void
 }) {
-  const { t } = useT()
+  const { t, lang } = useT()
   const [config, setConfig] = useState(false)
   return (
     <>
@@ -44,7 +49,15 @@ export function AskPanel({
                 <Icon name="close" />
               </Button>
             </header>
-            <div className={s.body}>{open && <Chat data={data} onConfigure={() => setConfig(true)} />}</div>
+            <div className={s.body}>
+              {open && (
+                <Chat
+                  data={data}
+                  agent={{ system: () => agentSystemPrompt(lang, todayKey()), ...appAgent }}
+                  onConfigure={() => setConfig(true)}
+                />
+              )}
+            </div>
           </Dialog>
         </Modal>
       </ModalOverlay>

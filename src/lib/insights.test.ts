@@ -33,7 +33,7 @@ describe('dayReport', () => {
   it('lists the day by meal with totals and the week before', () => {
     const r = dayReport(diary, '2026-12-01')
     expect(r.totals).toEqual({ kcal: 450, protein: 16, carbs: 88, fat: 2, fiber: 6 })
-    expect(r.meals.breakfast).toEqual([{ name: 'Eggs', kcal: 150, protein: 12, carbs: 44, fat: 1, fiber: 0 }])
+    expect(r.meals.breakfast).toEqual([{ id: 'e2', name: 'Eggs', kcal: 150, protein: 12, carbs: 44, fat: 1, fiber: 0 }])
     expect(r.meals.lunch?.map((f) => f.name)).toEqual(['Hummus'])
     expect(r.previous7Days).toMatchObject({ loggedDays: 1, dailyAverage: { kcal: 1800 } })
     expect(r.targets.kcal).toBeGreaterThan(0)

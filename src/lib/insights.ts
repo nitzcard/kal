@@ -68,7 +68,7 @@ function targetsAt(d: Diary, at: string, daily?: Map<string, Macros>) {
   }
 }
 
-const food = (e: FoodEntry) => ({ name: e.name, ...(e.amount ? { amount: e.amount } : {}), ...macros(e) })
+const food = (e: FoodEntry) => ({ id: e.id, name: e.name, ...(e.amount ? { amount: e.amount } : {}), ...macros(e) })
 
 /** One day: every food by meal, totals against the targets, and the week before it for comparison. */
 export function dayReport(d: Diary, date: string) {
