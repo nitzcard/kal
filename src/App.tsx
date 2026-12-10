@@ -17,9 +17,12 @@ import SettingsPage from './pages/Settings'
 import Docs from './pages/Docs'
 
 // Chart-heavy pages load on first visit.
-const WeightPage = lazy(() => import('./pages/Weight'))
-const Stats = lazy(() => import('./pages/Stats'))
-const Research = lazy(() => import('./pages/Research'))
+const loadWeight = () => import('./pages/Weight')
+const loadStats = () => import('./pages/Stats')
+const loadResearch = () => import('./pages/Research')
+const WeightPage = lazy(loadWeight)
+const Stats = lazy(loadStats)
+const Research = lazy(loadResearch)
 
 export type Tab = 'diary' | 'weight' | 'stats' | 'research' | 'settings'
 const TABS: Tab[] = ['diary', 'weight', 'stats', 'research', 'settings']
@@ -70,6 +73,12 @@ export default function App() {
       window.removeEventListener('focus', check)
       window.clearInterval(id)
     }
+  }, [])
+
+  // Fetch the lazy pages once the app is up, so the first switch to one doesn't blank the screen (a flicker) while it loads.
+  useEffect(() => {
+    const id = window.setTimeout(() => void Promise.all([loadWeight(), loadStats(), loadResearch()]), 1000)
+    return () => window.clearTimeout(id)
   }, [])
 
   const setTab = (next: Tab) => {
