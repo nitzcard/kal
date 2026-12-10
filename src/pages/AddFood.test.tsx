@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { useStore } from '../store'
-import AddFood from './AddFood'
+import AddFood, { gramsIn } from './AddFood'
 
 beforeEach(() => {
   localStorage.clear()
@@ -176,5 +176,15 @@ describe('History amount', () => {
     fireEvent.change(screen.getByRole('textbox', { name: 'Grams' }), { target: { value: '100' } })
     fireEvent.click(screen.getByRole('button', { name: 'Add' }))
     expect(useStore.getState().entries.find((e) => e.id !== 'a')?.kcal).toBe(130)
+  })
+})
+
+describe('gramsIn', () => {
+  it('finds the weight wherever it sits in the amount', () => {
+    expect(gramsIn('250 g')).toBe(250)
+    expect(gramsIn('1 tub (250 g)')).toBe(250)
+    expect(gramsIn('16 ג׳')).toBe(16)
+    expect(gramsIn('30 גרם, כרוטב')).toBe(30)
+    expect(gramsIn('1 serving')).toBeUndefined()
   })
 })
