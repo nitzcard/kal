@@ -91,22 +91,43 @@ export async function searchOff(query: string, lang: string, signal?: AbortSigna
     fields: FIELDS,
   })
   // The legacy /cgi/search.pl answers 503 to anyone who isn't signed in, so search goes to Search-a-licious.
-  const url = `https://search.openfoodfacts.org/search?${params}`
-  let res = await fetch(url, { signal: withTimeout(signal) })
-  if (res.status === 503 || res.status === 429) {
-    await new Promise((r) => setTimeout(r, 1500))
-    signal?.throwIfAborted()
-    res = await fetch(url, { signal: withTimeout(signal) })
+  const hits = async (p: URLSearchParams): Promise<unknown[]> => {
+    const url = `https://search.openfoodfacts.org/search?${p}`
+    let res = await fetch(url, { signal: withTimeout(signal) })
+    if (res.status === 503 || res.status === 429) {
+      await new Promise((r) => setTimeout(r, 1500))
+      signal?.throwIfAborted()
+      res = await fetch(url, { signal: withTimeout(signal) })
+    }
+    if (!res.ok) throw new Error(`Open Food Facts ${res.status}`)
+    const data: unknown = await res.json()
+    return isRecord(data) && Array.isArray(data.hits) ? data.hits : []
   }
-  if (!res.ok) throw new Error(`Open Food Facts ${res.status}`)
-  const data: unknown = await res.json()
-  const products: unknown[] = isRecord(data) && Array.isArray(data.hits) ? data.hits : []
+  // The brand is not part of free-text search, so "מקרל השף המהיר" (product + brand) finds nothing.
+  // Each word is also looked up in the brand field; a brand hit must then match every word in name or brand.
+  const words = terms.split(' ').slice(0, 3)
+  const namedHits = hits(params)
+  const brandHits =
+    words.length > 1
+      ? words.map((w) =>
+          hits(new URLSearchParams({ q: `brands:*${w}*`, page_size: '50', fields: FIELDS })).catch(() => []),
+        )
+      : []
+  const [named, ...branded] = await Promise.all([namedHits, ...brandHits])
+  const matchesAll = (p: OffProduct) => {
+    const hay = `${p.name} ${p.brand ?? ''}`.toLowerCase()
+    return words.every((w) => hay.includes(w))
+  }
   const seen = new Set<string>()
-  return products
-    .map((p) => mapProduct(p, lang))
-    .filter((p): p is OffProduct => {
-      if (!p || seen.has(p.id)) return false
-      seen.add(p.id)
-      return true
-    })
+  return [
+    ...(named ?? []).map((p) => mapProduct(p, lang)),
+    ...branded.flat().map((p) => {
+      const m = mapProduct(p, lang)
+      return m && matchesAll(m) ? m : null
+    }),
+  ].filter((p): p is OffProduct => {
+    if (!p || seen.has(p.id)) return false
+    seen.add(p.id)
+    return true
+  })
 }

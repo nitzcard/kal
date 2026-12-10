@@ -61,7 +61,7 @@ describe('searchOff', () => {
       brands: ['xx:Tara', 'xx:Other'],
       nutriments: { 'energy-kcal_100g': 60 },
     }
-    const spy = vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(Response.json({ hits: [hit] }))
+    const spy = vi.spyOn(globalThis, 'fetch').mockImplementation(() => Promise.resolve(Response.json({ hits: [hit] })))
     const [p] = await searchOff('Milk (3% AND "x:', 'he')
     expect(p?.brand).toBe('Tara')
     const input = spy.mock.calls[0]?.[0]
@@ -69,6 +69,22 @@ describe('searchOff', () => {
     expect(url.origin + url.pathname).toBe('https://search.openfoodfacts.org/search')
     expect(url.searchParams.get('q')).toBe('milk 3% and x*')
     expect(url.searchParams.get('langs')).toBe('he,en')
+  })
+
+  it('finds a product by name plus brand, which free-text search does not index', async () => {
+    const prod = {
+      code: '7290109847689',
+      product_name: 'מקרל בשמן צמחי',
+      brands: ['xx:השף המהיר המקורי'],
+      nutriments: { 'energy-kcal_100g': 183 },
+    }
+    const other = { code: '2', product_name: 'טונה', brands: ['xx:השף'], nutriments: { 'energy-kcal_100g': 100 } }
+    vi.spyOn(globalThis, 'fetch').mockImplementation((input) => {
+      const q = new URL(typeof input === 'string' ? input : '').searchParams.get('q') ?? ''
+      return Promise.resolve(Response.json({ hits: q.startsWith('brands:*השף*') ? [prod, other] : [] }))
+    })
+    const rows = await searchOff('מקרל השף המהיר', 'he')
+    expect(rows.map((r) => r.id)).toEqual(['7290109847689'])
   })
 
   it('looks up barcodes directly', async () => {
