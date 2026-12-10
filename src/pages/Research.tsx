@@ -1,4 +1,5 @@
 import { useEffect, useEffectEvent, useState } from 'react'
+import css from './Research.module.css'
 import { z } from 'zod/mini'
 import { Link } from 'react-aria-components'
 import { api } from '../lib/api'
@@ -243,12 +244,12 @@ export default function Research({ pmid = null }: { pmid?: string | null }) {
       )}
 
       {data?.running && (
-        <Link className="card job-progress" href={data.runsUrl ?? undefined} target="_blank" rel="noreferrer">
+        <Link className={`card ${css.jobProgress}`} href={data.runsUrl ?? undefined} target="_blank" rel="noreferrer">
           <Meter
             label={t('researchRunning')}
             value={data.running.percent}
             valueText={`${data.running.percent}%`}
-            className="job-meter"
+            className={css.jobMeter}
           >
             <span className="row small">
               <span>{t(STAGE_LABEL[data.running.stage] ?? 'researchStageWrite')}</span>
@@ -282,11 +283,11 @@ export default function Research({ pmid = null }: { pmid?: string | null }) {
           {t(pmid ? 'researchGone' : data.papers.length ? 'researchNoMatch' : 'researchEmpty')}
         </p>
       ) : (
-        <ul className="research-list">
+        <ul className={css.list}>
           {shown.map((p) => (
-            <li key={p.pmid} className="card research">
+            <li key={p.pmid} className={`card ${css.card}`}>
               <p className="muted small">
-                <strong className="research-design">{t(DESIGN_LABEL[p.design])}</strong> ·{' '}
+                <strong className={css.design}>{t(DESIGN_LABEL[p.design])}</strong> ·{' '}
                 {p.topics.map((k) => t(TOPIC_LABEL[k])).join(', ')} · {formatWithYear(p.date, lang)}
               </p>
               {p.card ? (
@@ -297,7 +298,7 @@ export default function Research({ pmid = null }: { pmid?: string | null }) {
                     <strong>{t('researchConclusion')}:</strong> {p.card[lang].conclusion}
                   </p>
                   <p className="small">
-                    <span className={`quality ${p.card.quality}`}>
+                    <span className={`${css.quality} ${css[p.card.quality] ?? ''}`}>
                       {t('researchQuality')}: {t(QUALITY_LABEL[p.card.quality])}
                     </span>{' '}
                     <span className="muted">{p.card[lang].why}</span>

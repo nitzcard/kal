@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import s from './Docs.module.css'
 import { Link } from 'react-aria-components'
 import { docPaths, loadDoc, renderDoc } from '../lib/docs'
 import { useT } from '../lib/i18n'
@@ -24,7 +25,7 @@ export default function Docs({ path }: { path: string }) {
     return (
       <section className="page">
         <PageTitle>{t('docsTitle')}</PageTitle>
-        <ul className="docs-list">
+        <ul className={s.list}>
           {docPaths.map((p) => (
             <li key={p}>
               <Link href={`#/docs/${encodeURI(p)}`}>{p}</Link>
@@ -39,7 +40,7 @@ export default function Docs({ path }: { path: string }) {
       <PageTitle>{path}</PageTitle>
       <Link href="#/docs">← {t('docsTitle')}</Link>
       {/* Our own Markdown files, bundled with the app: not user input. */}
-      <article className="docs" dir="ltr" dangerouslySetInnerHTML={{ __html: html }} />
+      <article className={s.docs} dir="ltr" dangerouslySetInnerHTML={{ __html: html }} />
     </section>
   )
 }
