@@ -120,7 +120,14 @@ const COUNTED: Record<string, [string, string]> = {
 }
 
 /** Built-in foods whose government-database entry lists sizes: english name → Tzameret code. */
-const TZ_CODES: Record<string, string> = { Apple: '3201' }
+const TZ_CODES: Record<string, string> = {
+  Apple: '3201',
+  Banana: '3225',
+  Orange: '3120',
+  Tomato: '3663',
+  Cucumber: '3793',
+  'Egg, whole (large)': '1561',
+}
 
 export const FOODS: DbFood[] = ROWS.map(([en, he, kcal, protein, carbs, fat, serving, fiber], i) => ({
   id: `db${i}`,
@@ -164,4 +171,10 @@ export function searchFoods(q: string, limit = 12) {
     .toSorted((a, b) => a.score - b.score)
     .slice(0, limit)
     .map((x) => x.f)
+}
+
+/** The built-in food with this name (either language), e.g. to find the sizes of a food from the history. */
+export const builtIn = (name: string) => {
+  const key = norm(name)
+  return FOODS.find((f) => norm(f.en) === key || norm(f.he) === key)
 }

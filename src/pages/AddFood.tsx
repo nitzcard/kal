@@ -4,7 +4,7 @@ import { uid, useStore } from '../store'
 import { useT, type DictKey } from '../lib/i18n'
 import { InfoTip } from '../components/InfoTip'
 import { AiError, type AiErrorCode, estimateFood, fileToImage, hasKey, supportsImages, type AiImage } from '../lib/ai'
-import { matchesFood, searchFoods } from '../lib/foods'
+import { builtIn, matchesFood, searchFoods } from '../lib/foods'
 import { MAX_PACKAGE_G } from '../lib/guards'
 import { toast } from '../lib/toast'
 import { foodHistory, historyKey, type HiddenHistory, type HistoryFood } from '../lib/history'
@@ -1169,6 +1169,7 @@ function HistoryList({
                       fiber: (e.fiber ?? 0) * per,
                       serving: grams,
                       source: e.source,
+                      tzCode: builtIn(e.name)?.tzCode,
                     })
                   }}
                 >
