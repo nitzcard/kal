@@ -148,7 +148,8 @@ describe('Diary meals', () => {
           })
         : Response.json({ hits: [], result: { records: [] } }),
     )
-    const offCalls = () => spy.mock.calls.filter(([url]) => href(url).includes('openfoodfacts')).length
+    const offCalls = () =>
+      spy.mock.calls.filter(([url]) => href(url).includes('openfoodfacts') && !href(url).includes('q=brands')).length
     renderDiary(todayKey())
     fireEvent.click(screen.getByRole('button', { name: 'Add to lunch' }))
     fireEvent.click(screen.getByRole('tab', { name: 'Search' }))

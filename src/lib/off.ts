@@ -107,12 +107,9 @@ export async function searchOff(query: string, lang: string, signal?: AbortSigna
   // Each word is also looked up in the brand field; a brand hit must then match every word in name or brand.
   const words = terms.split(' ').slice(0, 3)
   const namedHits = hits(params)
-  const brandHits =
-    words.length > 1
-      ? words.map((w) =>
-          hits(new URLSearchParams({ q: `brands:*${w}*`, page_size: '50', fields: FIELDS })).catch(() => []),
-        )
-      : []
+  const brandHits = words.map((w) =>
+    hits(new URLSearchParams({ q: `brands:*${w}*`, page_size: '50', fields: FIELDS })).catch(() => []),
+  )
   const [named, ...branded] = await Promise.all([namedHits, ...brandHits])
   const matchesAll = (p: OffProduct) => {
     const hay = `${p.name} ${p.brand ?? ''}`.toLowerCase()
