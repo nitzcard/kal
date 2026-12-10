@@ -140,7 +140,7 @@ export async function handleApi(req: Request, env: Env): Promise<Response> {
     if (route === 'POST /api/register') {
       const { username, password } = await readBody(req, loginBody)
       const r = await register(req, env.DB, username, password)
-      if (!r.ok) return json({ error: r.reason }, r.reason === 'taken' ? 409 : 400)
+      if (!r.ok) return json({ error: r.reason }, r.reason === 'taken' ? 409 : r.reason === 'locked' ? 429 : 400)
       return json({ user: r.username }, 201, { 'Set-Cookie': r.setCookie })
     }
     if (route === 'POST /api/logout') return noContent({ 'Set-Cookie': await logout(req, env.DB) })

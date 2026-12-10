@@ -39,7 +39,8 @@ The diary lives only in D1 (SQLite); the app holds it in memory while open and n
 - **Sign-in** (`worker/auth.ts`, `worker/password.ts`): username + password. Anyone can create an account: the sign-in screen has a **Create account** button under the main button that switches it to a username + password form (`POST /api/register`). A taken username is refused (never overwritten); a new account is signed in straight away. The owner can still reset passwords and remove accounts with `npm run user` (see [Managing accounts](#managing-accounts)).
   - Passwords are hashed with PBKDF2-SHA256 (100,000 iterations, a random salt each): by the Worker on sign-up, or on your machine with `npm run user`.
   - Signing in sets an HttpOnly, Secure, SameSite cookie with a random token, valid 180 days; the database keeps only its SHA-256. Signing out ends that device's session.
-  - After 10 wrong passwords for a username within 15 minutes, that username is locked for the rest of the window. Unknown usernames take as long to reject as wrong passwords, so they can't be told apart.
+  - After 10 wrong passwords for a username within 15 minutes, that username is locked for the rest of the window. Unknown usernames take as long to reject as wrong passwords, so they can't be told apart. Per address (Cloudflare's `CF-Connecting-IP`): 40 failed sign-ins in 15 minutes lock that address out, and 5 new accounts in 15 minutes stop further sign-ups from it (both answer 429; the marks share the `login_failures` table under `ip:` and `signup:` keys).
+  - `public/_headers` puts `nosniff`, `X-Frame-Options: DENY`, a strict referrer policy, HSTS, a permissions policy and a CSP limited to `frame-ancestors`, `base-uri`, `object-src` and `form-action` on every static file. A full script/connect CSP is not set: the app calls several AI and food APIs straight from the browser.
   - Writes coming from another website's page are refused (Origin check), on top of the SameSite cookie.
 - **Moving from the old version**: a diary saved in a browser by the earlier local-only version is uploaded once on the first sign-in (merged into the account), then removed from the browser.
 - Preferences (language, theme, AI provider and models) are kept in the browser and also on the account (`settings` table, `PUT /api/settings`), so a new device gets them on sign-in; the account's copy wins, and the first sign-in uploads this browser's. AI keys stay in the browser and never reach the server.
@@ -82,7 +83,7 @@ People create their own account on the sign-in screen (**Create account**). The 
 npm run user -- add dana
 ```
 
-Usernames are 4–32 characters: lowercase letters, digits, `.`, `_` and `-` (capitals are turned into lowercase, also when signing in and signing up); passwords at least 4 characters, the same rules as the sign-up form. It asks for the password twice; nothing is shown while you type. Use at least 4 characters. Then tell them the username and password, and they sign in on the site. Running `add` for a username that already exists sets a new password and signs that account out everywhere, so this is also how to reset a forgotten password.
+Usernames are 4–32 characters: lowercase letters, digits, `.`, `_` and `-` (capitals are turned into lowercase, also when signing in and signing up); passwords at least 8 characters, the same rules as the sign-up form. It asks for the password twice; nothing is shown while you type. Use at least 8 characters. Then tell them the username and password, and they sign in on the site. Running `add` for a username that already exists sets a new password and signs that account out everywhere, so this is also how to reset a forgotten password.
 
 **See who has an account:**
 

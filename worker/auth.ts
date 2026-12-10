@@ -12,6 +12,22 @@ const SESSION_DAYS = 180
 const DAY_MS = 24 * 60 * 60 * 1000
 export const MAX_FAILURES = 10
 export const FAILURE_WINDOW_MS = 15 * 60 * 1000
+/** Failed sign-ins one address may make per window, whatever usernames it tries (stops password guessing across accounts). */
+export const MAX_IP_FAILURES = 40
+/** Accounts one address may create per window. */
+export const MAX_IP_SIGNUPS = 5
+
+/** The caller's address as Cloudflare reports it; null off Cloudflare (local dev, tests). */
+const clientIp = (req: Request) => req.headers.get('CF-Connecting-IP')
+
+/** How many marks `key` has in the window. The marks live in `login_failures`, under a key that is no valid username. */
+async function marks(db: D1Database, key: string, now: number) {
+  const r = await db
+    .prepare('SELECT count(*) AS n FROM login_failures WHERE username = ?1 AND at > ?2')
+    .bind(key, now - FAILURE_WINDOW_MS)
+    .first<{ n: number }>()
+  return r?.n ?? 0
+}
 
 export const hex = (b: ArrayBuffer | Uint8Array) =>
   [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, '0')).join('')
@@ -60,7 +76,9 @@ export async function login(
     .prepare('SELECT count(*) AS n FROM login_failures WHERE username = ?1 AND at > ?2')
     .bind(username, now - FAILURE_WINDOW_MS)
     .first<{ n: number }>()
-  if ((failures?.n ?? 0) >= MAX_FAILURES) return { ok: false, reason: 'locked' }
+  const ip = clientIp(req)
+  if ((failures?.n ?? 0) >= MAX_FAILURES || (ip && (await marks(db, `ip:${ip}`, now)) >= MAX_IP_FAILURES))
+    return { ok: false, reason: 'locked' }
 
   const user = await db
     .prepare('SELECT password_hash FROM users WHERE username = ?1')
@@ -70,6 +88,7 @@ export async function login(
   if (!user || !valid) {
     await db.batch([
       db.prepare('INSERT INTO login_failures (username, at) VALUES (?1, ?2)').bind(username, now),
+      ...(ip ? [db.prepare('INSERT INTO login_failures (username, at) VALUES (?1, ?2)').bind(`ip:${ip}`, now)] : []),
       db.prepare('DELETE FROM login_failures WHERE at <= ?1').bind(now - FAILURE_WINDOW_MS),
     ])
     return { ok: false, reason: 'invalid' }
@@ -93,7 +112,7 @@ async function startSession(req: Request, db: D1Database, username: string, now:
 
 export type RegisterResult =
   | { ok: true; username: string; setCookie: string }
-  | { ok: false; reason: 'badUsername' | 'badPassword' | 'taken' }
+  | { ok: false; reason: 'badUsername' | 'badPassword' | 'taken' | 'locked' }
 
 /** Creates an account and signs it in. An existing username is refused, never overwritten. */
 export async function register(
@@ -106,6 +125,8 @@ export async function register(
   const username = usernameInput.trim().toLowerCase()
   if (!USERNAME_PATTERN.test(username)) return { ok: false, reason: 'badUsername' }
   if (password.length < MIN_PASSWORD_LENGTH) return { ok: false, reason: 'badPassword' }
+  const ip = clientIp(req)
+  if (ip && (await marks(db, `signup:${ip}`, now)) >= MAX_IP_SIGNUPS) return { ok: false, reason: 'locked' }
   const r = await db
     .prepare(
       'INSERT INTO users (username, password_hash, created_at) VALUES (?1, ?2, ?3) ON CONFLICT (username) DO NOTHING',
@@ -113,6 +134,7 @@ export async function register(
     .bind(username, await hashPassword(password), now)
     .run()
   if (!r.meta.changes) return { ok: false, reason: 'taken' }
+  if (ip) await db.prepare('INSERT INTO login_failures (username, at) VALUES (?1, ?2)').bind(`signup:${ip}`, now).run()
   return { ok: true, username, setCookie: await startSession(req, db, username, now) }
 }
 

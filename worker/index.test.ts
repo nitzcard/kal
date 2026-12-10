@@ -61,28 +61,57 @@ describe('register', () => {
 
   it('creates an account and signs it in', async () => {
     const { env } = await server()
-    const res = await register(env, ' Dana ', 'pass')
+    const res = await register(env, ' Dana ', 'passwords')
     expect(res.status).toBe(201)
     expect(await res.json()).toEqual({ user: 'dana' })
     const diary = await call(env, 'GET', '/api/diary', undefined, { Cookie: cookieFrom(res) })
     expect(diary.status).toBe(200)
-    expect((await signIn(env, 'dana', 'pass')).res.status).toBe(200)
+    expect((await signIn(env, 'dana', 'passwords')).res.status).toBe(200)
   })
 
   it('refuses a taken username without changing its password', async () => {
     const { env } = await server()
-    expect((await register(env, 'dana', 'first')).status).toBe(201)
-    const res = await register(env, 'Dana', 'second')
+    expect((await register(env, 'dana', 'firstpass')).status).toBe(201)
+    const res = await register(env, 'Dana', 'secondpass')
     expect(res.status).toBe(409)
     expect(res.headers.get('Set-Cookie')).toBeNull()
-    expect((await signIn(env, 'dana', 'first')).res.status).toBe(200)
+    expect((await signIn(env, 'dana', 'firstpass')).res.status).toBe(200)
   })
 
   it('refuses a bad username or a short password', async () => {
     const { env } = await server()
-    expect((await register(env, 'ab', 'pass')).status).toBe(400)
-    expect((await register(env, "x'; drop", 'pass')).status).toBe(400)
-    expect((await register(env, 'dana', 'abc')).status).toBe(400)
+    expect((await register(env, 'ab', 'passwords')).status).toBe(400)
+    expect((await register(env, "x'; drop", 'passwords')).status).toBe(400)
+    expect((await register(env, 'dana', 'abcdefg')).status).toBe(400)
+  })
+})
+
+describe('per-address limits', () => {
+  const from = (ip: string) => ({ 'CF-Connecting-IP': ip })
+
+  it('stops one address making many accounts, but not another address', async () => {
+    const { env } = await server()
+    const make = (name: string, ip: string) =>
+      call(env, 'POST', '/api/register', { username: name, password: 'passwords' }, from(ip))
+    for (let i = 0; i < 5; i++) expect((await make(`user${i}x`, '1.1.1.1')).status).toBe(201)
+    expect((await make('another', '1.1.1.1')).status).toBe(429)
+    expect((await make('another', '2.2.2.2')).status).toBe(201)
+  })
+
+  it('locks an address that guesses across many usernames', async () => {
+    const { env } = await server()
+    for (let i = 0; i < 40; i++)
+      await call(env, 'POST', '/api/login', { username: `nobody${i}`, password: 'wrongwrong' }, from('3.3.3.3'))
+    const blocked = await call(
+      env,
+      'POST',
+      '/api/login',
+      { username: 'me', password: 'correct horse' },
+      from('3.3.3.3'),
+    )
+    expect(blocked.status).toBe(429)
+    const other = await call(env, 'POST', '/api/login', { username: 'me', password: 'correct horse' }, from('4.4.4.4'))
+    expect(other.status).toBe(200)
   })
 })
 
