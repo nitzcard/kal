@@ -193,7 +193,7 @@ const en = {
   fiberMin: 'Minimum fiber (per day)',
   fiberMinShort: 'Fiber (min.)',
   fiberMinHint:
-    'Leave empty for the recommended {d} g, based on your daily energy burn. Carbs and fat are tracked without targets.',
+    'Leave empty for the recommended {d} g, based on your daily calorie target. Carbs and fat are tracked without targets.',
   avgFiber: 'Avg fiber',
   gPerKg: 'g/kg',
   targetWeight: 'Goal weight (kg)',
@@ -550,7 +550,7 @@ const he: Record<DictKey, Msg> = {
   fiber: 'סיבים',
   fiberMin: 'סיבים תזונתיים מינימום (ליום)',
   fiberMinShort: 'סיבים (מינ׳)',
-  fiberMinHint: 'השאירו ריק להמלצה — {d} ג׳ לפי ההוצאה האנרגטית היומית שלך. פחמימות ושומן נמדדים בלי יעד.',
+  fiberMinHint: 'השאירו ריק להמלצה — {d} ג׳ לפי יעד הקלוריות היומי שלך. פחמימות ושומן נמדדים בלי יעד.',
   avgFiber: 'סיבים ממוצע',
   gPerKg: 'ג׳/ק״ג',
   targetWeight: 'משקל יעד (ק״ג)',

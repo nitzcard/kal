@@ -216,9 +216,9 @@ export default function SettingsPage() {
           value={p.fiberMin}
           onChange={(v) => upd('fiberMin', v === '' ? undefined : v)}
           suffix={t('g')}
-          placeholder={String(defaultFiber(preview.tdee))}
+          placeholder={String(defaultFiber(preview.kcal))}
         />
-        <span className="muted small hint">{t('fiberMinHint', { d: defaultFiber(preview.tdee) })}</span>
+        <span className="muted small hint">{t('fiberMinHint', { d: defaultFiber(preview.kcal) })}</span>
         <Segmented
           label={t('tdeeBasis')}
           showLabel
