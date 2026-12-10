@@ -52,9 +52,18 @@
   display: block;
   overflow-x: auto;
   border-collapse: collapse;
+  font-size: 0.85rem;
+  line-height: 1.35;
 }
+/* Words stay whole in cells; a wide table scrolls sideways instead of breaking "Method" into "Met hod". */
 .docs :is(th, td) {
   border: 1px solid var(--border);
-  padding: 6px 8px;
+  padding: 4px 6px;
   text-align: start;
+  vertical-align: top;
+  overflow-wrap: normal;
+  min-width: 5.5em;
+}
+.docs td:nth-child(n + 2) {
+  min-width: 12em;
 }
