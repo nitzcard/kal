@@ -342,6 +342,8 @@ export default function SettingsPage() {
         )}
       </section>
 
+      {user && <McpConnect />}
+
       <section className="card form">
         <h2>{t('data')}</h2>
         <p className="muted small">
@@ -379,28 +381,6 @@ export default function SettingsPage() {
         </div>
       </section>
 
-      {user && (
-        <section className="card form">
-          <h2>{t('account')}</h2>
-          <div className="row wrap">
-            <p className="muted small" dir="auto">
-              {t('signedInAs', { name: user })}
-            </p>
-            <Button className="btn soft small" onPress={() => void signOut()}>
-              {t('signOut')}
-            </Button>
-          </div>
-        </section>
-      )}
-
-      {user && <McpConnect />}
-
-      <section className="card form">
-        <Button className="btn soft" onPress={() => setFeedbackOpen(true)}>
-          {t('feedback')}
-        </Button>
-      </section>
-
       {!installed && (
         <section className="card form">
           <Button
@@ -413,6 +393,26 @@ export default function SettingsPage() {
           >
             {t('installApp')}
           </Button>
+        </section>
+      )}
+
+      <section className="card form">
+        <Button className="btn soft" onPress={() => setFeedbackOpen(true)}>
+          {t('feedback')}
+        </Button>
+      </section>
+
+      {user && (
+        <section className="card form">
+          <h2>{t('account')}</h2>
+          <div className="row wrap">
+            <p className="muted small" dir="auto">
+              {t('signedInAs', { name: user })}
+            </p>
+            <Button className="btn soft small" onPress={() => void signOut()}>
+              {t('signOut')}
+            </Button>
+          </div>
         </section>
       )}
 

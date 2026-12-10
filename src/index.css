@@ -1456,11 +1456,18 @@ textarea::placeholder {
   font-weight: 700;
 }
 
-/* The ✨ button that opens the Ask sheet (Diary summary, Progress title). */
-.ask-btn {
-  gap: 6px;
-  align-self: flex-start;
+/* The star button that opens the Ask sheet: the Diary summary's top corner, and beside the Progress title. */
+.ask-star {
+  color: var(--accent);
 }
-.row > .page-title ~ .ask-btn {
+.summary {
+  position: relative;
+}
+.summary > .ask-star {
+  position: absolute;
+  top: 8px;
+  inset-inline-end: 8px;
+}
+.row > .page-title ~ .ask-star {
   margin-inline-start: auto;
 }

@@ -102,12 +102,9 @@ export default function Stats({ openDay }: { openDay: (d: string) => void }) {
     <div className="page">
       <div className="row">
         <PageTitle>{t('statsTitle')}</PageTitle>
-        {logged.length > 0 && (
-          <Button className="btn soft small ask-btn" onPress={() => setAsking(true)}>
-            <Icon name="spark" size={16} />
-            {t('askDay')}
-          </Button>
-        )}
+        <Button className="icon-btn ask-star" onPress={() => setAsking(true)} aria-label={t('askDay')}>
+          <Icon name="star" filled />
+        </Button>
       </div>
 
       <section className="card tdee-card">

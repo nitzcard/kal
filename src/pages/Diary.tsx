@@ -195,6 +195,9 @@ export default function Diary({
           </span>
         )}
         <section className="card summary">
+          <Button className="icon-btn ask-star" onPress={() => setAsking(true)} aria-label={t('askDay')}>
+            <Icon name="star" filled />
+          </Button>
           <Ring value={totals.kcal} max={targets.kcal}>
             <strong className="big num">{n(totals.kcal)}</strong>
             <span className="muted">{t('eaten')}</span>
@@ -220,12 +223,6 @@ export default function Diary({
                   {n(targets.tdee)} <small>{t('kcal')}</small>
                 </strong>
               </div>
-            )}
-            {dayEntries.length > 0 && (
-              <Button className="btn soft small ask-btn" onPress={() => setAsking(true)}>
-                <Icon name="spark" size={16} />
-                {t('askDay')}
-              </Button>
             )}
           </div>
           <div className="macros">
