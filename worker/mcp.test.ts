@@ -53,6 +53,62 @@ async function newToken(api: Awaited<ReturnType<typeof setup>>['api']) {
   return token
 }
 
+describe('MCP write tools', () => {
+  const call = (env: Env, token: string, name: string, args: unknown) =>
+    fetchWorker(env, `/mcp/${token}`, rpc('tools/call', { name, arguments: args }))
+
+  it('are hidden and refused on a read-only connection', async () => {
+    const { env, api } = await setup()
+    const token = await newToken(api)
+    const list = await (
+      await fetchWorker(env, `/mcp/${token}`, rpc('tools/list'))
+    ).json<{
+      result: { tools: { name: string }[] }
+    }>()
+    expect(list.result.tools.map((x) => x.name)).not.toContain('add_food')
+    const res = await (await call(env, token, 'log_weight', { date: '2026-12-01', kg: 80 })).json<{ error?: unknown }>()
+    expect(res.error).toBeDefined()
+    const diary = await (await api('GET', '/api/diary')).json<{ weights: unknown[] }>()
+    expect(diary.weights).toHaveLength(0)
+  })
+
+  it('log food and weight when the person allowed it', async () => {
+    const { env, api } = await setup()
+    const made = await (await api('POST', '/api/mcp-token', { write: true })).json<{ token: string }>()
+    expect(await (await api('GET', '/api/mcp-token')).json()).toMatchObject({ write: true })
+    const list = await (
+      await fetchWorker(env, `/mcp/${made.token}`, rpc('tools/list'))
+    ).json<{
+      result: { tools: { name: string }[] }
+    }>()
+    expect(list.result.tools.map((x) => x.name)).toEqual(expect.arrayContaining(['add_food', 'log_weight']))
+
+    const food = { date: '2026-12-01', meal: 'lunch', name: 'Hummus', kcal: 300, protein: 10, carbs: 20, fat: 18 }
+    await call(env, made.token, 'add_food', food)
+    await call(env, made.token, 'log_weight', { date: '2026-12-01', kg: 80.5 })
+    const diary = await (
+      await api('GET', '/api/diary')
+    ).json<{
+      entries: { name: string; kcal: number }[]
+      weights: { kg: number }[]
+    }>()
+    expect(diary.entries).toMatchObject([{ name: 'Hummus', kcal: 300 }])
+    expect(diary.weights).toMatchObject([{ kg: 80.5 }])
+  })
+
+  it('reject bad arguments without saving', async () => {
+    const { env, api } = await setup()
+    const made = await (await api('POST', '/api/mcp-token', { write: true })).json<{ token: string }>()
+    const res = await (
+      await call(env, made.token, 'log_weight', { date: 'nope', kg: 5 })
+    ).json<{
+      result: { isError?: boolean }
+    }>()
+    expect(res.result.isError).toBe(true)
+    expect((await (await api('GET', '/api/diary')).json<{ weights: unknown[] }>()).weights).toHaveLength(0)
+  })
+})
+
 describe('MCP', () => {
   it('needs a valid token', async () => {
     const { env } = await setup()
@@ -125,7 +181,7 @@ describe('MCP', () => {
     expect((await fetchWorker(env, `/mcp/${second}`, rpc('ping'))).status).toBe(200)
     expect((await api('DELETE', '/api/mcp-token')).status).toBe(204)
     expect((await fetchWorker(env, `/mcp/${second}`, rpc('ping'))).status).toBe(401)
-    expect(await (await api('GET', '/api/mcp-token')).json()).toEqual({ createdAt: null })
+    expect(await (await api('GET', '/api/mcp-token')).json()).toEqual({ createdAt: null, write: false })
   })
 
   it('stores only a hash of the token', async () => {

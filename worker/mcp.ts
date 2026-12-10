@@ -1,10 +1,10 @@
 /**
- * A read-only MCP server (Streamable HTTP, stateless JSON responses) so an AI app such as Claude can read a diary.
+ * An MCP server (read-only unless the person allows changes; Streamable HTTP, stateless JSON responses) so an AI app such as Claude can read a diary.
  * The address is `/mcp/<token>`, or `/mcp` with `Authorization: Bearer <token>`; the token is made in Settings
  * (`/api/mcp-token`) and only its SHA-256 is stored. Tools return the summaries from src/lib/insights.ts.
  */
 import { z } from 'zod/mini'
-import { dateKey } from '../src/schema'
+import { dateKey, foodEntrySchema, mealSchema } from '../src/schema'
 import { addDays } from '../src/lib/date'
 import { dayReport, findFoods, rangeReport } from '../src/lib/insights'
 import { weightTrend } from '../src/lib/tdee'
@@ -15,33 +15,35 @@ const PROTOCOL_VERSIONS = ['2025-11-25', '2025-06-18', '2025-03-26']
 
 /* ---------- tokens ---------- */
 
-export async function tokenUser(d1: D1Database, token: string): Promise<string | null> {
+export async function tokenUser(d1: D1Database, token: string): Promise<{ user: string; write: boolean } | null> {
   if (!/^[0-9a-f]{64}$/.test(token)) return null
   const row = await d1
-    .prepare('SELECT t.username FROM mcp_tokens t JOIN users u ON u.username = t.username WHERE t.token_hash = ?1')
+    .prepare(
+      'SELECT t.username, t.can_write FROM mcp_tokens t JOIN users u ON u.username = t.username WHERE t.token_hash = ?1',
+    )
     .bind(await sha256(token))
-    .first<{ username: string }>()
-  return row?.username ?? null
+    .first<{ username: string; can_write: number }>()
+  return row ? { user: row.username, write: row.can_write === 1 } : null
 }
 
 /** A new token for the user; any earlier one stops working. Returned once, never stored. */
-export async function createToken(d1: D1Database, user: string, now = Date.now()) {
+export async function createToken(d1: D1Database, user: string, write = false, now = Date.now()) {
   const token = hex(crypto.getRandomValues(new Uint8Array(32)))
   await d1.batch([
     d1.prepare('DELETE FROM mcp_tokens WHERE username = ?1').bind(user),
     d1
-      .prepare('INSERT INTO mcp_tokens (token_hash, username, created_at) VALUES (?1, ?2, ?3)')
-      .bind(await sha256(token), user, now),
+      .prepare('INSERT INTO mcp_tokens (token_hash, username, created_at, can_write) VALUES (?1, ?2, ?3, ?4)')
+      .bind(await sha256(token), user, now, write ? 1 : 0),
   ])
-  return { token, createdAt: now }
+  return { token, createdAt: now, write }
 }
 
-export async function tokenCreatedAt(d1: D1Database, user: string): Promise<number | null> {
+export async function tokenStatus(d1: D1Database, user: string) {
   const row = await d1
-    .prepare('SELECT created_at FROM mcp_tokens WHERE username = ?1')
+    .prepare('SELECT created_at, can_write FROM mcp_tokens WHERE username = ?1')
     .bind(user)
-    .first<{ created_at: number }>()
-  return row?.created_at ?? null
+    .first<{ created_at: number; can_write: number }>()
+  return { createdAt: row?.created_at ?? null, write: row?.can_write === 1 }
 }
 
 export async function revokeToken(d1: D1Database, user: string) {
@@ -132,6 +134,72 @@ const TOOLS = [
   },
 ] as const
 
+/* ---------- write tools (only for a connection the person allowed to change the diary) ---------- */
+
+const macro = z.number().check(z.gte(0), z.lte(100_000))
+const MACRO = { type: 'number', minimum: 0, maximum: 100_000 }
+
+const addFoodArgs = z.object({
+  date: dateKey,
+  meal: mealSchema,
+  name: z.string().check(z.trim(), z.minLength(1), z.maxLength(500)),
+  amount: z.optional(z.string().check(z.maxLength(200))),
+  kcal: macro,
+  protein: macro,
+  carbs: macro,
+  fat: macro,
+  fiber: z.optional(macro),
+})
+
+const WRITE_TOOLS = [
+  {
+    name: 'add_food',
+    title: 'Log a food',
+    description:
+      'Adds one food to the diary on a date and meal. Give the calories and macros for the whole portion eaten (not per 100 g); estimate them if the person did not. Returns the saved entry. It is added, never merged: logging the same food twice makes two entries.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        date: DATE,
+        meal: { type: 'string', enum: ['breakfast', 'lunch', 'dinner', 'snack'] },
+        name: { type: 'string', minLength: 1, maxLength: 500 },
+        amount: { type: 'string', maxLength: 200, description: 'The portion, e.g. "2 slices" or "150 g"' },
+        kcal: MACRO,
+        protein: { ...MACRO, description: 'grams' },
+        carbs: { ...MACRO, description: 'grams' },
+        fat: { ...MACRO, description: 'grams' },
+        fiber: { ...MACRO, description: 'grams' },
+      },
+      required: ['date', 'meal', 'name', 'kcal', 'protein', 'carbs', 'fat'],
+      additionalProperties: false,
+    },
+    args: addFoodArgs,
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
+    run: async (d1: D1Database, user: string, a: z.infer<typeof addFoodArgs>) => {
+      const entry = foodEntrySchema.parse({ ...a, id: crypto.randomUUID(), source: 'ai', createdAt: Date.now() })
+      await db.putEntries(d1, user, [entry])
+      return entry
+    },
+  },
+  {
+    name: 'log_weight',
+    title: 'Log a weigh-in',
+    description: 'Saves the body weight in kg for a date. A second weigh-in for the same date replaces the first.',
+    inputSchema: {
+      type: 'object',
+      properties: { date: DATE, kg: { type: 'number', minimum: 20, maximum: 500 } },
+      required: ['date', 'kg'],
+      additionalProperties: false,
+    },
+    args: z.object({ date: dateKey, kg: z.number().check(z.gte(20), z.lte(500)) }),
+    annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false },
+    run: async (d1: D1Database, user: string, a: { date: string; kg: number }) => {
+      await db.putWeight(d1, user, a.date, a.kg)
+      return a
+    },
+  },
+] as const
+
 /* ---------- JSON-RPC ---------- */
 
 const rpcRequest = z.object({
@@ -142,12 +210,28 @@ const rpcRequest = z.object({
 })
 
 type Id = string | number | null
+type Access = { user: string; write: boolean }
 const reply = (id: Id, result: unknown) => ({ jsonrpc: '2.0', id, result })
 const fail = (id: Id, code: number, message: string) => ({ jsonrpc: '2.0', id, error: { code, message } })
 
 const json = (body: unknown, status = 200) => Response.json(body, { status, headers: { 'Cache-Control': 'no-store' } })
 
-async function callTool(env: { DB: D1Database }, user: string, params: Record<string, unknown> | undefined) {
+async function callWriteTool(env: { DB: D1Database }, user: string, params: Record<string, unknown> | undefined) {
+  const tool = WRITE_TOOLS.find((x) => x.name === params?.name)
+  if (!tool) return null
+  const args = tool.args.safeParse(params?.arguments ?? {})
+  if (!args.success)
+    return { content: [{ type: 'text', text: `Invalid arguments: ${z.prettifyError(args.error)}` }], isError: true }
+  // oxlint-disable-next-line typescript/no-explicit-any, typescript/no-unsafe-argument -- each tool's own schema parsed its args
+  const out = await (tool.run as (d: D1Database, u: string, a: any) => Promise<unknown>)(env.DB, user, args.data)
+  return { content: [{ type: 'text', text: JSON.stringify(out) }] }
+}
+
+async function callTool(env: { DB: D1Database }, { user, write }: Access, params: Record<string, unknown> | undefined) {
+  if (write) {
+    const done = await callWriteTool(env, user, params)
+    if (done) return done
+  }
   const tool = TOOLS.find((x) => x.name === params?.name)
   if (!tool) return null
   const args = tool.args.safeParse(params?.arguments ?? {})
@@ -159,7 +243,7 @@ async function callTool(env: { DB: D1Database }, user: string, params: Record<st
   return { content: [{ type: 'text', text: JSON.stringify(out) }] }
 }
 
-async function answer(env: { DB: D1Database }, user: string, msg: unknown) {
+async function answer(env: { DB: D1Database }, access: Access, msg: unknown) {
   const r = rpcRequest.safeParse(msg)
   if (!r.success) return fail(null, -32600, 'Invalid request')
   const { id, method, params } = r.data
@@ -172,23 +256,37 @@ async function answer(env: { DB: D1Database }, user: string, msg: unknown) {
         capabilities: { tools: { listChanged: false } },
         serverInfo: { name: 'kal', title: 'Kal calorie diary', version: '1.0.0' },
         instructions:
-          'Read-only access to one person’s calorie and macro diary from Kal. Dates are YYYY-MM-DD in their local time; the server has no time zone, so pass the date when asking about "today". Food names may be Hebrew.',
+          (access.write
+            ? 'Access to one person’s calorie and macro diary from Kal: it can be read, and food and weigh-ins can be added. Ask before logging something the person did not clearly ask you to log. '
+            : 'Read-only access to one person’s calorie and macro diary from Kal. ') +
+          'Dates are YYYY-MM-DD in their local time; the server has no time zone, so pass the date when asking about "today". Food names may be Hebrew.',
       })
     }
     case 'ping':
       return reply(id, {})
     case 'tools/list':
       return reply(id, {
-        tools: TOOLS.map((x) => ({
-          name: x.name,
-          title: x.title,
-          description: x.description,
-          inputSchema: x.inputSchema,
-          annotations: { readOnlyHint: true, openWorldHint: false },
-        })),
+        tools: [
+          ...TOOLS.map((x) => ({
+            name: x.name,
+            title: x.title,
+            description: x.description,
+            inputSchema: x.inputSchema,
+            annotations: { readOnlyHint: true, openWorldHint: false },
+          })),
+          ...(access.write
+            ? WRITE_TOOLS.map((x) => ({
+                name: x.name,
+                title: x.title,
+                description: x.description,
+                inputSchema: x.inputSchema,
+                annotations: x.annotations,
+              }))
+            : []),
+        ],
       })
     case 'tools/call': {
-      const result = await callTool(env, user, params)
+      const result = await callTool(env, access, params)
       return result ? reply(id, result) : fail(id, -32602, `Unknown tool: ${String(params?.name)}`)
     }
     default:
@@ -198,16 +296,16 @@ async function answer(env: { DB: D1Database }, user: string, msg: unknown) {
 
 export async function handleMcp(req: Request, env: { DB: D1Database }, pathToken: string | null): Promise<Response> {
   const bearer = /^Bearer\s+(\S+)$/i.exec(req.headers.get('Authorization') ?? '')?.[1]
-  const user = await tokenUser(env.DB, pathToken || bearer || '')
-  if (!user) return json(fail(null, -32001, 'Unknown or revoked connection address'), 401)
+  const access = await tokenUser(env.DB, pathToken || bearer || '')
+  if (!access) return json(fail(null, -32001, 'Unknown or revoked connection address'), 401)
   // Stateless: no server-sent stream to open and no session to end.
   if (req.method !== 'POST') return new Response(null, { status: 405, headers: { Allow: 'POST' } })
   const body: unknown = await req.json().catch(() => undefined)
   if (body === undefined) return json(fail(null, -32700, 'Parse error'), 400)
   if (Array.isArray(body)) {
-    const out = (await Promise.all(body.map((m) => answer(env, user, m)))).filter((x) => x !== null)
+    const out = (await Promise.all(body.map((m) => answer(env, access, m)))).filter((x) => x !== null)
     return out.length ? json(out) : new Response(null, { status: 202 })
   }
-  const out = await answer(env, user, body)
+  const out = await answer(env, access, body)
   return out ? json(out) : new Response(null, { status: 202 })
 }

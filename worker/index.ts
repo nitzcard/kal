@@ -18,7 +18,7 @@ import { pickLang, withPreview } from './share'
 import { decodePage, extractPageFood } from '../src/lib/pageFood'
 import { authenticate, login, logout, register } from './auth'
 import * as db from './db'
-import { createToken, handleMcp, revokeToken, tokenCreatedAt } from './mcp'
+import { createToken, handleMcp, revokeToken, tokenStatus } from './mcp'
 
 export interface Env {
   DB: D1Database
@@ -223,8 +223,13 @@ export async function handleApi(req: Request, env: Env): Promise<Response> {
       return noContent()
     }
 
-    if (route === 'GET /api/mcp-token') return json({ createdAt: await tokenCreatedAt(env.DB, user) })
-    if (route === 'POST /api/mcp-token') return json(await createToken(env.DB, user))
+    if (route === 'GET /api/mcp-token') return json(await tokenStatus(env.DB, user))
+    if (route === 'POST /api/mcp-token') {
+      // The body is optional: no body means a read-only connection.
+      const raw: unknown = await req.json().catch(() => ({}))
+      const body = z.object({ write: z.optional(z.boolean()) }).safeParse(raw)
+      return json(await createToken(env.DB, user, body.success && body.data.write === true))
+    }
     if (route === 'DELETE /api/mcp-token') {
       await revokeToken(env.DB, user)
       return noContent()

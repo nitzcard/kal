@@ -5,24 +5,30 @@ import { api } from '../lib/api'
 import { formatDateTime } from '../lib/date'
 import { toast } from '../lib/toast'
 import { Button } from './Button'
+import { Switch } from './Switch'
 import s from './McpConnect.module.css'
 
-const statusSchema = z.object({ createdAt: z.nullable(z.number()) })
+const statusSchema = z.object({ createdAt: z.nullable(z.number()), write: z.boolean() })
 const createdSchema = z.object({ token: z.string(), createdAt: z.number() })
 
 /**
- * Settings → Connect an AI app: makes the read-only MCP address (`/mcp/<token>`, worker/mcp.ts). The address is
+ * Settings → Connect an AI app: makes the MCP address (read-only, or also able to log food and weight if allowed here) (`/mcp/<token>`, worker/mcp.ts). The address is
  * shown once, right after it is made; the server keeps only a hash of it.
  */
 export function McpConnect() {
   const { t, lang } = useT()
   const [createdAt, setCreatedAt] = useState<number | null>(null)
   const [address, setAddress] = useState('')
+  const [write, setWrite] = useState(false)
   const [busy, setBusy] = useState(false)
 
   useEffect(() => {
     api('GET', '/api/mcp-token')
-      .then(async (res) => setCreatedAt(statusSchema.parse(await res.json()).createdAt))
+      .then(async (res) => {
+        const status = statusSchema.parse(await res.json())
+        setCreatedAt(status.createdAt)
+        setWrite(status.write)
+      })
       .catch(() => {})
   }, [])
 
@@ -38,7 +44,7 @@ export function McpConnect() {
   }
   const create = () =>
     run(async () => {
-      const made = createdSchema.parse(await (await api('POST', '/api/mcp-token')).json())
+      const made = createdSchema.parse(await (await api('POST', '/api/mcp-token', { write })).json())
       setAddress(`${location.origin}/mcp/${made.token}`)
       setCreatedAt(made.createdAt)
     })
@@ -78,6 +84,10 @@ export function McpConnect() {
           </p>
         )
       )}
+      <Switch checked={write} onChange={setWrite} disabled={busy}>
+        {t('mcpWrite')}
+      </Switch>
+      <p className="muted small">{write ? t('mcpWriteOn') : t('mcpWriteOff')}</p>
       <div className="row wrap">
         <Button className="btn soft" isDisabled={busy} onPress={() => void create()}>
           {createdAt === null ? t('mcpCreate') : t('mcpNew')}

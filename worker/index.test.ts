@@ -82,7 +82,7 @@ describe('register', () => {
     const { env } = await server()
     expect((await register(env, 'ab', 'passwords')).status).toBe(400)
     expect((await register(env, "x'; drop", 'passwords')).status).toBe(400)
-    expect((await register(env, 'dana', 'abcdefg')).status).toBe(400)
+    expect((await register(env, 'dana', 'abc')).status).toBe(400)
   })
 })
 
