@@ -1,7 +1,8 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { useStore } from '../store'
-import AddFood, { gramsIn } from './AddFood'
+import AddFood from './AddFood'
+import { gramsIn } from '../lib/history'
 
 beforeEach(() => {
   localStorage.clear()

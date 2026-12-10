@@ -958,6 +958,18 @@ textarea:focus {
   border-radius: 50%;
   animation: spin 0.7s linear infinite;
 }
+.loader-screen {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+}
+.loader-screen .loader {
+  width: 32px;
+  height: 32px;
+  margin: 0;
+  border-width: 3px;
+}
 @keyframes spin {
   to {
     transform: rotate(360deg);

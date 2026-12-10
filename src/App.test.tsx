@@ -17,7 +17,7 @@ afterEach(cleanup)
 describe('App smoke test', () => {
   it('loads the diary from the server, then switches to settings', async () => {
     render(<App />)
-    expect(screen.getByText('Loading your diary…')).toBeTruthy()
+    expect(screen.getByRole('status', { name: 'Loading your diary…' })).toBeTruthy()
     expect((await screen.findAllByText('Breakfast')).length).toBeGreaterThan(0)
     fireEvent.click(screen.getByRole('link', { name: /settings/i }))
     await vi.waitFor(() => expect(location.hash).toBe('#/settings')) // a real link: jsdom follows it a tick later

@@ -7,7 +7,7 @@ import { AiError, type AiErrorCode, estimateFood, fileToImage, hasKey, supportsI
 import { builtIn, matchesFood, searchFoods } from '../lib/foods'
 import { MAX_PACKAGE_G } from '../lib/guards'
 import { toast } from '../lib/toast'
-import { foodHistory, historyKey, type HiddenHistory, type HistoryFood } from '../lib/history'
+import { foodHistory, gramsIn, historyKey, type HiddenHistory, type HistoryFood } from '../lib/history'
 import { searchOff, type OffProduct } from '../lib/off'
 import { fetchPageFood } from '../lib/api'
 import { isLink, offBarcode, type PageFood } from '../lib/pageFood'
@@ -1066,12 +1066,6 @@ function startPortion(portions: TzPortion[], last?: number) {
 function lastGrams(entries: FoodEntry[], name: string) {
   const newest = entries.filter((e) => e.name === name).toSorted((a, b) => b.createdAt - a.createdAt)[0]
   return gramsIn(newest?.amount)
-}
-
-/** The weight in an amount ("250 g", "1 tub (250 g)", "30 גרם, כרוטב"), if it has one: the last number followed by a gram unit. */
-export function gramsIn(amount?: string) {
-  const found = [...(amount ?? '').matchAll(/(\d[\d.,]*) ?(?:grams?|g|ג׳|גרם)(?![\p{L}])/gu)].at(-1)?.[1]
-  return Number(found?.replaceAll(',', '')) || undefined
 }
 
 /* ---------------- History ---------------- */

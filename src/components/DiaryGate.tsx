@@ -41,11 +41,9 @@ export function DiaryGate({ children, openSignedOut = false }: { children: React
   if (status === 'ready' || (status === 'signedOut' && openSignedOut)) return children
   if (status === 'loading') {
     return (
-      <div className="page" aria-busy="true">
+      <div className="loader-screen" aria-busy="true">
         <PageTitle hidden>{t('appName')}</PageTitle>
-        <p className="muted" role="status">
-          {t('loadingDiary')}
-        </p>
+        <span className="loader" role="status" aria-label={t('loadingDiary')} />
       </div>
     )
   }
