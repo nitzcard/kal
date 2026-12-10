@@ -59,6 +59,8 @@ export function Chat({
   const [items, setItems] = useState<Item[]>([])
   const [draft, setDraft] = useState('')
   const [busy, setBusy] = useState(false)
+  /** What the model has written so far in this turn, while it streams in. */
+  const [partial, setPartial] = useState('')
   const [error, setError] = useState('')
   const system = useRef<string | null>(null)
   const end = useRef<HTMLDivElement>(null)
@@ -89,11 +91,13 @@ export function Chat({
               },
             }
           : undefined,
+        setPartial,
       )
       setItems((it) => [...it, { role: 'assistant', text: answer }])
     } catch (e) {
       setError(aiErrorMessage(e, t))
     } finally {
+      setPartial('')
       setBusy(false)
     }
   }
@@ -110,7 +114,7 @@ export function Chat({
 
   useEffect(() => {
     end.current?.scrollIntoView({ block: 'end' })
-  }, [items, busy, error])
+  }, [items, busy, error, partial])
 
   return (
     <div className={s.chat}>
@@ -127,7 +131,11 @@ export function Chat({
           ),
         )}
         {!question && messages.length === 0 && !busy && <p className="muted">{t('askOpenHint')}</p>}
-        {busy && <p className={`${s.answer} muted`}>{t('askThinking')}</p>}
+        {busy && (
+          <p className={`${s.answer} ${partial ? '' : 'muted'}`} dir="auto">
+            {partial || t('askThinking')}
+          </p>
+        )}
         {error && (
           <p className="error" role="alert">
             {error}

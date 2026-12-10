@@ -136,6 +136,10 @@ const geminiEnvelope = z.object({
   ),
 })
 
+type GeminiPart = NonNullable<
+  NonNullable<NonNullable<z.infer<typeof geminiEnvelope>['candidates']>[number]['content']>['parts']
+>[number]
+
 /** Parse a provider's JSON envelope; a malformed one is an AI parse error. */
 async function readEnvelope<T>(res: Response, schema: z.ZodMiniType<T>): Promise<T> {
   const r = schema.safeParse(await res.json().catch(() => undefined))
@@ -358,6 +362,65 @@ Data:
 ${JSON.stringify(data)}`
 }
 
+/** Called with the text of the current model turn so far, each time more of it arrives (empty when a new turn starts). */
+export type OnText = (soFar: string) => void
+
+/** The `data:` payloads of a server-sent-events body, one per event. */
+async function* sseData(res: Response): AsyncGenerator<string> {
+  if (!res.body) return
+  const reader = res.body.pipeThrough(new TextDecoderStream()).getReader()
+  let buf = ''
+  for (;;) {
+    const { done, value } = await reader.read()
+    if (done) break
+    buf += value
+    const events = buf.split(/\r?\n\r?\n/)
+    buf = events.pop() ?? ''
+    for (const ev of events) {
+      const data = ev
+        .split(/\r?\n/)
+        .flatMap((l) => (l.startsWith('data:') ? [l.slice(5).trimStart()] : []))
+        .join('\n')
+      if (data) yield data
+    }
+  }
+  const rest = buf.startsWith('data:') ? buf.slice(5).trim() : ''
+  if (rest) yield rest
+}
+
+/** Maps a failure while reading a stream to an AiError. */
+function streamError(e: unknown): AiError {
+  if (e instanceof AiError) return e
+  if (e instanceof DOMException && e.name === 'TimeoutError') return new AiError('timeout', 'timeout', { cause: e })
+  return new AiError('generic', e instanceof Error ? e.message : String(e), { cause: e })
+}
+
+const openAiChunk = z.object({
+  choices: z.optional(
+    z.array(
+      z.object({
+        delta: z.optional(
+          z.object({
+            content: optText,
+            refusal: optText,
+            tool_calls: z.optional(
+              z.nullable(
+                z.array(
+                  z.object({
+                    index: z.optional(z.number()),
+                    id: z.optional(z.nullable(z.string())),
+                    function: z.optional(z.object({ name: optText, arguments: optText })),
+                  }),
+                ),
+              ),
+            ),
+          }),
+        ),
+      }),
+    ),
+  ),
+})
+
 /** A tool the model may call while answering (the app's own, src/lib/tools.ts). */
 export interface AgentTool {
   name: string
@@ -389,14 +452,21 @@ You have tools. Use them: look up the days, periods, foods, weigh-ins or profile
 - You may also answer general questions about food, nutrition, exercise or the app, briefly. This is general guidance, not medical advice; don't moralise about food.`
 }
 
-const anthropicChat = async (s: Settings, system: string, messages: ChatMessage[], agent?: Agent) => {
+const anthropicChat = async (
+  s: Settings,
+  system: string,
+  messages: ChatMessage[],
+  agent: Agent | undefined,
+  onText: OnText,
+) => {
   const { default: Anthropic } = await import('@anthropic-ai/sdk')
   const client = new Anthropic({ apiKey: s.keys.anthropic, dangerouslyAllowBrowser: true, timeout: REQUEST_TIMEOUT_MS })
   const model = s.models.anthropic || 'claude-opus-5-5'
   const convo: Anthropic.Beta.BetaMessageParam[] = messages.map((m) => ({ role: m.role, content: m.text }))
   try {
     for (let round = 0; ; round++) {
-      const response = await client.beta.messages.create({
+      onText('')
+      const stream = client.beta.messages.stream({
         model,
         max_tokens: 4000,
         system,
@@ -415,6 +485,8 @@ const anthropicChat = async (s: Settings, system: string, messages: ChatMessage[
           ? { betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default' as const }
           : {}),
       })
+      stream.on('text', (_delta, soFar) => onText(soFar))
+      const response = await stream.finalMessage()
       if (response.stop_reason === 'refusal') throw new AiError('refusal')
       const calls = response.content.filter((b) => b.type === 'tool_use')
       if (!agent || !calls.length || round >= MAX_ROUNDS) {
@@ -438,13 +510,51 @@ const anthropicChat = async (s: Settings, system: string, messages: ChatMessage[
   }
 }
 
+interface OpenAiMessage {
+  content: string
+  refusal: string
+  tool_calls: { id: string; function: { name: string; arguments: string } }[]
+}
+
+/** One model turn from an OpenAI-style response: a stream of deltas, or (a server that ignores `stream`) one JSON body. */
+async function readOpenAiMessage(res: Response, onText: OnText): Promise<OpenAiMessage> {
+  if (!res.headers.get('Content-Type')?.includes('text/event-stream')) {
+    const m = (await readEnvelope(res, openAiEnvelope)).choices?.[0]?.message
+    const content = m?.content ?? ''
+    if (content) onText(content)
+    return { content, refusal: m?.refusal ?? '', tool_calls: m?.tool_calls ?? [] }
+  }
+  const msg: OpenAiMessage = { content: '', refusal: '', tool_calls: [] }
+  try {
+    for await (const data of sseData(res)) {
+      if (data === '[DONE]') break
+      const chunk = openAiChunk.safeParse(JSON.parse(data))
+      const delta = chunk.success ? chunk.data.choices?.[0]?.delta : undefined
+      if (!delta) continue
+      if (delta.refusal) msg.refusal += delta.refusal
+      if (delta.content) onText((msg.content += delta.content))
+      // A tool call arrives in pieces, told apart by `index`.
+      for (const [i, c] of (delta.tool_calls ?? []).entries()) {
+        const call = (msg.tool_calls[c.index ?? i] ??= { id: '', function: { name: '', arguments: '' } })
+        if (c.id) call.id = c.id
+        call.function.name += c.function?.name ?? ''
+        call.function.arguments += c.function?.arguments ?? ''
+      }
+    }
+  } catch (e) {
+    throw streamError(e)
+  }
+  return { ...msg, tool_calls: msg.tool_calls.filter(Boolean) }
+}
+
 async function openAiChat(
   url: string,
   key: string | undefined,
   model: string,
   system: string,
   messages: ChatMessage[],
-  agent?: Agent,
+  agent: Agent | undefined,
+  onText: OnText,
 ) {
   const convo: Record<string, unknown>[] = [
     { role: 'system', content: system },
@@ -456,6 +566,7 @@ async function openAiChat(
       headers: { 'Content-Type': 'application/json', ...(key ? { Authorization: `Bearer ${key}` } : {}) },
       body: JSON.stringify({
         model,
+        stream: true,
         messages: convo,
         ...(agent
           ? {
@@ -471,13 +582,14 @@ async function openAiChat(
     if (res.status === 401 || res.status === 403) throw new AiError('key')
     if (res.status === 429 || res.status === 503) throw new AiError('rate')
     if (!res.ok) throw new AiError('generic', `${res.status} ${(await res.text()).slice(0, 200)}`)
-    const msg = (await readEnvelope(res, openAiEnvelope)).choices?.[0]?.message
-    if (msg?.refusal) throw new AiError('refusal')
-    const calls = msg?.tool_calls ?? []
-    if (!agent || !calls.length || round >= MAX_ROUNDS) return msg?.content ?? ''
+    onText('')
+    const msg = await readOpenAiMessage(res, onText)
+    if (msg.refusal) throw new AiError('refusal')
+    const calls = msg.tool_calls
+    if (!agent || !calls.length || round >= MAX_ROUNDS) return msg.content
     convo.push({
       role: 'assistant',
-      content: msg?.content ?? null,
+      content: msg.content || null,
       tool_calls: calls.map((c) => ({ id: c.id, type: 'function', function: c.function })),
     })
     for (const c of calls) {
@@ -493,7 +605,13 @@ async function openAiChat(
   }
 }
 
-async function geminiChat(s: Settings, system: string, messages: ChatMessage[], agent?: Agent) {
+async function geminiChat(
+  s: Settings,
+  system: string,
+  messages: ChatMessage[],
+  agent: Agent | undefined,
+  onText: OnText,
+) {
   const model = s.models.gemini || 'gemini-2.5-flash'
   const contents: Record<string, unknown>[] = messages.map((m) => ({
     role: m.role === 'assistant' ? 'model' : 'user',
@@ -501,7 +619,7 @@ async function geminiChat(s: Settings, system: string, messages: ChatMessage[], 
   }))
   for (let round = 0; ; round++) {
     const res = await fetchWithTimeout(
-      `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
+      `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:streamGenerateContent?alt=sse`,
       {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'x-goog-api-key': s.keys.gemini },
@@ -531,9 +649,23 @@ async function geminiChat(s: Settings, system: string, messages: ChatMessage[], 
     }
     if (res.status === 429 || res.status === 503) throw new AiError('rate')
     if (!res.ok) throw new AiError('generic', `${res.status}`)
-    const c = (await readEnvelope(res, geminiEnvelope)).candidates?.[0]
-    if (!c || c.finishReason === 'SAFETY') throw new AiError('refusal')
-    const parts = c.content?.parts ?? []
+    onText('')
+    const parts: GeminiPart[] = []
+    let text = ''
+    try {
+      for await (const data of sseData(res)) {
+        const c = geminiEnvelope.safeParse(JSON.parse(data))
+        const cand = c.success ? c.data.candidates?.[0] : undefined
+        if (cand?.finishReason === 'SAFETY') throw new AiError('refusal')
+        for (const p of cand?.content?.parts ?? []) {
+          parts.push(p)
+          if (p.text) onText((text += p.text))
+        }
+      }
+    } catch (e) {
+      throw streamError(e)
+    }
+    if (!parts.length) throw new AiError('refusal')
     const calls = parts.flatMap((p) => (p.functionCall ? [p.functionCall] : []))
     if (!agent || !calls.length || round >= MAX_ROUNDS) return parts.map((p) => p.text ?? '').join('')
     contents.push({ role: 'model', parts })
@@ -566,12 +698,15 @@ export async function askAi(
   messages: ChatMessage[],
   /** With tools the model looks things up (and changes the diary) as it answers. Not for the free provider. */
   agent?: Agent,
+  /** Gets the model's text as it is written (plain, markdown removed); empty when a new turn starts after a tool call. */
+  onText: OnText = () => {},
 ): Promise<string> {
   if (!hasKey(s)) throw new AiError('nokey')
+  const partial: OnText = (soFar) => onText(plainAnswer(soFar))
   let text: string
   switch (s.provider) {
     case 'anthropic':
-      text = await anthropicChat(s, system, messages, agent)
+      text = await anthropicChat(s, system, messages, agent, partial)
       break
     case 'openai':
       text = await openAiChat(
@@ -581,13 +716,22 @@ export async function askAi(
         system,
         messages,
         agent,
+        partial,
       )
       break
     case 'gemini':
-      text = await geminiChat(s, system, messages, agent)
+      text = await geminiChat(s, system, messages, agent, partial)
       break
     case 'free':
-      text = await openAiChat('https://text.pollinations.ai/openai', undefined, 'openai', system, messages)
+      text = await openAiChat(
+        'https://text.pollinations.ai/openai',
+        undefined,
+        'openai',
+        system,
+        messages,
+        undefined,
+        partial,
+      )
       break
     default: {
       const unknown: never = s.provider

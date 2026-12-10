@@ -135,6 +135,37 @@ describe('askAi', () => {
     fetchSpy.mockRestore()
   })
 
+  it('streams the answer, and a tool call split over chunks', async () => {
+    const sse = (...d: string[]) =>
+      new Response(d.map((x) => `data: ${x}\n\n`).join(''), { headers: { 'Content-Type': 'text/event-stream' } })
+    const fetchSpy = vi
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValueOnce(
+        sse(
+          '{"choices":[{"delta":{"tool_calls":[{"index":0,"id":"c1","function":{"name":"get_day","arguments":"{\\"date\\":"}}]}}]}',
+          '{"choices":[{"delta":{"tool_calls":[{"index":0,"function":{"arguments":"\\"2026-12-01\\"}"}}]}}]}',
+          '[DONE]',
+        ),
+      )
+      .mockResolvedValueOnce(
+        sse('{"choices":[{"delta":{"content":"**Go"}}]}', '{"choices":[{"delta":{"content":"od**"}}]}', '[DONE]'),
+      )
+    const s = { ...defaultSettings(), provider: 'openai' as const, keys: { anthropic: '', openai: 'sk-x', gemini: '' } }
+    const run = vi.fn<RunTool>().mockResolvedValue({ text: '{}', isError: false })
+    const seen: string[] = []
+    const answer = await askAi(
+      s,
+      '',
+      [{ role: 'user', text: 'Hi' }],
+      { tools: [{ name: 'get_day', description: 'd', inputSchema: { type: 'object' } }], run },
+      (x) => seen.push(x),
+    )
+    expect(run).toHaveBeenCalledWith('get_day', { date: '2026-12-01' })
+    expect(seen).toEqual(['', '', '**Go', 'Good'])
+    expect(answer).toBe('Good')
+    fetchSpy.mockRestore()
+  })
+
   it('needs a key for a paid provider', async () => {
     await expect(askAi({ ...defaultSettings(), provider: 'gemini' }, '', [])).rejects.toMatchObject({ code: 'nokey' })
   })
