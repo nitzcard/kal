@@ -30,4 +30,12 @@ describe('foodHistory', () => {
     expect(foodHistory(entries, 'lunch', hidden).map((f) => f.name)).toEqual(['Egg'])
     expect(foodHistory([...entries, entry('Rice', 'lunch', 9)], 'lunch', hidden).map((f) => f.name)).toContain('Rice')
   })
+
+  it('shows one row per food, however it was logged', () => {
+    const a = { ...entry('Peanut butter', 'lunch', 1), amount: '30 g, spread', kcal: 176 }
+    const b = { ...entry('peanut butter', 'lunch', 2), amount: '16 g', kcal: 94 }
+    const rows = foodHistory([a, b], 'lunch')
+    expect(rows).toHaveLength(1)
+    expect(rows[0]).toMatchObject({ id: '2', amount: '16 g', count: 2 })
+  })
 })

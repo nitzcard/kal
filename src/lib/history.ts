@@ -5,11 +5,10 @@ export type HistoryFood = FoodEntry & { count: number }
 /** Hidden rows: history key → when it was hidden. A row comes back once the food is logged again after that. */
 export type HiddenHistory = Record<string, number>
 
-export const historyKey = (e: Pick<FoodEntry, 'name' | 'amount' | 'kcal'>) =>
-  `${e.name.toLowerCase()}|${e.amount ?? ''}|${e.kcal}`
+export const historyKey = (e: Pick<FoodEntry, 'name'>) => e.name.trim().toLowerCase()
 
 /**
- * What was logged before, one row per name and portion (the newest such entry), ranked by times eaten in this meal,
+ * What was logged before, one row per food name (its newest entry, so the last portion), ranked by times eaten in this meal,
  * times eaten at all, and how recently.
  */
 export function foodHistory(entries: FoodEntry[], meal: Meal, hidden: HiddenHistory = {}): HistoryFood[] {
