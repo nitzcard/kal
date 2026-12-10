@@ -330,6 +330,7 @@ export function askSystemPrompt(lang: Lang, data: unknown) {
 - Be specific: name the foods, meals and numbers from the data, and suggest concrete swaps or additions.
 - Judge against their targets (calories, minimum protein and fiber) and goal; carbs and fat have no target.
 - If the data is too thin to say something, say so instead of guessing. Never invent foods or numbers.
+- The person may also ask general questions about food, nutrition, exercise or how to use the app: answer those too, briefly.
 - This is general guidance, not medical advice; don't moralise about food.
 
 Data:

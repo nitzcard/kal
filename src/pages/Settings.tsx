@@ -1,10 +1,10 @@
 import { useMemo, useState } from 'react'
-import { DEFAULT_MODELS, useStore } from '../store'
+import { useStore } from '../store'
 import { BACKUP_APP, BACKUP_VERSION, parseBackup, profileSchema, weightEntrySchema } from '../schema'
 import { useT, type DictKey } from '../lib/i18n'
 import { formatDateTime, todayKey } from '../lib/date'
 import { ageFromBirthYear, computeTargets, latestWeight } from '../lib/tdee'
-import { DEFAULT_PROTEIN_PER_KG, defaultFiber, type Activity, type Goal, type Profile, type Provider } from '../types'
+import { DEFAULT_PROTEIN_PER_KG, defaultFiber, type Activity, type Goal, type Profile } from '../types'
 import { NumberField, TextField } from '../components/Field'
 import { Button } from '../components/Button'
 import { ConfirmDialog, type Question } from '../components/ConfirmDialog'
@@ -17,13 +17,12 @@ import { useInstall } from '../lib/install'
 import { Sheet } from '../components/Sheet'
 import { api } from '../lib/api'
 import { McpConnect } from '../components/McpConnect'
+import { AiSettings } from '../components/AiSettings'
 
 const MIN_AGE = 10
 
 const ACTIVITIES: Activity[] = ['sedentary', 'light', 'moderate', 'active', 'very']
 const GOALS: Goal[] = ['lose', 'maintain', 'gain']
-const PROVIDERS: Provider[] = ['free', 'anthropic', 'openai', 'gemini']
-const CLAUDE_MODELS = ['claude-opus-5-5', 'claude-sonnet-5-5', 'claude-haiku-5-5']
 
 const defaultProfile = (): Profile => ({
   sex: 'male',
@@ -145,8 +144,6 @@ export default function SettingsPage() {
       toast(t('importFailed'))
     }
   }
-
-  const provider = settings.provider
 
   return (
     <div className="page">
@@ -302,44 +299,7 @@ export default function SettingsPage() {
 
       <section className="card form">
         <h2>{t('ai')}</h2>
-        <Select
-          label={t('provider')}
-          value={provider}
-          onChange={(pv) => setSettings({ provider: pv })}
-          options={PROVIDERS.map((pv) => ({ value: pv, label: t(`prov_${pv}` as DictKey) }))}
-        />
-        {provider === 'free' ? (
-          <p className="muted small">{t('freeNote')}</p>
-        ) : (
-          <>
-            <TextField
-              label={t('apiKey')}
-              type="password"
-              autoComplete="off"
-              ltr
-              value={settings.keys[provider]}
-              onChange={(v) => setSettings({ keys: { ...settings.keys, [provider]: v.trim() } })}
-              placeholder={provider === 'anthropic' ? 'sk-ant-…' : provider === 'openai' ? 'sk-…' : 'AIza…'}
-            />
-            {provider === 'anthropic' ? (
-              <Select
-                label={t('model')}
-                value={settings.models.anthropic}
-                onChange={(m) => setSettings({ models: { ...settings.models, anthropic: m } })}
-                options={CLAUDE_MODELS.map((m) => ({ value: m, label: m }))}
-              />
-            ) : (
-              <TextField
-                label={t('model')}
-                ltr
-                value={settings.models[provider]}
-                placeholder={DEFAULT_MODELS[provider]}
-                onChange={(v) => setSettings({ models: { ...settings.models, [provider]: v } })}
-              />
-            )}
-            <p className="muted small">{t('keyNote')}</p>
-          </>
-        )}
+        <AiSettings />
       </section>
 
       {user && <McpConnect />}

@@ -2,12 +2,15 @@ import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { I18nProvider, Link } from 'react-aria-components'
 import { useStore } from './store'
 import { useT } from './lib/i18n'
-import { todayKey } from './lib/date'
+import { addDays, todayKey } from './lib/date'
+import { dayReport, rangeReport } from './lib/insights'
 import { oneOf } from './lib/guards'
 import { focusPageTitle } from './lib/screenFocus'
 import { Icon } from './components/ui'
+import { Button } from './components/Button'
 import { ErrorBoundary } from './components/ErrorBoundary'
 import { Toaster } from './components/Toast'
+import { AskPanel } from './components/AskPanel'
 import { DiaryGate } from './components/DiaryGate'
 import Diary from './pages/Diary'
 import SettingsPage from './pages/Settings'
@@ -46,6 +49,7 @@ export default function App() {
   const [date, setDate] = useState(todayKey)
   const [docs, setDocs] = useState(readDocs)
   const [study, setStudy] = useState(readStudy)
+  const [asking, setAsking] = useState(false)
 
   // An installed app can stay open for days: when it comes back after midnight,
   // move the diary from "yesterday" to the new today.
@@ -158,6 +162,15 @@ export default function App() {
               <span>{labels[k]}</span>
             </Link>
           ))}
+          <Button
+            className="nav-item ask-nav"
+            isDisabled={signedOut}
+            onPress={() => setAsking(true)}
+            aria-haspopup="dialog"
+          >
+            <Icon name="sparkles" />
+            <span>{t('askNav')}</span>
+          </Button>
         </nav>
         <main className="main">
           <ErrorBoundary key={docs === null ? tab : 'docs'}>
@@ -183,6 +196,17 @@ export default function App() {
             )}
           </ErrorBoundary>
         </main>
+        <AskPanel
+          open={asking}
+          onClose={() => setAsking(false)}
+          title={t('askPanelTitle')}
+          goSettings={() => setTab('settings')}
+          data={() => {
+            const d = useStore.getState()
+            const today = todayKey()
+            return { today: dayReport(d, today), last90Days: rangeReport(d, addDays(today, -89), today) }
+          }}
+        />
         <Toaster />
       </div>
     </I18nProvider>

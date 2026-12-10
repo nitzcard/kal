@@ -274,6 +274,11 @@ p {
   }
 }
 
+/* The Ask AI button in the nav: a button, not a page link, so it opens the side panel. */
+.ask-nav .icon {
+  color: var(--accent);
+}
+
 /* ---------- cards ---------- */
 .card {
   background: var(--surface);

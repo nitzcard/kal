@@ -36,7 +36,17 @@ export function AskSheet({
   )
 }
 
-function Chat({ question, data }: { question: string; data: () => unknown }) {
+export function Chat({
+  question,
+  data,
+  onConfigure,
+}: {
+  /** Asked once on open; omit for an open chat that waits for the person's own question. */
+  question?: string
+  data: () => unknown
+  /** Shows a key button above the input (the side panel). */
+  onConfigure?: () => void
+}) {
   const { t, lang } = useT()
   const settings = useStore((st) => st.settings)
   const [messages, setMessages] = useState<ChatMessage[]>([])
@@ -68,7 +78,7 @@ function Chat({ question, data }: { question: string; data: () => unknown }) {
   // The first question goes out once, when the sheet opens.
   const asked = useRef(false)
   useEffect(() => {
-    if (asked.current) return
+    if (asked.current || !question) return
     asked.current = true
     void send(question, [])
     // oxlint-disable-next-line react-hooks/exhaustive-deps -- runs once per open
@@ -86,6 +96,7 @@ function Chat({ question, data }: { question: string; data: () => unknown }) {
             {m.text}
           </p>
         ))}
+        {!question && messages.length === 0 && !busy && <p className="muted">{t('askOpenHint')}</p>}
         {busy && <p className={`${s.answer} muted`}>{t('askThinking')}</p>}
         {error && (
           <p className="error" role="alert">
@@ -94,6 +105,11 @@ function Chat({ question, data }: { question: string; data: () => unknown }) {
         )}
         <div ref={end} />
       </div>
+      {onConfigure && (
+        <Button className="btn soft small" onPress={onConfigure}>
+          <Icon name="gear" size={16} /> {t('askKey')}
+        </Button>
+      )}
       <Form
         className={s.input}
         onSubmit={(e) => {
