@@ -12,8 +12,6 @@ const SESSION_DAYS = 180
 const DAY_MS = 24 * 60 * 60 * 1000
 export const MAX_FAILURES = 10
 export const FAILURE_WINDOW_MS = 15 * 60 * 1000
-/** Failed sign-ins one address may make per window, whatever usernames it tries (stops password guessing across accounts). */
-export const MAX_IP_FAILURES = 40
 /** Accounts one address may create per window. */
 export const MAX_IP_SIGNUPS = 5
 
@@ -76,9 +74,7 @@ export async function login(
     .prepare('SELECT count(*) AS n FROM login_failures WHERE username = ?1 AND at > ?2')
     .bind(username, now - FAILURE_WINDOW_MS)
     .first<{ n: number }>()
-  const ip = clientIp(req)
-  if ((failures?.n ?? 0) >= MAX_FAILURES || (ip && (await marks(db, `ip:${ip}`, now)) >= MAX_IP_FAILURES))
-    return { ok: false, reason: 'locked' }
+  if ((failures?.n ?? 0) >= MAX_FAILURES) return { ok: false, reason: 'locked' }
 
   const user = await db
     .prepare('SELECT password_hash FROM users WHERE username = ?1')
@@ -88,7 +84,6 @@ export async function login(
   if (!user || !valid) {
     await db.batch([
       db.prepare('INSERT INTO login_failures (username, at) VALUES (?1, ?2)').bind(username, now),
-      ...(ip ? [db.prepare('INSERT INTO login_failures (username, at) VALUES (?1, ?2)').bind(`ip:${ip}`, now)] : []),
       db.prepare('DELETE FROM login_failures WHERE at <= ?1').bind(now - FAILURE_WINDOW_MS),
     ])
     return { ok: false, reason: 'invalid' }

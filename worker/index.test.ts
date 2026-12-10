@@ -86,7 +86,7 @@ describe('register', () => {
   })
 })
 
-describe('per-address limits', () => {
+describe('sign-up limit', () => {
   const from = (ip: string) => ({ 'CF-Connecting-IP': ip })
 
   it('stops one address making many accounts, but not another address', async () => {
@@ -96,22 +96,6 @@ describe('per-address limits', () => {
     for (let i = 0; i < 5; i++) expect((await make(`user${i}x`, '1.1.1.1')).status).toBe(201)
     expect((await make('another', '1.1.1.1')).status).toBe(429)
     expect((await make('another', '2.2.2.2')).status).toBe(201)
-  })
-
-  it('locks an address that guesses across many usernames', async () => {
-    const { env } = await server()
-    for (let i = 0; i < 40; i++)
-      await call(env, 'POST', '/api/login', { username: `nobody${i}`, password: 'wrongwrong' }, from('3.3.3.3'))
-    const blocked = await call(
-      env,
-      'POST',
-      '/api/login',
-      { username: 'me', password: 'correct horse' },
-      from('3.3.3.3'),
-    )
-    expect(blocked.status).toBe(429)
-    const other = await call(env, 'POST', '/api/login', { username: 'me', password: 'correct horse' }, from('4.4.4.4'))
-    expect(other.status).toBe(200)
   })
 })
 
