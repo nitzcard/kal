@@ -1455,3 +1455,12 @@ textarea::placeholder {
   font-size: 0.85em;
   font-weight: 700;
 }
+
+/* The ✨ button that opens the Ask sheet (Diary summary, Progress title). */
+.ask-btn {
+  gap: 6px;
+  align-self: flex-start;
+}
+.row > .page-title ~ .ask-btn {
+  margin-inline-start: auto;
+}

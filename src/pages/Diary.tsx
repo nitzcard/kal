@@ -14,6 +14,8 @@ import { Button } from '../components/Button'
 import { DateButton } from '../components/DatePicker'
 import { PageTitle } from '../components/PageTitle'
 import { InstallBanner } from '../components/InstallBanner'
+import { AskSheet } from '../components/AskSheet'
+import { dayReport } from '../lib/insights'
 
 const SWIPE_MIN = 60
 const EDGE = 24
@@ -36,6 +38,7 @@ export default function Diary({
   const deleteEntry = useStore((s) => s.deleteEntry)
   const [adding, setAdding] = useState<Meal | null>(null)
   const [editing, setEditing] = useState<FoodEntry | null>(null)
+  const [asking, setAsking] = useState(false)
   // Direction of the last user-initiated day change: 1 = forward (newer day), -1 = back.
   const [dir, setDir] = useState<1 | -1>(1)
 
@@ -218,6 +221,12 @@ export default function Diary({
                 </strong>
               </div>
             )}
+            {dayEntries.length > 0 && (
+              <Button className="btn soft small ask-btn" onPress={() => setAsking(true)}>
+                <Icon name="spark" size={16} />
+                {t('askDay')}
+              </Button>
+            )}
           </div>
           <div className="macros">
             <MacroBar
@@ -293,6 +302,14 @@ export default function Diary({
       <Sheet tall open={adding !== null} onClose={() => setAdding(null)} title={t('addFood')}>
         {adding && <AddFood date={date} initialMeal={adding} />}
       </Sheet>
+
+      <AskSheet
+        open={asking}
+        onClose={() => setAsking(false)}
+        title={t('askDayTitle')}
+        question={t('askDayQuestion')}
+        data={() => dayReport(useStore.getState(), date)}
+      />
 
       <Sheet open={editing !== null} onClose={() => setEditing(null)} title={t('editEntry')}>
         {editing && (

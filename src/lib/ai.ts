@@ -313,6 +313,146 @@ export async function estimateFood(s: Settings, description: string, image?: AiI
   }
 }
 
+/* ---------- Ask: free-text answers about the diary ---------- */
+
+export interface ChatMessage {
+  role: 'user' | 'assistant'
+  text: string
+}
+
+/** Instructions for the Ask sheet: a short coach's answer about the data that follows. */
+export function askSystemPrompt(lang: Lang, data: unknown) {
+  const language = lang === 'he' ? 'Hebrew' : 'English'
+  return `You are the nutrition coach inside Kal, a calorie and macro diary. The person asks about their own data, which is below as JSON (kcal, grams, kg; dates are YYYY-MM-DD).
+
+- Answer in ${language}, short enough for a phone screen: at most 6 points, each one or two sentences.
+- Plain text only: no markdown, no headings, no bold. Start each point on its own line with "• ".
+- Be specific: name the foods, meals and numbers from the data, and suggest concrete swaps or additions.
+- Judge against their targets (calories, minimum protein and fiber) and goal; carbs and fat have no target.
+- If the data is too thin to say something, say so instead of guessing. Never invent foods or numbers.
+- This is general guidance, not medical advice; don't moralise about food.
+
+Data:
+${JSON.stringify(data)}`
+}
+
+const anthropicChat = async (s: Settings, system: string, messages: ChatMessage[]) => {
+  const { default: Anthropic } = await import('@anthropic-ai/sdk')
+  const client = new Anthropic({ apiKey: s.keys.anthropic, dangerouslyAllowBrowser: true, timeout: REQUEST_TIMEOUT_MS })
+  const model = s.models.anthropic || 'claude-opus-5-5'
+  try {
+    const response = await client.beta.messages.create({
+      model,
+      max_tokens: 4000,
+      system,
+      messages: messages.map((m) => ({ role: m.role, content: m.text })),
+      output_config: { effort: 'low' },
+      ...(FALLBACK_MODELS.has(model)
+        ? { betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default' as const }
+        : {}),
+    })
+    if (response.stop_reason === 'refusal') throw new AiError('refusal')
+    return response.content.flatMap((b) => (b.type === 'text' ? [b.text] : [])).join('')
+  } catch (e) {
+    if (e instanceof AiError) throw e
+    if (e instanceof Anthropic.AuthenticationError || e instanceof Anthropic.PermissionDeniedError)
+      throw new AiError('key')
+    if (e instanceof Anthropic.RateLimitError) throw new AiError('rate', 'rate', { cause: e })
+    if (e instanceof Anthropic.APIConnectionTimeoutError) throw new AiError('timeout', 'timeout', { cause: e })
+    throw new AiError('generic', e instanceof Error ? e.message : String(e), { cause: e })
+  }
+}
+
+async function openAiChat(
+  url: string,
+  key: string | undefined,
+  model: string,
+  system: string,
+  messages: ChatMessage[],
+) {
+  const res = await fetchWithTimeout(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...(key ? { Authorization: `Bearer ${key}` } : {}) },
+    body: JSON.stringify({
+      model,
+      messages: [{ role: 'system', content: system }, ...messages.map((m) => ({ role: m.role, content: m.text }))],
+    }),
+  })
+  if (!key && (res.status === 402 || res.status === 429 || res.status === 503)) throw new AiError('freeRate')
+  if (res.status === 401 || res.status === 403) throw new AiError('key')
+  if (res.status === 429 || res.status === 503) throw new AiError('rate')
+  if (!res.ok) throw new AiError('generic', `${res.status} ${(await res.text()).slice(0, 200)}`)
+  const msg = (await readEnvelope(res, openAiEnvelope)).choices?.[0]?.message
+  if (msg?.refusal) throw new AiError('refusal')
+  return msg?.content ?? ''
+}
+
+async function geminiChat(s: Settings, system: string, messages: ChatMessage[]) {
+  const model = s.models.gemini || 'gemini-2.5-flash'
+  const res = await fetchWithTimeout(
+    `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': s.keys.gemini },
+      body: JSON.stringify({
+        systemInstruction: { parts: [{ text: system }] },
+        contents: messages.map((m) => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: m.text }] })),
+      }),
+    },
+  )
+  if (res.status === 400 || res.status === 401 || res.status === 403) {
+    const txt = await res.text()
+    if (/api key|API_KEY|permission/i.test(txt)) throw new AiError('key')
+    throw new AiError('generic', txt.slice(0, 200))
+  }
+  if (res.status === 429 || res.status === 503) throw new AiError('rate')
+  if (!res.ok) throw new AiError('generic', `${res.status}`)
+  const c = (await readEnvelope(res, geminiEnvelope)).candidates?.[0]
+  if (!c || c.finishReason === 'SAFETY') throw new AiError('refusal')
+  return c.content?.parts?.map((p) => p.text ?? '').join('') ?? ''
+}
+
+/** Strips the markdown a model adds anyway, so the answer reads as plain text. */
+export const plainAnswer = (text: string) =>
+  text
+    .replace(/\*\*(.+?)\*\*/g, '$1')
+    .replace(/^#+\s*/gm, '')
+    .replace(/^\s*[-*]\s+/gm, '• ')
+    .trim()
+
+/** One answer from the chosen provider, given the conversation so far (which ends with the user's question). */
+export async function askAi(s: Settings, system: string, messages: ChatMessage[]): Promise<string> {
+  if (!hasKey(s)) throw new AiError('nokey')
+  let text: string
+  switch (s.provider) {
+    case 'anthropic':
+      text = await anthropicChat(s, system, messages)
+      break
+    case 'openai':
+      text = await openAiChat(
+        'https://api.openai.com/v1/chat/completions',
+        s.keys.openai,
+        s.models.openai || 'gpt-5-mini',
+        system,
+        messages,
+      )
+      break
+    case 'gemini':
+      text = await geminiChat(s, system, messages)
+      break
+    case 'free':
+      text = await openAiChat('https://text.pollinations.ai/openai', undefined, 'openai', system, messages)
+      break
+    default: {
+      const unknown: never = s.provider
+      throw new AiError('generic', `Unknown provider: ${String(unknown)}`)
+    }
+  }
+  const answer = plainAnswer(text)
+  if (!answer) throw new AiError('parse')
+  return answer
+}
+
 /** Downscale a photo before upload: smaller payload, faster, cheaper. */
 export async function fileToImage(file: File, maxSide = 1280): Promise<AiImage & { preview: string }> {
   let bitmap: ImageBitmap

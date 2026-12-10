@@ -1,0 +1,9 @@
+.address {
+  display: block;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  font-size: 0.8rem;
+  word-break: break-all;
+  user-select: all;
+}

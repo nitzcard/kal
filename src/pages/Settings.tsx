@@ -16,6 +16,7 @@ import { toast } from '../lib/toast'
 import { useInstall } from '../lib/install'
 import { Sheet } from '../components/Sheet'
 import { api } from '../lib/api'
+import { McpConnect } from '../components/McpConnect'
 
 const MIN_AGE = 10
 
@@ -391,6 +392,8 @@ export default function SettingsPage() {
           </div>
         </section>
       )}
+
+      {user && <McpConnect />}
 
       <section className="card form">
         <Button className="btn soft" onPress={() => setFeedbackOpen(true)}>

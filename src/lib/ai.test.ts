@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vite-plus/test'
-import { AiError, estimateFood, hasKey, parseItems } from './ai'
+import { AiError, askAi, askSystemPrompt, estimateFood, hasKey, parseItems, plainAnswer } from './ai'
 import { defaultSettings } from '../store'
 
 const item = {
@@ -95,5 +95,32 @@ describe('estimateFood', () => {
     }
     vi.spyOn(globalThis, 'fetch').mockRejectedValueOnce(new TypeError('Failed to fetch'))
     await expect(estimateFood(s, 'egg')).rejects.toBeInstanceOf(AiError)
+  })
+})
+
+describe('askAi', () => {
+  it('sends the data and the conversation, and returns plain text', async () => {
+    const fetchSpy = vi
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValueOnce(Response.json({ choices: [{ message: { content: '**Good**\n- more fiber' } }] }))
+    const s = { ...defaultSettings(), provider: 'openai' as const, keys: { anthropic: '', openai: 'sk-x', gemini: '' } }
+    const system = askSystemPrompt('en', { totals: { kcal: 1234 } })
+    const answer = await askAi(s, system, [{ role: 'user', text: 'How was today?' }])
+    expect(answer).toBe('Good\n• more fiber')
+    const sent = fetchSpy.mock.calls[0]?.[1]?.body
+    const body = JSON.parse(typeof sent === 'string' ? sent : '{}')
+    expect(body.messages[0].content).toContain('"kcal":1234')
+    expect(body.messages.at(-1)).toEqual({ role: 'user', content: 'How was today?' })
+    fetchSpy.mockRestore()
+  })
+
+  it('needs a key for a paid provider', async () => {
+    await expect(askAi({ ...defaultSettings(), provider: 'gemini' }, '', [])).rejects.toMatchObject({ code: 'nokey' })
+  })
+})
+
+describe('plainAnswer', () => {
+  it('strips markdown', () => {
+    expect(plainAnswer('## Day\n* one\n**two**')).toBe('Day\n• one\ntwo')
   })
 })

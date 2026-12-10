@@ -35,7 +35,7 @@ When the shape of the settings kept in the browser changes, bump `STORAGE_VERSIO
 The diary lives only in D1 (SQLite); the app holds it in memory while open and never writes it to the browser.
 
 - **API** (`worker/index.ts`): a Cloudflare Worker serving `/api/*`; everything else is the static app. `GET /api/diary` loads the whole diary; adds, edits and deletes are small requests that the app sends in order in the background, showing the change at once. If a save fails, the app reloads the diary from the server and says so. It also reloads when it comes back to the foreground, so edits from another device show up.
-- **Database** (`migrations/`, `worker/db.ts`): `entries`, `weights`, `profiles`, `foods` and `settings`, every row keyed by the username; `users`, `sessions` and `login_failures` for sign-in; `feedback` for the notes people send.
+- **Database** (`migrations/`, `worker/db.ts`): `entries`, `weights`, `profiles`, `foods` and `settings`, every row keyed by the username; `users`, `sessions` and `login_failures` for sign-in; `mcp_tokens` for AI-app access; `feedback` for the notes people send.
 - **Sign-in** (`worker/auth.ts`, `worker/password.ts`): username + password. Anyone can create an account: the sign-in screen has a **Create account** button under the main button that switches it to a username + password form (`POST /api/register`). A taken username is refused (never overwritten); a new account is signed in straight away. The owner can still reset passwords and remove accounts with `npm run user` (see [Managing accounts](#managing-accounts)).
   - Passwords are hashed with PBKDF2-SHA256 (100,000 iterations, a random salt each): by the Worker on sign-up, or on your machine with `npm run user`.
   - Signing in sets an HttpOnly, Secure, SameSite cookie with a random token, valid 180 days; the database keeps only its SHA-256. Signing out ends that device's session.
@@ -47,6 +47,20 @@ The diary lives only in D1 (SQLite); the app holds it in memory while open and n
 ### Database changes
 
 The `kal` D1 database already exists (`wrangler.jsonc`). The GitHub deploy applies new files in `migrations/` to the live database **before** it deploys the code, so the two never get out of step. This needs the `CLOUDFLARE_API_TOKEN` to have the **D1 Edit** permission (add it once under Cloudflare → My Profile → API Tokens). From your machine, `npm run db:migrate` does the same (needs `npx wrangler login` once), and `npm run deploy` does it too.
+
+## Asking about your data
+
+**Ask in the app** — the ✨ **Insights** button on the Diary summary (shown once the day has food) and next to the Progress title opens a bottom-sheet chat. It asks straight away "how did I eat this day, and what could be improved?" (Diary) or "what patterns do you see in this period?" (Progress, for the range picked there), then takes follow-up questions. The answer comes from the AI provider chosen in Settings, with the same key; the free provider works too. With each question the app sends a compact summary of the diary (`src/lib/insights.ts`): for a day, every food by meal, the totals against the targets, the profile and goal, and the 7 days before; for a period, the daily totals against the target (weekly averages beyond 120 logged days), averages, calories by meal, days over target, the weight trend and the foods that gave the most calories. Nothing from the chat is saved; it ends when the sheet closes. The instructions to the model are in `askSystemPrompt` (`src/lib/ai.ts`).
+
+**Ask from Claude or another AI app (MCP)** — **Settings → Connect an AI app** makes a private address, `https://<your-app>/mcp/<token>`, shown once (copy it then). Add it in the AI app as a custom connector (in Claude: Settings → Connectors → Add custom connector, address only, no sign-in). The app can then read the diary but never change it. Making a new address turns the old one off, and **Turn off** ends access. The server keeps only a SHA-256 of the token (`mcp_tokens` table); the address also works as `/mcp` with `Authorization: Bearer <token>`.
+
+- Server: `worker/mcp.ts`, the MCP Streamable HTTP transport without sessions or streaming (POST only; JSON answers).
+- Tools, all read-only and built from the same summaries as the in-app chat:
+  - `get_day(date?)`
+  - `get_period(from?, to?, days?)`
+  - `find_foods(query, limit?)`
+  - `get_weights(from?, to?)`
+- The server has no time zone, so a tool called without a date uses the latest day in the diary. The AI app usually passes today's date itself.
 
 ## Feedback
 
@@ -99,6 +113,7 @@ Add `--local` to any of these to work on the local development database (`npm ru
   - **Manual** entry.
 - **Weight** — weigh-ins, smoothed trend (time-aware EMA), 7 / 30 / all-time change, chart with goal line.
 - **Progress** — all-time history with 7D/30D/90D/1Y/All ranges: daily calories vs target, weight, measured TDEE over time, averages, streak, tappable day log.
+- **Insights** — ask the AI about a day or a period, in the app or from an AI app over MCP; see [Asking about your data](#asking-about-your-data).
 - **Research** — new nutrition, gym and physiotherapy studies, newest first, with a search box (title, summary, conclusion, journal; in the app language) and chips to filter by topic and by study type. Each card shows the design (meta-analysis, systematic review or randomized trial), topic, date, the English title, a plain title, a short description, the conclusion and a quality rating (low / medium / high, with the reason) in the app's language (studies stored before this have the older 2–3 line summary, or the abstract's own conclusion in English), how many studies / people it covers, the journal, a link to PubMed, and a full-width **Copy link** button at the bottom of the card that copies the link to that card in Kal (`/research/<pmid>`: opens without signing in and shows only that study, with an **All studies** link). The Worker serves that path itself, with the study's title and conclusion (Hebrew, or English when the visitor's language is English) in Open Graph tags, so chat apps show a preview; the app then moves to `#/research/<pmid>`. Under the title: when the job last finished. The (i) next to the title lists the sources checked, explains how studies are chosen, and has a **Fetch now** button. Signed out, this tab is the only one besides sign-in that opens (the others are greyed in the menu), and the **Fetch now** button is hidden. See "Daily research job" below.
 - **TDEE**
   - Formula: Mifflin–St Jeor × activity factor.
@@ -109,7 +124,9 @@ Add `--local` to any of these to work on the local development database (`npm ru
 - Offline: `public/sw.js` caches the app shell and built files, so the app opens without a connection and installs cleanly. Pages load network-first (a deploy shows up on the next open), assets cache-first; `/api` and other sites are never cached. A missing built file (removed by a newer deploy) is never cached as HTML, and a page that can't load a chunk after a deploy reloads itself once. Data syncs once you're back online.
 - Swipe a day left/right in the diary: the page follows your finger and an arrow badge shows where it leads (dimmed when there is no later day). Touches starting at the screen edge are ignored so the browser's own back swipe still works.
 
-## AI providers (Settings → AI food estimation)
+## AI providers (Settings → AI: food estimates and insights)
+
+The same provider and key answer the Insights chat.
 
 | Provider            | Key   | Photos | Notes                                                                                                                                               |
 | ------------------- | ----- | ------ | --------------------------------------------------------------------------------------------------------------------------------------------------- |

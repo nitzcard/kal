@@ -20,6 +20,9 @@ import { Disclosure } from '../components/Disclosure'
 import { Meter } from '../components/Meter'
 import { PageTitle } from '../components/PageTitle'
 import { CaloriesChart, TdeeChart, WeightChart } from '../components/Charts'
+import { AskSheet } from '../components/AskSheet'
+import { rangeReport } from '../lib/insights'
+import { Icon } from '../components/ui'
 
 type Range = '7' | '30' | '90' | '365' | 'all'
 
@@ -31,6 +34,7 @@ export default function Stats({ openDay }: { openDay: (d: string) => void }) {
   const setProfile = useStore((s) => s.setProfile)
   const [range, setRange] = useState<Range>('30')
   const [showAll, setShowAll] = useState(false)
+  const [asking, setAsking] = useState(false)
   const today = todayKey()
 
   const daily = useMemo(() => totalsByDay(entries), [entries])
@@ -96,7 +100,15 @@ export default function Stats({ openDay }: { openDay: (d: string) => void }) {
 
   return (
     <div className="page">
-      <PageTitle>{t('statsTitle')}</PageTitle>
+      <div className="row">
+        <PageTitle>{t('statsTitle')}</PageTitle>
+        {logged.length > 0 && (
+          <Button className="btn soft small ask-btn" onPress={() => setAsking(true)}>
+            <Icon name="spark" size={16} />
+            {t('askDay')}
+          </Button>
+        )}
+      </div>
 
       <section className="card tdee-card">
         <div className="tdee-main">
@@ -290,6 +302,14 @@ export default function Stats({ openDay }: { openDay: (d: string) => void }) {
           </Button>
         )}
       </section>
+
+      <AskSheet
+        open={asking}
+        onClose={() => setAsking(false)}
+        title={t('askTrendsTitle')}
+        question={t('askTrendsQuestion')}
+        data={() => rangeReport(useStore.getState(), from, today)}
+      />
     </div>
   )
 }

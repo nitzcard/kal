@@ -1,0 +1,138 @@
+// @vitest-environment node
+import { describe, expect, it } from 'vite-plus/test'
+import worker, { handleApi, type Env } from './index'
+import { hashPassword } from './password'
+import { entry, profile } from './test/fixtures'
+import { memoryD1 } from './test/memoryD1'
+
+const BASE = 'https://kal.test'
+
+async function setup() {
+  const { d1, sqlite } = memoryD1()
+  sqlite
+    .prepare('INSERT INTO users (username, password_hash, created_at) VALUES (?, ?, 0)')
+    .run('me', await hashPassword('correct horse'))
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- ASSETS is never called for these paths
+  const env: Env = { DB: d1, ASSETS: {} as Fetcher }
+  const login = await handleApi(
+    new Request(`${BASE}/api/login`, {
+      method: 'POST',
+      body: JSON.stringify({ username: 'me', password: 'correct horse' }),
+    }),
+    env,
+  )
+  const cookie = (login.headers.get('Set-Cookie') ?? '').split(';')[0] ?? ''
+  const api = (method: string, path: string, body?: unknown) =>
+    handleApi(
+      new Request(`${BASE}${path}`, {
+        method,
+        headers: { Cookie: cookie },
+        body: body === undefined ? undefined : JSON.stringify(body),
+      }),
+      env,
+    )
+  return { env, api, sqlite }
+}
+
+const fetchWorker = (env: Env, path: string, body: unknown, headers: Record<string, string> = {}) =>
+  worker.fetch(
+    new Request(`${BASE}${path}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json, text/event-stream', ...headers },
+      body: JSON.stringify(body),
+    }),
+    env,
+  )
+
+const rpc = (method: string, params?: unknown, id = 1) => ({ jsonrpc: '2.0', id, method, params })
+
+async function newToken(api: Awaited<ReturnType<typeof setup>>['api']) {
+  const res = await api('POST', '/api/mcp-token')
+  expect(res.status).toBe(200)
+  const { token } = await res.json<{ token: string }>()
+  return token
+}
+
+describe('MCP', () => {
+  it('needs a valid token', async () => {
+    const { env } = await setup()
+    expect((await fetchWorker(env, '/mcp', rpc('ping'))).status).toBe(401)
+    expect((await fetchWorker(env, `/mcp/${'a'.repeat(64)}`, rpc('ping'))).status).toBe(401)
+  })
+
+  it('answers initialize, lists read-only tools, and reads the diary', async () => {
+    const { env, api } = await setup()
+    await api('POST', '/api/entries', {
+      entries: [
+        entry('e1', { date: '2026-12-01', name: 'Hummus', kcal: 300 }),
+        entry('e2', { date: '2026-12-02', name: 'Rice' }),
+      ],
+    })
+    await api('PUT', '/api/weights/2026-12-01', { kg: 70 })
+    await api('PUT', '/api/profile', { profile })
+    const token = await newToken(api)
+    const path = `/mcp/${token}`
+
+    const init = await (
+      await fetchWorker(env, path, rpc('initialize', { protocolVersion: '2025-06-18', capabilities: {} }))
+    ).json()
+    expect(init).toMatchObject({ id: 1, result: { protocolVersion: '2025-06-18', capabilities: { tools: {} } } })
+    expect((await fetchWorker(env, path, { jsonrpc: '2.0', method: 'notifications/initialized' })).status).toBe(202)
+
+    const list = await (
+      await fetchWorker(env, path, rpc('tools/list'))
+    ).json<{
+      result: { tools: { name: string; annotations: { readOnlyHint: boolean } }[] }
+    }>()
+    expect(list.result.tools.map((x) => x.name)).toEqual(['get_day', 'get_period', 'find_foods', 'get_weights'])
+    expect(list.result.tools.every((x) => x.annotations.readOnlyHint)).toBe(true)
+
+    const call = async (name: string, args: unknown, headers?: Record<string, string>, at = path) => {
+      const res = await (
+        await fetchWorker(env, at, rpc('tools/call', { name, arguments: args }), headers)
+      ).json<{
+        result: { content: { text: string }[]; isError?: boolean }
+      }>()
+      return res.result
+    }
+    // No date: the latest day in the diary.
+    const day = JSON.parse((await call('get_day', {})).content[0]!.text)
+    expect(day).toMatchObject({ date: '2026-12-02', meals: { lunch: [{ name: 'Rice', kcal: 200 }] } })
+    const first = JSON.parse((await call('get_day', { date: '2026-12-01' })).content[0]!.text)
+    expect(first.totals.kcal).toBe(300)
+
+    const found = JSON.parse((await call('find_foods', { query: 'humm' })).content[0]!.text)
+    expect(found).toEqual([expect.objectContaining({ date: '2026-12-01', name: 'Hummus' })])
+
+    const period = JSON.parse((await call('get_period', { days: 7 })).content[0]!.text)
+    expect(period).toMatchObject({ from: '2026-11-26', to: '2026-12-02', loggedDays: 2 })
+
+    // The Bearer header works as well as the address.
+    const weights = JSON.parse(
+      (await call('get_weights', {}, { Authorization: `Bearer ${token}` }, '/mcp')).content[0]!.text,
+    )
+    expect(weights).toEqual([{ date: '2026-12-01', kg: 70, trendKg: 70 }])
+
+    expect((await call('get_day', { date: 'yesterday' })).isError).toBe(true)
+  })
+
+  it('stops working once turned off or replaced', async () => {
+    const { env, api } = await setup()
+    const first = await newToken(api)
+    expect(await (await api('GET', '/api/mcp-token')).json()).toMatchObject({ createdAt: expect.any(Number) })
+    const second = await newToken(api)
+    expect((await fetchWorker(env, `/mcp/${first}`, rpc('ping'))).status).toBe(401)
+    expect((await fetchWorker(env, `/mcp/${second}`, rpc('ping'))).status).toBe(200)
+    expect((await api('DELETE', '/api/mcp-token')).status).toBe(204)
+    expect((await fetchWorker(env, `/mcp/${second}`, rpc('ping'))).status).toBe(401)
+    expect(await (await api('GET', '/api/mcp-token')).json()).toEqual({ createdAt: null })
+  })
+
+  it('stores only a hash of the token', async () => {
+    const { api, sqlite } = await setup()
+    const token = await newToken(api)
+    const rows = sqlite.prepare('SELECT token_hash FROM mcp_tokens').all()
+    expect(rows).toHaveLength(1)
+    expect(rows[0]?.token_hash).not.toBe(token)
+  })
+})

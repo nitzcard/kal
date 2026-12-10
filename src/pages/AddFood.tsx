@@ -3,7 +3,8 @@ import { createContext, useCallback, useContext, useEffect, useEffectEvent, useM
 import { uid, useStore } from '../store'
 import { useT, type DictKey } from '../lib/i18n'
 import { InfoTip } from '../components/InfoTip'
-import { AiError, type AiErrorCode, estimateFood, fileToImage, hasKey, supportsImages, type AiImage } from '../lib/ai'
+import { aiErrorMessage } from '../lib/aiErrors'
+import { estimateFood, fileToImage, hasKey, supportsImages, type AiImage } from '../lib/ai'
 import { builtIn, matchesFood, searchFoods } from '../lib/foods'
 import { MAX_PACKAGE_G } from '../lib/guards'
 import { toast } from '../lib/toast'
@@ -193,17 +194,6 @@ const round1 = (v: number) => Math.round(v * 10) / 10
 
 /* ---------------- AI ---------------- */
 
-const ERROR_KEYS: Partial<Record<AiErrorCode, DictKey>> = {
-  key: 'errorKey',
-  nokey: 'aiNoKey',
-  rate: 'errorRate',
-  freeRate: 'errorFreeRate',
-  refusal: 'errorRefusal',
-  parse: 'errorParse',
-  timeout: 'errorTimeout',
-  image: 'errorImage',
-}
-
 const errorText = (e: unknown) => (e instanceof Error ? e.message : String(e))
 
 function AiTab({
@@ -231,8 +221,7 @@ function AiTab({
   const canPhoto = keyed && supportsImages(settings)
 
   const showError = (e: unknown) => {
-    const key = e instanceof AiError ? ERROR_KEYS[e.code] : undefined
-    setError(key ? t(key) : t('errorGeneric', { msg: errorText(e) }))
+    setError(aiErrorMessage(e, t))
   }
 
   const run = async () => {

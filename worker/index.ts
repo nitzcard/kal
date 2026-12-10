@@ -1,5 +1,5 @@
 /**
- * The diary API: `/api/*`, and `/research/<pmid>` for link previews (wrangler.jsonc `run_worker_first`); everything
+ * The diary API: `/api/*`, the read-only MCP server `/mcp` (`./mcp`), and `/research/<pmid>` for link previews (wrangler.jsonc `run_worker_first`); everything
  * else is the static app.
  * Sign-in is username + password with a session cookie (`./auth`). Every body is validated with the app's own schemas
  * (src/schema.ts) before it reaches the database.
@@ -18,6 +18,7 @@ import { pickLang, withPreview } from './share'
 import { decodePage, extractPageFood } from '../src/lib/pageFood'
 import { authenticate, login, logout, register } from './auth'
 import * as db from './db'
+import { createToken, handleMcp, revokeToken, tokenCreatedAt } from './mcp'
 
 export interface Env {
   DB: D1Database
@@ -222,6 +223,13 @@ export async function handleApi(req: Request, env: Env): Promise<Response> {
       return noContent()
     }
 
+    if (route === 'GET /api/mcp-token') return json({ createdAt: await tokenCreatedAt(env.DB, user) })
+    if (route === 'POST /api/mcp-token') return json(await createToken(env.DB, user))
+    if (route === 'DELETE /api/mcp-token') {
+      await revokeToken(env.DB, user)
+      return noContent()
+    }
+
     if (route === 'POST /api/feedback') {
       const { message } = await readBody(
         req,
@@ -270,6 +278,8 @@ async function studyPage(req: Request, env: Env, pmid: string): Promise<Response
 export default {
   async fetch(req, env) {
     if (new URL(req.url).pathname.startsWith('/api/')) return handleApi(req, env)
+    const mcp = /^\/mcp(?:\/([0-9a-f]{64}))?\/?$/.exec(new URL(req.url).pathname)
+    if (mcp) return handleMcp(req, env, mcp[1] ?? null)
     const study = /^\/research\/(\d{1,10})\/?$/.exec(new URL(req.url).pathname)
     if (study?.[1] && req.method === 'GET') return studyPage(req, env, study[1])
     return env.ASSETS.fetch(req)
