@@ -16,7 +16,7 @@ export type IconName =
   | 'camera'
   | 'close'
   | 'spark'
-  | 'star'
+  | 'sparkles'
   | 'search'
   | 'down'
   | 'bookmark'
@@ -67,7 +67,10 @@ const PATHS: Record<IconName, ReactNode> = {
   spark: (
     <path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z" />
   ),
-  star: <path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z" />,
+  // The common "AI" sparkles: one large four-pointed star with curved sides and two small ones.
+  sparkles: (
+    <path d="M10 3c.6 4.6 2.4 6.4 7 7-4.6.6-6.4 2.4-7 7-.6-4.6-2.4-6.4-7-7 4.6-.6 6.4-2.4 7-7ZM18.5 2c.25 1.6.9 2.25 2.5 2.5-1.6.25-2.25.9-2.5 2.5-.25-1.6-.9-2.25-2.5-2.5 1.6-.25 2.25-.9 2.5-2.5ZM18 14c.3 1.9 1.1 2.7 3 3-1.9.3-2.7 1.1-3 3-.3-1.9-1.1-2.7-3-3 1.9-.3 2.7-1.1 3-3Z" />
+  ),
   search: (
     <>
       <circle cx="11" cy="11" r="7" />

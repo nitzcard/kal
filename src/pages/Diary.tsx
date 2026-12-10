@@ -138,13 +138,18 @@ export default function Diary({
           </DateButton>
           {/* Second line always shows the full date; the back-to-today chip joins it on past days. */}
           <div key={date} className="date-sub">
-            <small className="muted">{formatLong(date, lang)}</small>
+            {/* On past days the back-to-today chip takes the full date's place (the title names the day). */}
+            {date === today && <small className="muted">{formatLong(date, lang)}</small>}
             {date !== today && (
               <Button className="today-chip" onPress={() => goTo(today)}>
                 {t('backToToday')}
                 <Icon name="next" size={14} />
               </Button>
             )}
+            <Button className="today-chip ask-chip" onPress={() => setAsking(true)} aria-label={t('askDay')}>
+              <Icon name="sparkles" filled size={14} />
+              <span className="ask-chip-label">{t('askDay')}</span>
+            </Button>
           </div>
         </div>
         <Button
@@ -195,9 +200,6 @@ export default function Diary({
           </span>
         )}
         <section className="card summary">
-          <Button className="icon-btn ask-star" onPress={() => setAsking(true)} aria-label={t('askDay')}>
-            <Icon name="star" filled />
-          </Button>
           <Ring value={totals.kcal} max={targets.kcal}>
             <strong className="big num">{n(totals.kcal)}</strong>
             <span className="muted">{t('eaten')}</span>

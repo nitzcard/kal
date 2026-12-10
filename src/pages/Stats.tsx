@@ -102,8 +102,9 @@ export default function Stats({ openDay }: { openDay: (d: string) => void }) {
     <div className="page">
       <div className="row">
         <PageTitle>{t('statsTitle')}</PageTitle>
-        <Button className="icon-btn ask-star" onPress={() => setAsking(true)} aria-label={t('askDay')}>
-          <Icon name="star" filled />
+        <Button className="btn soft small ask-star" onPress={() => setAsking(true)}>
+          <Icon name="sparkles" filled size={16} />
+          {t('askTrends')}
         </Button>
       </div>
 
