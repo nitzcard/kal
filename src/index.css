@@ -1465,9 +1465,10 @@ textarea::placeholder {
    A rainbow border flows around them and the sparkles twinkle, the common sign of an AI feature; faster with a glow on hover. */
 .ask-chip {
   grid-column: 1 / -1;
-  justify-self: start;
-  gap: 4px;
-  padding-block: 4px;
+  justify-content: center;
+  gap: 6px;
+  padding-block: 8px;
+  font-size: 0.9rem;
 }
 .ask-chip,
 .ask-star {
