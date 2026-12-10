@@ -80,7 +80,7 @@
     max-height: 86vh;
   }
   .tall {
-    height: auto;
+    height: 86vh;
     border-radius: var(--radius-lg);
   }
   .handle {
