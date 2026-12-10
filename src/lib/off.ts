@@ -6,6 +6,8 @@ export interface OffProduct {
   id: string
   name: string
   brand?: string
+  /** The product's barcode, when the API sent one. */
+  barcode?: string
   kcal: number
   protein: number
   carbs: number
@@ -52,6 +54,7 @@ export function mapProduct(p: unknown, lang: string): OffProduct | null {
     id: str(p.code) ?? name,
     name,
     brand: firstBrand(p.brands),
+    barcode: str(p.code)?.match(/^\d{8,14}$/)?.[0],
     kcal,
     protein: num(nm['proteins_100g']),
     carbs: num(nm['carbohydrates_100g']),

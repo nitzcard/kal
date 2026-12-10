@@ -36,6 +36,7 @@ interface Per100 extends Macros {
   key: string
   name: string
   brand?: string
+  barcode?: string
   serving: number
   source: FoodSource
   /** Named portions (1 egg, 1 tbsp…) offered beside grams; the first is chosen to start with. */
@@ -556,6 +557,7 @@ function SearchTab({
     key: `off-${p.id}`,
     name: p.name,
     brand: p.brand,
+    barcode: p.barcode,
     kcal: p.kcal,
     protein: p.protein,
     carbs: p.carbs,
@@ -1004,7 +1006,9 @@ function PortionPicker({
         <Icon name="prev" size={16} /> {t('tabSearch')}
       </Button>
       <h3>{food.name}</h3>
-      {food.brand && <p className="muted">{food.brand}</p>}
+      {(food.brand || food.barcode) && (
+        <p className="muted">{[food.brand, food.barcode].filter(Boolean).join(' · ')}</p>
+      )}
       <Chips
         label={t('grams')}
         value={unit ? `p${portions.indexOf(unit)}` : grams === '' ? null : `g${grams}`}
