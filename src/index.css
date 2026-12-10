@@ -1456,16 +1456,64 @@ textarea::placeholder {
   font-weight: 700;
 }
 
-/* "✨ What could be improved?" opens the Ask sheet: under the macros on the Diary; "✨ Insights" beside the Progress title. */
+/* "✨ What could be improved?" opens the Ask sheet: under the macros on the Diary; "✨ Insights" beside the Progress title.
+   A rainbow border flows around them and the sparkles twinkle, the common sign of an AI feature; faster with a glow on hover. */
 .ask-chip {
   grid-column: 1 / -1;
   justify-self: start;
   gap: 4px;
   padding-block: 4px;
 }
+.ask-chip,
+.ask-star {
+  --ai-rainbow: linear-gradient(90deg, #8b5cf6, #ec4899, #f59e0b, #10b981, #3b82f6, #8b5cf6);
+  border: 1.5px solid transparent;
+  color: var(--accent);
+  background:
+    linear-gradient(var(--surface), var(--surface)) padding-box,
+    var(--ai-rainbow) border-box;
+  background-size:
+    100% 100%,
+    300% 100%;
+  animation: ai-flow 6s linear infinite;
+  transition: box-shadow 0.2s ease;
+}
 .ask-star {
   gap: 6px;
-  color: var(--accent);
+}
+.ask-chip[data-hovered],
+.ask-star[data-hovered],
+.ask-chip[data-pressed],
+.ask-star[data-pressed] {
+  animation-duration: 1.5s;
+  box-shadow:
+    0 0 10px rgb(236 72 153 / 0.35),
+    0 0 18px rgb(59 130 246 / 0.25);
+}
+.ask-chip .icon,
+.ask-star .icon {
+  animation: ai-twinkle 2.4s ease-in-out infinite;
+}
+@keyframes ai-flow {
+  to {
+    background-position:
+      0 0,
+      300% 0;
+  }
+}
+@keyframes ai-twinkle {
+  50% {
+    transform: scale(1.18) rotate(12deg);
+    opacity: 0.75;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ask-chip,
+  .ask-star,
+  .ask-chip .icon,
+  .ask-star .icon {
+    animation: none;
+  }
 }
 .row > .page-title ~ .ask-star {
   margin-inline-start: auto;
