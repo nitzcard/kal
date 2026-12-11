@@ -690,20 +690,19 @@ function SearchTab({
         {local.length > 0 && <ResultList title={t('builtIn')} rows={local} counts={counts} onPick={setPicked} />}
         {tzRows.length > 0 && <ResultList title={t('tzameret')} rows={tzRows} counts={counts} onPick={setPicked} />}
         {tzFailed && <p className="muted small">{t('tzameretFailed')}</p>}
-        {(busy || online || error) && (
+        {/* An empty Open Food Facts answer hides the section: the other sources already show what was found. */}
+        {(busy || error || onlineRows.length > 0) && (
           <div>
             <h3 className="list-title">
               {t('online')}
               {busy && <span className="loader" aria-hidden="true" />}
             </h3>
-            <p className={busy || (online && !onlineRows.length) ? 'muted small' : 'sr-only'} role="status">
+            <p className={busy ? 'muted small' : 'sr-only'} role="status">
               {busy
                 ? t('searching', { src: t('online') })
-                : online === null
-                  ? ''
-                  : onlineRows.length
-                    ? t('resultsFound', { n: onlineRows.length })
-                    : t('noResults')}
+                : onlineRows.length
+                  ? t('resultsFound', { n: onlineRows.length })
+                  : ''}
             </p>
             {error && (
               <p className="error" role="alert">
