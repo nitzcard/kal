@@ -9,6 +9,8 @@ import { Sheet } from '../components/Sheet'
 import AddFood from './AddFood'
 import { defaultMeal } from '../lib/meal'
 import { EditEntryForm } from './EntryForm'
+import { CopyForm } from './CopyForm'
+import { copyEntries } from '../lib/copy'
 import { toast } from '../lib/toast'
 import { Button } from '../components/Button'
 import { DateButton } from '../components/DatePicker'
@@ -39,6 +41,8 @@ export default function Diary({
   const [adding, setAdding] = useState<Meal | null>(null)
   const [editing, setEditing] = useState<FoodEntry | null>(null)
   const [asking, setAsking] = useState(false)
+  // What the copy sheet copies: one meal, or the whole day ('day').
+  const [copying, setCopying] = useState<Meal | 'day' | null>(null)
   // Direction of the last user-initiated day change: 1 = forward (newer day), -1 = back.
   const [dir, setDir] = useState<1 | -1>(1)
 
@@ -108,7 +112,29 @@ export default function Diary({
   const targets = useMemo(() => computeTargets(profile, entries, weights, date), [profile, entries, weights, date])
   const remaining = targets.kcal - totals.kcal
 
-  const dayLabel = date === today ? t('today') : date === addDays(today, -1) ? t('yesterday') : formatLong(date, lang)
+  const labelOf = (d: string) =>
+    d === today ? t('today') : d === addDays(today, -1) ? t('yesterday') : formatLong(d, lang)
+  const dayLabel = labelOf(date)
+  const mealLabel = (meal: Meal) => (lang === 'en' ? t(meal).toLowerCase() : t(meal))
+  const copySource =
+    copying === null ? [] : copying === 'day' ? dayEntries : dayEntries.filter((e) => e.meal === copying)
+
+  const copyTo = (to: string, meal?: Meal) => {
+    const copies = copyEntries(copySource, to, meal)
+    setCopying(null)
+    addEntries(copies)
+    const where = labelOf(to)
+    toast(
+      t('copiedFoods', {
+        n: copies.length,
+        d: lang === 'en' && to >= addDays(today, -1) ? where.toLowerCase() : where,
+      }),
+      {
+        label: t('undo'),
+        run: () => copies.forEach((c) => deleteEntry(c.id)),
+      },
+    )
+  }
 
   const removeEntry = (entry: FoodEntry) => {
     deleteEntry(entry.id)
@@ -252,7 +278,7 @@ export default function Diary({
         {MEALS.map((meal) => {
           const list = dayEntries.filter((e) => e.meal === meal)
           const kcal = list.reduce((s, e) => s + e.kcal, 0)
-          const mealName = lang === 'en' ? t(meal).toLowerCase() : t(meal)
+          const mealName = mealLabel(meal)
           return (
             <section key={meal} className="card meal">
               <h2 className="meal-title">
@@ -271,6 +297,15 @@ export default function Diary({
                     <Icon name="plus" size={20} />
                   </span>
                 </Button>
+                {list.length > 0 && (
+                  <Button
+                    className="icon-btn meal-copy"
+                    onPress={() => setCopying(meal)}
+                    aria-label={t('copyMeal', { meal: mealName })}
+                  >
+                    <Icon name="copy" size={18} />
+                  </Button>
+                )}
               </h2>
               {list.length > 0 && (
                 <ul className="entries">
@@ -291,6 +326,12 @@ export default function Diary({
             </section>
           )
         })}
+        {dayEntries.length > 0 && (
+          <Button className="btn soft block" onPress={() => setCopying('day')}>
+            <Icon name="copy" size={18} />
+            {t('copyDay')}
+          </Button>
+        )}
       </div>
 
       <Button className="fab" onPress={() => setAdding(defaultMeal())} aria-label={t('addFood')}>
@@ -308,6 +349,16 @@ export default function Diary({
         question={t('askDayQuestion')}
         data={() => dayReport(useStore.getState(), date)}
       />
+
+      <Sheet
+        open={copying !== null}
+        onClose={() => setCopying(null)}
+        title={copying === 'day' ? t('copyDay') : t('copyMeal', { meal: copying ? mealLabel(copying) : '' })}
+      >
+        {copying && (
+          <CopyForm count={copySource.length} meal={copying === 'day' ? undefined : copying} onCopy={copyTo} />
+        )}
+      </Sheet>
 
       <Sheet open={editing !== null} onClose={() => setEditing(null)} title={t('editEntry')}>
         {editing && (

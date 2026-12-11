@@ -15,7 +15,7 @@ import {
   type ResearchPaper,
 } from '../schema'
 import type { DataSnapshot, FoodEntry, Profile } from '../types'
-import { addDays, HOME_TIME_ZONE, todayIn } from './date'
+import { addDays, daysBetween, HOME_TIME_ZONE, todayIn } from './date'
 import { dayReport, findFoods, rangeReport } from './insights'
 import { weightTrend } from './tdee'
 import { uid } from './uid'
@@ -96,6 +96,8 @@ const DATE = {
   description: 'YYYY-MM-DD, in the person’s local time',
 }
 const optDate = z.optional(dateKey)
+/** Longest period get_period reports on (about ten years). */
+const MAX_PERIOD_DAYS = 3650
 
 /** "Today" as far as the caller knows: the app's today, else the newest day with food or a weigh-in. */
 const lastDay = (c: ToolContext) =>
@@ -207,7 +209,7 @@ const READ_TOOLS = [
     name: 'get_period',
     title: 'A period of the diary',
     description:
-      'Daily totals against the calorie target for a period (weekly averages above 120 logged days), the daily average, average calories per meal, days over target, the weight trend and the foods that gave the most calories. Defaults: the 30 days ending today (or on the latest day in the diary).',
+      'Daily totals against the calorie target for a period of at most 3650 days (weekly averages above 120 logged days), the daily average, average calories per meal, days over target, the weight trend and the foods that gave the most calories. Defaults: the 30 days ending today (or on the latest day in the diary).',
     inputSchema: {
       type: 'object',
       properties: {
@@ -225,7 +227,11 @@ const READ_TOOLS = [
     args: z.object({ from: optDate, to: optDate, days: z.optional(z.int().check(z.minimum(1), z.maximum(3650))) }),
     run: (c, a) => {
       const to = a.to ?? lastDay(c)
-      return rangeReport(c.diary, a.from ?? addDays(to, -((a.days ?? 30) - 1)), to)
+      const from = a.from ?? addDays(to, -((a.days ?? 30) - 1))
+      if (from > to) throw new Error(`from (${from}) is after to (${to})`)
+      if (daysBetween(from, to) + 1 > MAX_PERIOD_DAYS)
+        throw new Error(`A period can be at most ${MAX_PERIOD_DAYS} days`)
+      return rangeReport(c.diary, from, to)
     },
   }),
   tool({

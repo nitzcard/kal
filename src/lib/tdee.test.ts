@@ -64,6 +64,12 @@ describe('bmr', () => {
     expect(bmr(profile, 80)).toBeCloseTo(1750)
     expect(bmr({ ...profile, sex: 'female' }, 80)).toBeCloseTo(1584)
   })
+
+  it('uses the age on the given date, not today', () => {
+    // born 1990: 26 in 2016, so 50 kcal more than at 36
+    expect(bmr(profile, 80, '2016-03-01')).toBeCloseTo(1800)
+    expect(computeTargets(profile, [], [{ date: '2016-03-01', kg: 80 }], '2016-03-01').bmr).toBeCloseTo(1800)
+  })
 })
 
 describe('weightTrend', () => {
