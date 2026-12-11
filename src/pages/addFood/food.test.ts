@@ -1,18 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test'
-import { byWeight, lastGrams, pageRow, scaleMacros, startPortion } from './food'
+import { byWeight, lastGrams, pageRow, startPortion } from './food'
 import type { FoodEntry } from '../../types'
-
-describe('scaleMacros', () => {
-  it('scales every value and counts missing fiber as 0', () => {
-    expect(scaleMacros({ kcal: 100, protein: 10, carbs: 20, fat: 5 }, 1.5)).toEqual({
-      kcal: 150,
-      protein: 15,
-      carbs: 30,
-      fat: 7.5,
-      fiber: 0,
-    })
-  })
-})
 
 describe('byWeight', () => {
   it('turns a 40 g portion into values per 100 g that start on 40 g', () => {

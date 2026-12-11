@@ -1,6 +1,7 @@
 import { useCallback, useMemo, useState } from 'react'
 import { uid, useStore } from '../store'
 import { useT } from '../lib/i18n'
+import { round1 } from '../lib/macros'
 import { MEALS, type FoodEntry, type Meal } from '../types'
 import { Icon } from '../components/ui'
 import { Button } from '../components/Button'
@@ -14,8 +15,6 @@ import { AddedContext } from './addFood/food'
 import type { NewFood } from './addFood/food'
 
 type Mode = 'search' | 'ai' | 'manual'
-
-const round1 = (v: number) => Math.round(v * 10) / 10
 
 /** The sheet stays open after adding, so several foods can be logged in a row: the input clears and a bar confirms. */
 export default function AddFood({

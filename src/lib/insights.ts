@@ -5,6 +5,7 @@
 import type { DataSnapshot, FoodEntry, Macros, Profile } from '../types'
 import { MEALS } from '../types'
 import { addDays, daysBetween, rangeKeys } from './date'
+import { round1, sumMacros } from './macros'
 import { ageFromBirthYear, computeTargets, totalsByDay, weightTrend } from './tdee'
 
 type Diary = Pick<DataSnapshot, 'entries' | 'weights' | 'profile'>
@@ -13,38 +14,24 @@ type Diary = Pick<DataSnapshot, 'entries' | 'weights' | 'profile'>
 const MAX_DAILY_ROWS = 120
 
 const r0 = (v: number) => Math.round(v)
-const r1 = (v: number) => Math.round(v * 10) / 10
 
 const macros = (m: Macros) => ({
   kcal: r0(m.kcal),
-  protein: r1(m.protein),
-  carbs: r1(m.carbs),
-  fat: r1(m.fat),
-  fiber: r1(m.fiber ?? 0),
+  protein: round1(m.protein),
+  carbs: round1(m.carbs),
+  fat: round1(m.fat),
+  fiber: round1(m.fiber ?? 0),
 })
 
-function sum(list: Macros[]): Required<Macros> {
-  return list.reduce<Required<Macros>>(
-    (s, e) => ({
-      kcal: s.kcal + e.kcal,
-      protein: s.protein + e.protein,
-      carbs: s.carbs + e.carbs,
-      fat: s.fat + e.fat,
-      fiber: s.fiber + (e.fiber ?? 0),
-    }),
-    { kcal: 0, protein: 0, carbs: 0, fat: 0, fiber: 0 },
-  )
-}
-
 function average(list: Macros[]) {
-  const s = sum(list)
+  const s = sumMacros(list)
   const k = Math.max(1, list.length)
   return macros({ kcal: s.kcal / k, protein: s.protein / k, carbs: s.carbs / k, fat: s.fat / k, fiber: s.fiber / k })
 }
 
 function aboutMe(profile: Profile | null, d: Diary, at: string) {
   const trend = weightTrend(d.weights.filter((w) => w.date <= at)).at(-1)
-  if (!profile) return { profile: 'not set up', weightKg: trend ? r1(trend.trend) : null }
+  if (!profile) return { profile: 'not set up', weightKg: trend ? round1(trend.trend) : null }
   return {
     sex: profile.sex,
     age: ageFromBirthYear(profile.birthYear, at),
@@ -52,7 +39,7 @@ function aboutMe(profile: Profile | null, d: Diary, at: string) {
     activity: profile.activity,
     goal: profile.goal,
     ...(profile.goal === 'maintain' ? {} : { rateKgPerWeek: profile.rate, goalWeightKg: profile.targetWeightKg }),
-    weightKg: trend ? r1(trend.trend) : null,
+    weightKg: trend ? round1(trend.trend) : null,
   }
 }
 
@@ -82,7 +69,7 @@ export function dayReport(d: Diary, date: string) {
     date,
     me: aboutMe(d.profile, d, date),
     targets: targetsAt(d, date, daily),
-    totals: macros(sum(day)),
+    totals: macros(sumMacros(day)),
     meals: Object.fromEntries(MEALS.map((meal) => [meal, day.filter((e) => e.meal === meal).map(food)])),
     previous7Days: { loggedDays: before.length, dailyAverage: before.length ? average(before) : null },
   }
@@ -120,7 +107,7 @@ export function rangeReport(d: Diary, from: string, to: string) {
   const topFoods = [...foods.values()]
     .toSorted((a, b) => b.kcal - a.kcal)
     .slice(0, 15)
-    .map((f) => ({ name: f.name, times: f.times, kcalShare: totalKcal ? r1((f.kcal / totalKcal) * 100) : 0 }))
+    .map((f) => ({ name: f.name, times: f.times, kcalShare: totalKcal ? round1((f.kcal / totalKcal) * 100) : 0 }))
 
   const trend = weightTrend(d.weights).filter((w) => w.date >= from && w.date <= to)
   const first = trend[0]
@@ -146,9 +133,9 @@ export function rangeReport(d: Diary, from: string, to: string) {
       first && last
         ? {
             weighIns: trend.length,
-            trendStartKg: r1(first.trend),
-            trendEndKg: r1(last.trend),
-            changeKg: r1(last.trend - first.trend),
+            trendStartKg: round1(first.trend),
+            trendEndKg: round1(last.trend),
+            changeKg: round1(last.trend - first.trend),
           }
         : null,
     topFoodsByCalories: topFoods,

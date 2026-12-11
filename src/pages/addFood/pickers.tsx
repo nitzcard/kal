@@ -7,7 +7,8 @@ import { Icon } from '../../components/ui'
 import { NumberField } from '../../components/Field'
 import { Button } from '../../components/Button'
 import { Chips } from '../../components/Chips'
-import { lastGrams, scaleMacros, startPortion, type NewFood, type Per100 } from './food'
+import { scaleMacros } from '../../lib/macros'
+import { lastGrams, startPortion, type NewFood, type Per100 } from './food'
 
 /** A page value given per serving with no weight: choose how many servings were eaten. */
 export function ServingPicker({

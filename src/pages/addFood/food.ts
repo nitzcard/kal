@@ -1,6 +1,7 @@
 import { createContext } from 'react'
 import { MAX_PACKAGE_G } from '../../lib/guards'
 import { gramsIn } from '../../lib/history'
+import { scaleMacros } from '../../lib/macros'
 import type { PageFood } from '../../lib/pageFood'
 import type { TzPortion } from '../../lib/tzameret'
 import type { FoodEntry, FoodSource, Macros } from '../../types'
@@ -21,11 +22,6 @@ export interface Per100 extends Macros {
 
 /** A food ready to be logged. */
 export type NewFood = Macros & { name: string; amount?: string; source: FoodSource }
-
-/** Every value times `f`; a missing fiber counts as 0. */
-export function scaleMacros(m: Macros, f: number): Required<Macros> {
-  return { kcal: m.kcal * f, protein: m.protein * f, carbs: m.carbs * f, fat: m.fat * f, fiber: (m.fiber ?? 0) * f }
-}
 
 /** A portion of known weight as a search row per 100 g, starting on that weight. */
 export function byWeight(key: string, name: string, m: Macros, grams: number, source: FoodSource): Per100 {
