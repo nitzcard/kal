@@ -1,6 +1,8 @@
 import { describe, expect, it, vi } from 'vite-plus/test'
-import { AiError, askAi, askSystemPrompt, estimateFood, hasKey, parseItems, plainAnswer, type RunTool } from './ai'
-import { defaultSettings } from '../store'
+import { AiError, hasKey } from './core'
+import { askAi, askSystemPrompt, plainAnswer, type RunTool } from './chat'
+import { estimateFood, parseItems } from './estimate'
+import { defaultSettings } from '../../store'
 
 const item = {
   name: 'Egg',

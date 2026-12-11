@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useStore } from '../store'
 import { useT } from '../lib/i18n'
-import { agentSystemPrompt } from '../lib/ai'
+import { agentSystemPrompt } from '../lib/ai/chat'
 import { appAgent } from '../lib/appAgent'
 import { addDays, todayKey } from '../lib/date'
 import { dayReport, rangeReport } from '../lib/insights'

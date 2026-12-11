@@ -25,7 +25,7 @@ Every amount in the diary is an estimate. This is how each one is worked out.
 | **Fiber (minimum)**    | 14 g per 1,000 kcal of daily burn, or your own figure.                                                                                                                                                                                                                                 |
 | **Carbs and fat**      | Counted, no target.                                                                                                                                                                                                                                                                    |
 
-The code: `src/lib/ai.ts`, `src/lib/foods.ts`, `src/lib/off.ts`, `src/lib/pageFood.ts`, `src/lib/tdee.ts`.
+The code: `src/lib/ai/estimate.ts`, `src/lib/foods.ts`, `src/lib/off.ts`, `src/lib/pageFood.ts`, `src/lib/tdee.ts`.
 
 ## Israeli sites: what can be read
 

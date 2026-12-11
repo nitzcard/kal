@@ -1,4 +1,4 @@
-import { AiError, type AiErrorCode } from './ai'
+import { AiError, type AiErrorCode } from './ai/core'
 import type { DictKey } from './i18n'
 
 const ERROR_KEYS: Partial<Record<AiErrorCode, DictKey>> = {

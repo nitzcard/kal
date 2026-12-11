@@ -3,7 +3,7 @@
  * actions (so they sync like anything typed by hand). The same tools, with the same checks, serve MCP (worker/mcp.ts).
  */
 import { useStore } from '../store'
-import type { Agent } from './ai'
+import type { Agent } from './ai/chat'
 import { fetchResearch } from './api'
 import { todayKey } from './date'
 import { ALL_TOOLS, type Ops } from './tools'
