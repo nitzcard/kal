@@ -96,6 +96,7 @@ const en = {
   unsaveFood: 'Remove from My foods',
   foodRemoved: 'Removed {name}',
   removeOne: 'Remove one {name}',
+  removeFood: 'Remove {name}',
   setAmount: 'Set amount',
   removeFromHistory: 'Remove from history',
   builtIn: 'Common foods',
@@ -365,7 +366,7 @@ const en = {
   researchAbout: 'How studies are chosen',
   researchInfoSource: 'Every day, new studies are taken from PubMed, the US National Library of Medicine database.',
   researchInfoQuality:
-    'Only meta-analyses, systematic reviews and randomized trials in people are kept, and trials with fewer than 30 people are dropped. Each day keeps the strongest 8 per topic.',
+    'Only meta-analyses, systematic reviews and randomized trials in people are kept. Dropped: trials with fewer than 30 people, reviews of fewer than 3 studies, animal studies, protocols, pilot trials, secondary analyses, and anything the AI rates as low quality. Each day keeps the strongest 8 per topic.',
   researchInfoAi:
     'A free AI writes the summary from the abstract, and it can be wrong. Open the study before acting on it.',
   researchLast: 'Last fetch: {when}',
@@ -474,6 +475,7 @@ const he: Record<DictKey, Msg> = {
   unsaveFood: 'הסרה מהמזונות שלי',
   foodRemoved: '{name} הוסר',
   removeOne: 'הסרת {name} אחד',
+  removeFood: 'הסרת {name}',
   setAmount: 'קביעת כמות',
   removeFromHistory: 'הסרה מההיסטוריה',
   builtIn: 'מזונות נפוצים',
@@ -742,7 +744,7 @@ const he: Record<DictKey, Msg> = {
   researchAbout: 'איך נבחרים המחקרים',
   researchInfoSource: 'כל יום נאספים מחקרים חדשים מ-PubMed, מאגר הספרייה הלאומית לרפואה של ארה״ב.',
   researchInfoQuality:
-    'נשמרים רק מטא-אנליזות, סקירות שיטתיות וניסויים מבוקרים אקראיים בבני אדם, וניסויים עם פחות מ-30 משתתפים נפסלים. בכל יום נשמרים 8 החזקים ביותר בכל נושא.',
+    'נשמרים רק מטא-אנליזות, סקירות שיטתיות וניסויים מבוקרים אקראיים בבני אדם. נפסלים: ניסויים עם פחות מ-30 משתתפים, סקירות של פחות מ-3 מחקרים, מחקרים בבעלי חיים, פרוטוקולים, ניסויי פיילוט, ניתוחים משניים, וכל מה שהבינה המלאכותית מדרגת באיכות נמוכה. בכל יום נשמרים 8 החזקים ביותר בכל נושא.',
   researchInfoAi: 'את הסיכום כותבת בינה מלאכותית חינמית מתוך התקציר, והוא עלול לטעות. פתחו את המחקר לפני שפועלים לפיו.',
   researchLast: 'עדכון אחרון: {when}',
   researchNever: 'עדיין לא נאספו מחקרים',

@@ -17,6 +17,7 @@ import { z } from 'zod/mini'
 import { researchTopics, type ResearchCard, type ResearchPaper, type ResearchTopic } from '../src/schema.ts'
 import {
   evaluate,
+  goodEnough,
   finishedSql,
   insertSql,
   parseArticles,
@@ -178,9 +179,10 @@ async function main() {
   for (const [i, c] of best.entries()) {
     if (i > 0) await sleep(AI_GAP_MS)
     const card = await summarize(c)
-    const paper = toPaper(c, card)
+    // Rated low by the AI: not stored (README → Daily research job).
+    const paper = goodEnough(card) ? toPaper(c, card) : null
     if (paper) papers.push(paper)
-    log(`${card ? '✓' : '·'} ${c.design} ${c.pmid} ${c.title.slice(0, 80)}`)
+    log(`${card ? (paper ? '✓' : '✗ low') : '·'} ${c.design} ${c.pmid} ${c.title.slice(0, 80)}`)
     runSql(insertSql(paper ? [paper] : []) + progressSql('write', 10 + (85 * (i + 1)) / best.length, now()))
   }
 

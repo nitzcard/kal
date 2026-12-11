@@ -136,6 +136,23 @@ describe('Adding the same food again', () => {
   })
 })
 
+describe('Added bar', () => {
+  it('edits an added food from its row and removes it with ×', async () => {
+    const old = { date: '2026-12-04', meal: 'lunch', source: 'db', protein: 0, carbs: 0, fat: 0 } as const
+    useStore.setState({ entries: [{ ...old, id: 'a', name: 'Egg', amount: '1 egg', kcal: 79, createdAt: 1 }] })
+    render(<AddFood date="2026-12-05" initialMeal="lunch" />)
+    fireEvent.click(screen.getByRole('button', { name: /^Egg/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Edit entry: Egg' }))
+    fireEvent.change(await screen.findByRole('textbox', { name: 'Amount' }), { target: { value: '2 eggs' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    expect(useStore.getState().entries.find((e) => e.date === '2026-12-05')).toMatchObject({ amount: '2 eggs' })
+    expect(screen.getByRole('button', { name: 'Edit entry: Egg' }).textContent).toContain('2 eggs')
+    fireEvent.click(screen.getByRole('button', { name: 'Remove Egg' }))
+    expect(useStore.getState().entries).toHaveLength(1)
+    expect(screen.queryByRole('button', { name: 'Edit entry: Egg' })).toBeNull()
+  })
+})
+
 describe('Food by link', () => {
   it('reads the page through the server and adds it by weight', async () => {
     vi.mocked(fetch).mockImplementation(async (url) =>

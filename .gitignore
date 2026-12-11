@@ -36,3 +36,7 @@ coverage
 # Wrangler local state and dev secrets
 .wrangler
 .dev.vars*
+
+# Research data lives in D1 only (README → Daily research job): never commit SQL dumps or study exports
+*.sql
+!migrations/*.sql

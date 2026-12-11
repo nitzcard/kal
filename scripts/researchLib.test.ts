@@ -6,6 +6,7 @@ import {
   conclusionOf,
   designOf,
   evaluate,
+  goodEnough,
   finishedSql,
   insertSql,
   parseArticles,
@@ -117,6 +118,27 @@ describe('quality', () => {
     expect(evaluate(small!, ['training'], '2026-12-05')).toBeNull()
     expect(evaluate(article({ title: 'Study protocol for a trial' }), ['physio'], '2026-12-05')).toBeNull()
     expect(evaluate(article({ pubTypes: ['Journal Article'] }), ['physio'], '2026-12-05')).toBeNull()
+    for (const title of [
+      'A pilot randomized trial of squats',
+      'Feasibility of home rehab',
+      'Secondary analysis of a diet trial',
+      'Post-hoc analysis of creatine',
+      'Platelet-rich plasma in rats: a meta-analysis',
+      'Fasting in mouse models',
+      'Exercise in animal models of obesity',
+    ])
+      expect(evaluate(article({ title }), ['physio'], '2026-12-05')).toBeNull()
+    // A review pooling fewer than 3 studies is too thin.
+    expect(
+      evaluate(
+        article({
+          pubTypes: ['Systematic Review'],
+          abstract: [{ label: '', text: 'We included 2 trials. It helped.' }],
+        }),
+        ['physio'],
+        '2026-12-05',
+      ),
+    ).toBeNull()
     expect(evaluate(article(), ['physio'], '2026-12-05')).toMatchObject({ design: 'rct', n: 120 })
     // A trial whose size the abstract doesn't give is kept: the design already passed.
     expect(
@@ -194,6 +216,16 @@ describe('storing', () => {
     expect(sql).toContain("VALUES ('7', '2026-12-05', '{")
     expect(sql).toContain("Women''s strength")
     expect(sql).toContain("DELETE FROM research WHERE added < date('now', '-365 days');")
+    expect(sql).toContain("DELETE FROM research WHERE json_extract(data, '$.card.quality') = 'low';")
+  })
+
+  it('does not keep a study the AI rated low', () => {
+    const text = { title: 'T', summary: 'S', conclusion: 'C', why: 'W' }
+    const card = (quality: 'low' | 'medium' | 'high') => ({ quality, en: text, he: text })
+    expect(goodEnough(card('low'))).toBe(false)
+    expect(goodEnough(card('medium'))).toBe(true)
+    expect(goodEnough(card('high'))).toBe(true)
+    expect(goodEnough(null)).toBe(true)
   })
 
   it('records the finish time', () => {

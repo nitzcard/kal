@@ -262,6 +262,9 @@ p {
   .nav-item[data-hovered] {
     color: var(--text);
   }
+  .settings-nav {
+    margin-top: auto;
+  }
   .nav-item.on,
   .nav-item.on .icon {
     background: var(--accent);
@@ -410,10 +413,12 @@ p {
 .fab[data-pressed] {
   transform: scale(0.94);
 }
+/* Wide screens: inside the content column, at its far edge from the side bar (whose bottom item is Settings). */
 @media (min-width: 900px) {
   .fab {
     bottom: 32px;
-    right: 32px;
+    right: auto;
+    inset-inline-end: max(32px, calc(100vw - max(264px, calc((100vw - 680px) / 2 + 132px)) - 680px + 32px));
   }
 }
 
@@ -831,40 +836,64 @@ textarea:focus {
   position: sticky;
   top: 0;
   z-index: 1;
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 6px;
-  padding: 8px;
+  padding: 2px 4px;
   background: var(--surface);
   border: 1px solid var(--track);
   border-radius: var(--radius);
   box-shadow: 0 4px 16px rgb(0 0 0 / 0.15);
 }
-.added-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 32px;
-  padding-inline: 10px;
-  border-radius: 16px;
-  background: var(--track);
-  font-weight: 600;
+/* Foods added while the sheet is open: one compact row each. Tap to edit, × to take it back. */
+.added-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: calc(3.5 * 40px);
+  overflow-y: auto;
 }
-.added-text {
+.added-row {
+  display: flex;
+  align-items: center;
+}
+.added-row + .added-row {
+  border-top: 1px solid var(--track);
+}
+.added-item {
   flex: 1;
   min-width: 0;
-  max-height: 6.5em;
-  overflow-y: auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  text-align: start;
+  cursor: pointer;
+}
+.added-item[data-hovered] {
+  background: var(--surface-2);
+}
+.added-name {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-weight: 600;
 }
-.added-bar .link {
-  align-self: stretch;
-  flex: none;
-  padding-inline: 8px;
+/* On a narrow phone name and amount both shrink, each by its length. */
+.added-amount {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
-.added-bar .btn {
-  min-height: 38px;
+.added-kcal {
+  flex: none;
+  margin-inline-start: auto;
+  font-weight: 700;
 }
 .tab-body {
   display: flex;
@@ -941,6 +970,10 @@ textarea:focus {
 }
 .saved-row .entry[data-hovered] {
   background: none;
+}
+/* Pick lists in Add food are denser than the diary: more results fit above the thumb. */
+.results .entry {
+  padding-block: 8px;
 }
 
 .ai-actions {
