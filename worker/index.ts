@@ -79,9 +79,31 @@ export function publicUrl(raw: string): URL | null {
   return u
 }
 
+/** Most redirects a page read follows. */
+const MAX_REDIRECTS = 5
+
+/** Fetch a page, following redirects by hand so every hop is checked with `publicUrl`, not only the first address. */
+async function fetchPublic(url: URL, init: RequestInit): Promise<Response | null> {
+  for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
+    const res = await fetch(url, { ...init, redirect: 'manual' }).catch(() => null)
+    if (!res || res.status < 300 || res.status > 399) return res
+    const location = res.headers.get('Location')
+    void res.body?.cancel().catch(() => {})
+    let next: URL | null = null
+    try {
+      next = location ? publicUrl(new URL(location, url).href) : null
+    } catch {
+      next = null
+    }
+    if (!next) return null
+    url = next
+  }
+  return null
+}
+
 /** Fetch a food page for the app (the browser can't: other sites don't allow it) and read its nutrition values. */
 async function readPage(url: URL) {
-  const res = await fetch(url, {
+  const res = await fetchPublic(url, {
     headers: {
       // Shops answer a plain browser; a bot name gets a block page.
       'User-Agent':
@@ -89,9 +111,8 @@ async function readPage(url: URL) {
       Accept: 'text/html,application/xhtml+xml',
       'Accept-Language': 'he-IL,he;q=0.9,en;q=0.8',
     },
-    redirect: 'follow',
     signal: AbortSignal.timeout(PAGE_TIMEOUT_MS),
-  }).catch(() => null)
+  })
   if (!res?.ok || !res.body || !/html|xml|text/.test(res.headers.get('Content-Type') ?? '')) return null
   const reader = res.body.getReader()
   const chunks: Uint8Array[] = []
@@ -185,7 +206,9 @@ export async function handleApi(req: Request, env: Env): Promise<Response> {
     if (route === 'POST /api/entries') {
       const { entries } = await readBody(
         req,
-        z.object({ entries: z.array(foodEntrySchema).check(z.minLength(1), z.maxLength(MAX_ENTRIES)) }),
+        z.object({
+          entries: z.array(foodEntrySchema).check(z.minLength(1), z.maxLength(MAX_ENTRIES)),
+        }),
       )
       await db.putEntries(env.DB, user, entries)
       return noContent()
@@ -238,7 +261,9 @@ export async function handleApi(req: Request, env: Env): Promise<Response> {
     if (route === 'POST /api/feedback') {
       const { message } = await readBody(
         req,
-        z.object({ message: z.string().check(z.trim(), z.minLength(1), z.maxLength(db.FEEDBACK_MAX)) }),
+        z.object({
+          message: z.string().check(z.trim(), z.minLength(1), z.maxLength(db.FEEDBACK_MAX)),
+        }),
       )
       await db.addFeedback(env.DB, user, message)
       return noContent()

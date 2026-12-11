@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { describe, expect, it } from 'vite-plus/test'
+import { describe, expect, it, vi } from 'vite-plus/test'
 import worker, { handleApi, type Env } from './index'
 import { hashPassword } from './password'
 import { entry, profile } from './test/fixtures'
@@ -38,7 +38,11 @@ const fetchWorker = (env: Env, path: string, body: unknown, headers: Record<stri
   worker.fetch(
     new Request(`${BASE}${path}`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', Accept: 'application/json, text/event-stream', ...headers },
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json, text/event-stream',
+        ...headers,
+      },
       body: JSON.stringify(body),
     }),
     env,
@@ -83,7 +87,15 @@ describe('MCP write tools', () => {
     }>()
     expect(list.result.tools.map((x) => x.name)).toEqual(expect.arrayContaining(['add_food', 'log_weight']))
 
-    const food = { date: '2026-12-01', meal: 'lunch', name: 'Hummus', kcal: 300, protein: 10, carbs: 20, fat: 18 }
+    const food = {
+      date: '2026-12-01',
+      meal: 'lunch',
+      name: 'Hummus',
+      kcal: 300,
+      protein: 10,
+      carbs: 20,
+      fat: 18,
+    }
     await call(env, made.token, 'add_food', food)
     await call(env, made.token, 'log_weight', { date: '2026-12-01', kg: 80.5 })
     const diary = await (
@@ -98,7 +110,9 @@ describe('MCP write tools', () => {
 
   it('edit and delete what is already in the diary', async () => {
     const { env, api } = await setup()
-    await api('POST', '/api/entries', { entries: [entry('e1', { date: '2026-12-01', name: 'Hummus', kcal: 300 })] })
+    await api('POST', '/api/entries', {
+      entries: [entry('e1', { date: '2026-12-01', name: 'Hummus', kcal: 300 })],
+    })
     await api('PUT', '/api/weights/2026-12-01', { kg: 80 })
     const made = await (await api('POST', '/api/mcp-token', { write: true })).json<{ token: string }>()
     await call(env, made.token, 'update_food', { id: 'e1', kcal: 250, meal: 'dinner' })
@@ -153,7 +167,10 @@ describe('MCP', () => {
     const init = await (
       await fetchWorker(env, path, rpc('initialize', { protocolVersion: '2025-06-18', capabilities: {} }))
     ).json()
-    expect(init).toMatchObject({ id: 1, result: { protocolVersion: '2025-06-18', capabilities: { tools: {} } } })
+    expect(init).toMatchObject({
+      id: 1,
+      result: { protocolVersion: '2025-06-18', capabilities: { tools: {} } },
+    })
     expect((await fetchWorker(env, path, { jsonrpc: '2.0', method: 'notifications/initialized' })).status).toBe(202)
 
     const list = await (
@@ -178,9 +195,14 @@ describe('MCP', () => {
       }>()
       return res.result
     }
-    // No date: the latest day in the diary.
+    // No date: today in Israel. At 00:30 there it is still the 1st in UTC.
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2026-12-01T22:30:00Z'))
     const day = JSON.parse((await call('get_day', {})).content[0]!.text)
-    expect(day).toMatchObject({ date: '2026-12-02', meals: { lunch: [{ name: 'Rice', kcal: 200 }] } })
+    expect(day).toMatchObject({
+      date: '2026-12-02',
+      meals: { lunch: [{ name: 'Rice', kcal: 200 }] },
+    })
     const first = JSON.parse((await call('get_day', { date: '2026-12-01' })).content[0]!.text)
     expect(first.totals.kcal).toBe(300)
 
@@ -197,18 +219,24 @@ describe('MCP', () => {
     expect(weights).toEqual([{ date: '2026-12-01', kg: 70, trendKg: 70 }])
 
     expect((await call('get_day', { date: 'yesterday' })).isError).toBe(true)
+    vi.useRealTimers()
   })
 
   it('stops working once turned off or replaced', async () => {
     const { env, api } = await setup()
     const first = await newToken(api)
-    expect(await (await api('GET', '/api/mcp-token')).json()).toMatchObject({ createdAt: expect.any(Number) })
+    expect(await (await api('GET', '/api/mcp-token')).json()).toMatchObject({
+      createdAt: expect.any(Number),
+    })
     const second = await newToken(api)
     expect((await fetchWorker(env, `/mcp/${first}`, rpc('ping'))).status).toBe(401)
     expect((await fetchWorker(env, `/mcp/${second}`, rpc('ping'))).status).toBe(200)
     expect((await api('DELETE', '/api/mcp-token')).status).toBe(204)
     expect((await fetchWorker(env, `/mcp/${second}`, rpc('ping'))).status).toBe(401)
-    expect(await (await api('GET', '/api/mcp-token')).json()).toEqual({ createdAt: null, write: false })
+    expect(await (await api('GET', '/api/mcp-token')).json()).toEqual({
+      createdAt: null,
+      write: false,
+    })
   })
 
   it('stores only a hash of the token', async () => {
