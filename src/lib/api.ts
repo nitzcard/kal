@@ -14,10 +14,13 @@ type ApiFailure =
 
 export class ApiError extends Error {
   readonly failure: ApiFailure
-  constructor(failure: ApiFailure, message: string) {
+  /** The HTTP status the server answered with, when it answered. */
+  readonly status: number | undefined
+  constructor(failure: ApiFailure, message: string, status?: number) {
     super(message)
     this.name = 'ApiError'
     this.failure = failure
+    this.status = status
   }
 }
 
@@ -36,12 +39,12 @@ export async function api(method: string, path: string, body?: unknown): Promise
   } catch (e) {
     throw new ApiError('unreachable', e instanceof Error ? e.message : String(e))
   }
-  if (res.status === 401) throw new ApiError('signedOut', `${method} ${path}: 401`)
+  if (res.status === 401) throw new ApiError('signedOut', `${method} ${path}: 401`, 401)
   // A host without the API answers with the app's index.html (SPA fallback) or a 404.
   if (res.status === 404 || (res.ok && res.status !== 204 && !res.headers.get('Content-Type')?.includes('json'))) {
-    throw new ApiError('unreachable', `${method} ${path}: no API here`)
+    throw new ApiError('unreachable', `${method} ${path}: no API here`, res.status)
   }
-  if (!res.ok) throw new ApiError('server', `${method} ${path}: ${res.status}`)
+  if (!res.ok) throw new ApiError('server', `${method} ${path}: ${res.status}`, res.status)
   return res
 }
 
@@ -56,7 +59,7 @@ export async function signIn(username: string, password: string): Promise<SignIn
     if (!(e instanceof ApiError)) return 'error'
     if (e.failure === 'signedOut') return 'invalid'
     if (e.failure === 'unreachable') return 'unreachable'
-    return e.message.endsWith(': 429') ? 'locked' : 'error'
+    return e.status === 429 ? 'locked' : 'error'
   }
 }
 
@@ -70,8 +73,8 @@ export async function register(username: string, password: string): Promise<Regi
   } catch (e) {
     if (!(e instanceof ApiError)) return 'error'
     if (e.failure === 'unreachable') return 'unreachable'
-    if (e.message.endsWith(': 409')) return 'taken'
-    return e.message.endsWith(': 400') ? 'invalid' : 'error'
+    if (e.status === 409) return 'taken'
+    return e.status === 400 ? 'invalid' : 'error'
   }
 }
 
