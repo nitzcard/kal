@@ -43,7 +43,6 @@ export function Chat({
   question,
   data,
   agent,
-  onConfigure,
 }: {
   /** Asked once on open; omit for an open chat that waits for the person's own question. */
   question?: string
@@ -51,8 +50,6 @@ export function Chat({
   data: () => unknown
   /** Tools the model calls to look things up and change the diary, with the prompt that tells it how. */
   agent?: { system: () => string; tools: Agent['tools']; run: Agent['run'] }
-  /** Shows a key button above the input (the side panel). */
-  onConfigure?: () => void
 }) {
   const { t, lang } = useT()
   const settings = useStore((st) => st.settings)
@@ -112,8 +109,9 @@ export function Chat({
     // oxlint-disable-next-line react-hooks/exhaustive-deps -- runs once per open
   }, [])
 
+  // Follow the newest line; an empty chat stays where it is (the page starts at its top).
   useEffect(() => {
-    end.current?.scrollIntoView({ block: 'end' })
+    if (items.length || busy || error) end.current?.scrollIntoView({ block: 'end' })
   }, [items, busy, error, partial])
 
   return (
@@ -141,13 +139,8 @@ export function Chat({
             {error}
           </p>
         )}
-        <div ref={end} />
+        <div ref={end} className={s.end} />
       </div>
-      {onConfigure && (
-        <Button className="btn soft small" onPress={onConfigure}>
-          <Icon name="gear" size={16} /> {t('askKey')}
-        </Button>
-      )}
       <Form
         className={s.input}
         onSubmit={(e) => {

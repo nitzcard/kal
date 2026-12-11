@@ -1,6 +1,6 @@
 /**
  * The agent's tools: read slices of the diary and change what the app lets a person edit. One definition serves both
- * the MCP server (worker/mcp.ts, running on the database) and the in-app chat (src/components/AskPanel.tsx, running
+ * the MCP server (worker/mcp.ts, running on the database) and the in-app chat (src/pages/Ask.tsx, running
  * on the browser's store); each supplies its own `Ops`, the only part that differs. Every tool validates its arguments
  * and the rows it writes with the app's own schemas, and returns plain data the model reads.
  */

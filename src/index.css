@@ -274,7 +274,7 @@ p {
   }
 }
 
-/* The Ask AI button in the nav: a button, not a page link, so it opens the side panel. */
+/* The Ask AI page's nav item keeps its icon in the accent colour, to stand out. */
 .ask-nav .icon {
   color: var(--accent);
 }

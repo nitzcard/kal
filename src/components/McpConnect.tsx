@@ -13,7 +13,8 @@ const createdSchema = z.object({ token: z.string(), createdAt: z.number() })
 
 /**
  * Settings → MCP server: makes the MCP address (read-only, or also able to log food and weight if allowed here) (`/mcp/<token>`, worker/mcp.ts). The address is
- * shown once, right after it is made; the server keeps only a hash of it.
+ * shown once, right after it is made, with the steps to add it to Claude (web/desktop, and the Claude Code command), each
+ * shown in full with a copy button; the server keeps only a hash of it.
  */
 export function McpConnect() {
   const { t, lang } = useT()
@@ -69,18 +70,14 @@ export function McpConnect() {
       <p className="muted small">{t('mcpBody')}</p>
       {address ? (
         <>
-          <code className={s.address} dir="ltr">
-            {address}
-          </code>
+          {/* The menu names are Claude's own, in English: isolated so they read left to right in Hebrew too. */}
+          <p className="small">
+            {t('mcpWeb')} <bdi dir="ltr">Settings → Connectors → Add custom connector</bdi>. {t('mcpWebPaste')}
+          </p>
+          <CopyLine text={address} label={t('mcpCopy')} copy={copy} />
+          <p className="small">{t('mcpCode')}</p>
+          <CopyLine text={`claude mcp add --transport http kal ${address}`} label={t('mcpCopyCode')} copy={copy} />
           <p className="muted small">{t('mcpShownOnce')}</p>
-          <div className="row wrap">
-            <Button className="btn" onPress={() => void copy(address)}>
-              {t('mcpCopy')}
-            </Button>
-            <Button className="btn soft" onPress={() => void copy(`claude mcp add --transport http kal ${address}`)}>
-              {t('mcpCopyCode')}
-            </Button>
-          </div>
         </>
       ) : (
         createdAt !== null && (
@@ -111,5 +108,20 @@ export function McpConnect() {
         )}
       </div>
     </section>
+  )
+}
+
+/** Text to paste somewhere else, shown in full, with its copy button beside it. */
+function CopyLine({ text, label, copy }: { text: string; label: string; copy: (text: string) => Promise<void> }) {
+  const { t } = useT()
+  return (
+    <div className={s.line}>
+      <code className={s.address} dir="ltr">
+        {text}
+      </code>
+      <Button className="btn soft small" aria-label={label} onPress={() => void copy(text)}>
+        {t('mcpCopyShort')}
+      </Button>
+    </div>
   )
 }

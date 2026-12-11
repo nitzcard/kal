@@ -26,12 +26,12 @@
 }
 .input {
   position: sticky;
-  bottom: 0;
+  bottom: var(--ask-input-bottom, 0px); /* the Ask page lifts it above the floating nav */
   display: flex;
   align-items: center;
   gap: 6px;
   padding-block: 8px;
-  background: var(--surface);
+  background: var(--ask-input-bg, var(--surface));
 }
 .input > :first-child {
   flex: 1;
@@ -39,4 +39,9 @@
 
 .note {
   margin: 0;
+}
+
+/* Keeps the newest line clear of the input (and on the Ask page, the nav) when the log scrolls to it. */
+.end {
+  scroll-margin-bottom: calc(var(--ask-input-bottom, 0px) + 64px);
 }

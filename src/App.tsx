@@ -2,19 +2,17 @@ import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { I18nProvider, Link } from 'react-aria-components'
 import { useStore } from './store'
 import { useT } from './lib/i18n'
-import { addDays, todayKey } from './lib/date'
-import { dayReport, rangeReport } from './lib/insights'
+import { todayKey } from './lib/date'
 import { oneOf } from './lib/guards'
 import { focusPageTitle } from './lib/screenFocus'
 import { Icon } from './components/ui'
-import { Button } from './components/Button'
 import { ErrorBoundary } from './components/ErrorBoundary'
 import { Toaster } from './components/Toast'
-import { AskPanel } from './components/AskPanel'
 import { DiaryGate } from './components/DiaryGate'
 import Diary from './pages/Diary'
 import SettingsPage from './pages/Settings'
 import Docs from './pages/Docs'
+import Ask from './pages/Ask'
 
 // Chart-heavy pages load on first visit.
 const loadWeight = () => import('./pages/Weight')
@@ -24,8 +22,8 @@ const WeightPage = lazy(loadWeight)
 const Stats = lazy(loadStats)
 const Research = lazy(loadResearch)
 
-export type Tab = 'diary' | 'weight' | 'stats' | 'research' | 'settings'
-const TABS: Tab[] = ['diary', 'weight', 'stats', 'research', 'settings']
+export type Tab = 'diary' | 'weight' | 'stats' | 'research' | 'settings' | 'ask'
+const TABS: Tab[] = ['diary', 'weight', 'stats', 'research', 'settings', 'ask']
 
 // A shared link is `/research/<pmid>` (the server puts a preview in its head); the app itself routes on the hash.
 const sharedPath = /^\/research\/(\d+)\/?$/.exec(location.pathname)
@@ -52,7 +50,6 @@ export default function App() {
   const [date, setDate] = useState(todayKey)
   const [docs, setDocs] = useState(readDocs)
   const [study, setStudy] = useState(readStudy)
-  const [asking, setAsking] = useState(false)
 
   // An installed app can stay open for days: when it comes back after midnight,
   // move the diary from "yesterday" to the new today.
@@ -119,6 +116,7 @@ export default function App() {
       stats: 'navStats',
       research: 'navResearch',
       settings: 'navSettings',
+      ask: 'askNav',
     } as const
     document.title = `${t(page[tab])} · ${t('appName')}`
   }, [tab, t])
@@ -146,8 +144,16 @@ export default function App() {
     stats: t('navStats'),
     research: t('navResearch'),
     settings: t('navSettings'),
+    ask: t('askNav'),
   }
-  const icons = { diary: 'diary', weight: 'scale', stats: 'chart', research: 'book', settings: 'gear' } as const
+  const icons = {
+    diary: 'diary',
+    weight: 'scale',
+    stats: 'chart',
+    research: 'book',
+    settings: 'gear',
+    ask: 'sparkles',
+  } as const
 
   return (
     // Locale drives React Aria's RTL keyboard handling and its built-in strings.
@@ -164,22 +170,13 @@ export default function App() {
               href={`#/${k}`}
               // Signed out: only the sign-in (diary) and the public research tab work.
               isDisabled={signedOut && k !== 'diary' && k !== 'research'}
-              className={tab === k && docs === null ? 'nav-item on' : 'nav-item'}
+              className={`nav-item${k === 'ask' ? ' ask-nav' : ''}${tab === k && docs === null ? ' on' : ''}`}
               aria-current={tab === k && docs === null ? 'page' : undefined}
             >
               <Icon name={icons[k]} />
               <span>{labels[k]}</span>
             </Link>
           ))}
-          <Button
-            className="nav-item ask-nav"
-            isDisabled={signedOut}
-            onPress={() => setAsking(true)}
-            aria-haspopup="dialog"
-          >
-            <Icon name="sparkles" />
-            <span>{t('askNav')}</span>
-          </Button>
         </nav>
         <main className="main">
           <ErrorBoundary key={docs === null ? tab : 'docs'}>
@@ -206,22 +203,12 @@ export default function App() {
                   )}
                   {tab === 'research' && <Research pmid={study} />}
                   {tab === 'settings' && <SettingsPage />}
+                  {tab === 'ask' && <Ask goSettings={() => setTab('settings')} />}
                 </Suspense>
               </DiaryGate>
             )}
           </ErrorBoundary>
         </main>
-        <AskPanel
-          open={asking}
-          onClose={() => setAsking(false)}
-          title={t('askPanelTitle')}
-          goSettings={() => setTab('settings')}
-          data={() => {
-            const d = useStore.getState()
-            const today = todayKey()
-            return { today: dayReport(d, today), last90Days: rangeReport(d, addDays(today, -89), today) }
-          }}
-        />
         <Toaster />
       </div>
     </I18nProvider>

@@ -1,0 +1,24 @@
+/*
+ * The chat fills the screen: the log grows from the title down and the input stays at the bottom, resting on the
+ * floating nav on a phone (the bottom of the window on a wide screen), where the thumb reaches it.
+ * Set on .main, so its bottom padding and the chat's sticky input (src/components/AskSheet.module.css) share it.
+ */
+:global(.main):has(.page) {
+  --ask-input-bottom: calc(var(--nav-h) + 12px + env(safe-area-inset-bottom));
+  --ask-input-bg: var(--bg);
+  padding-bottom: var(--ask-input-bottom);
+}
+.page {
+  min-height: calc(100dvh - 12px - var(--ask-input-bottom));
+}
+.gear {
+  margin-inline-start: auto;
+}
+@media (min-width: 900px) {
+  :global(.main):has(.page) {
+    --ask-input-bottom: 0px;
+  }
+  .page {
+    min-height: calc(100dvh - 28px);
+  }
+}

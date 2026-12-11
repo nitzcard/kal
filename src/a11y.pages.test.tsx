@@ -68,7 +68,7 @@ async function open(hash: string, lang: 'en' | 'he') {
 }
 
 describe.each(['en', 'he'] as const)('axe, %s', (lang) => {
-  it.each(['diary', 'weight', 'stats', 'research', 'settings'])('%s page', async (page) => {
+  it.each(['diary', 'weight', 'stats', 'research', 'settings', 'ask'])('%s page', async (page) => {
     await open(`#/${page}`, lang)
     expect(await violations()).toEqual([])
   })

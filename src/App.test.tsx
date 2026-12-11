@@ -24,6 +24,15 @@ describe('App smoke test', () => {
     expect(await screen.findByText('Signed in as me')).toBeTruthy()
   })
 
+  it('opens Ask AI as its own page from the nav', async () => {
+    render(<App />)
+    expect((await screen.findAllByText('Breakfast')).length).toBeGreaterThan(0)
+    fireEvent.click(screen.getByRole('link', { name: 'Ask AI' }))
+    await vi.waitFor(() => expect(location.hash).toBe('#/ask'))
+    expect(await screen.findByRole('heading', { level: 1, name: 'Ask AI' })).toBeTruthy()
+    expect(screen.getByRole('textbox', { name: 'Your question' })).toBeTruthy()
+  })
+
   it('asks to sign in without a session, then loads the diary', async () => {
     let signedIn = false
     const server = fakeServer()
