@@ -1,8 +1,15 @@
-.address {
-  display: block;
-  padding: 10px 12px;
+/* The copy button sits inside the box, at its end. */
+.field {
+  display: flex;
+  align-items: flex-start;
+  gap: 4px;
+  padding: 4px 4px 4px 12px;
   border-radius: var(--radius-sm);
   background: var(--surface-2);
+}
+.address {
+  flex: 1;
+  padding: 6px 0;
   font-size: 0.8rem;
   word-break: break-all;
   user-select: all;

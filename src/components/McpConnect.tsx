@@ -7,6 +7,7 @@ import { claudeCodeCommand } from '../lib/mcpSetup'
 import { toast } from '../lib/toast'
 import { Button } from './Button'
 import { Switch } from './Switch'
+import { Icon } from './ui'
 import s from './McpConnect.module.css'
 
 const statusSchema = z.object({ createdAt: z.nullable(z.number()), write: z.boolean() })
@@ -58,9 +59,10 @@ export function McpConnect() {
   const copy = async (text: string) => {
     try {
       await navigator.clipboard.writeText(text)
-      toast(t('mcpCopied'))
+      return true
     } catch {
       toast(t('mcpFailed'))
+      return false
     }
   }
 
@@ -72,19 +74,9 @@ export function McpConnect() {
         <>
           <p className="muted small">{t('mcpShownOnce')}</p>
           <p className="small">{t('mcpForWeb')}</p>
-          <code className={s.address} dir="ltr">
-            {address}
-          </code>
-          <Button className="btn soft" onPress={() => void copy(address)}>
-            {t('mcpCopy')}
-          </Button>
+          <CopyField text={address} label={t('mcpCopy')} onCopy={copy} />
           <p className="small">{t('mcpForCode')}</p>
-          <code className={s.address} dir="ltr">
-            {claudeCodeCommand(address)}
-          </code>
-          <Button className="btn soft" onPress={() => void copy(claudeCodeCommand(address))}>
-            {t('mcpCopyCode')}
-          </Button>
+          <CopyField text={claudeCodeCommand(address)} label={t('mcpCopyCode')} onCopy={copy} />
         </>
       ) : (
         createdAt !== null && (
@@ -115,5 +107,35 @@ export function McpConnect() {
         )}
       </div>
     </section>
+  )
+}
+
+/** Text to copy, with the copy button inside the box; the icon turns to a check for a moment once copied. */
+function CopyField({
+  text,
+  label,
+  onCopy,
+}: {
+  text: string
+  label: string
+  onCopy: (text: string) => Promise<boolean>
+}) {
+  const { t } = useT()
+  const [copied, setCopied] = useState(false)
+  useEffect(() => {
+    const id = copied ? setTimeout(() => setCopied(false), 1500) : undefined
+    return () => clearTimeout(id)
+  }, [copied])
+  return (
+    <div className={s.field} dir="ltr">
+      <code className={s.address}>{text}</code>
+      <Button
+        className="icon-btn small"
+        aria-label={copied ? t('mcpCopied') : label}
+        onPress={() => void onCopy(text).then(setCopied)}
+      >
+        <Icon name={copied ? 'check' : 'copy'} size={18} />
+      </Button>
+    </div>
   )
 }

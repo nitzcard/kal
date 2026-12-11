@@ -24,6 +24,7 @@ export type IconName =
   | 'book'
   | 'share'
   | 'check'
+  | 'copy'
 
 const PATHS: Record<IconName, ReactNode> = {
   diary: <path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3V4Zm0 13a3 3 0 0 1 3-3h11M9 8h6" />,
@@ -52,6 +53,7 @@ const PATHS: Record<IconName, ReactNode> = {
   ),
   book: <path d="M12 6.5C10 5 7 4.5 3 5v13c4-.5 7 0 9 1.5 2-1.5 5-2 9-1.5V5c-4-.5-7 0-9 1.5Zm0 0v13" />,
   check: <path d="m5 12.5 4.5 4.5L19 7.5" />,
+  copy: <path d="M9 9h11v11H9V9Zm-4 6H4V4h11v1" />,
   share: <path d="M12 15V4m0 0L8 8m4-4 4 4M5 13v6h14v-6" />,
   bookmark: <path d="M6 4h12v17l-6-4-6 4Z" />,
   trash: <path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" />,
