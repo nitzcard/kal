@@ -84,7 +84,7 @@ describe.each(['en', 'he'] as const)('axe, %s', (lang) => {
   it('add-food sheet, every tab', async () => {
     await open('#/diary', lang)
     fireEvent.click(screen.getByRole('button', { name: lang === 'en' ? 'Add food' : 'הוספת מזון' }))
-    for (const tab of screen.getAllByRole('tab')) {
+    for (const tab of await screen.findAllByRole('tab')) {
       fireEvent.click(tab)
       expect(await violations()).toEqual([])
     }

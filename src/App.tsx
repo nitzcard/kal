@@ -10,17 +10,21 @@ import { ErrorBoundary } from './components/ErrorBoundary'
 import { Toaster } from './components/Toast'
 import { DiaryGate } from './components/DiaryGate'
 import Diary from './pages/Diary'
-import SettingsPage from './pages/Settings'
-import Docs from './pages/Docs'
-import Ask from './pages/Ask'
+import { loadAddFood, loadChat } from './lib/lazyParts'
 
-// Chart-heavy pages load on first visit.
+// Only the diary is in the first download; every other page loads on first visit (or in the background, below).
 const loadWeight = () => import('./pages/Weight')
 const loadStats = () => import('./pages/Stats')
 const loadResearch = () => import('./pages/Research')
+const loadSettings = () => import('./pages/Settings')
+const loadAsk = () => import('./pages/Ask')
 const WeightPage = lazy(loadWeight)
 const Stats = lazy(loadStats)
 const Research = lazy(loadResearch)
+const SettingsPage = lazy(loadSettings)
+const Ask = lazy(loadAsk)
+// The hidden docs viewer (and its Markdown renderer) is never fetched ahead.
+const Docs = lazy(() => import('./pages/Docs'))
 
 export type Tab = 'diary' | 'weight' | 'stats' | 'research' | 'settings' | 'ask'
 // Settings is always last; on wide screens it sits at the bottom of the side bar.
@@ -75,7 +79,19 @@ export default function App() {
 
   // Fetch the lazy pages once the app is up, so the first switch to one doesn't blank the screen (a flicker) while it loads.
   useEffect(() => {
-    const id = window.setTimeout(() => void Promise.all([loadWeight(), loadStats(), loadResearch()]), 1000)
+    const id = window.setTimeout(
+      () =>
+        void Promise.all([
+          loadAddFood(),
+          loadChat(),
+          loadWeight(),
+          loadStats(),
+          loadResearch(),
+          loadSettings(),
+          loadAsk(),
+        ]),
+      1000,
+    )
     return () => window.clearTimeout(id)
   }, [])
 
@@ -139,6 +155,12 @@ export default function App() {
     }
   }, [settings.theme])
 
+  const pageLoader = (
+    <div className="loader-screen" aria-busy="true">
+      <span className="loader" role="status" aria-label={t('loadingPage')} />
+    </div>
+  )
+
   const labels: Record<Tab, string> = {
     diary: t('navDiary'),
     weight: t('navWeight'),
@@ -182,16 +204,12 @@ export default function App() {
         <main className="main">
           <ErrorBoundary key={docs === null ? tab : 'docs'}>
             {docs !== null ? (
-              <Docs path={docs} />
+              <Suspense fallback={pageLoader}>
+                <Docs path={docs} />
+              </Suspense>
             ) : (
               <DiaryGate openSignedOut={tab === 'research'}>
-                <Suspense
-                  fallback={
-                    <div className="loader-screen" aria-busy="true">
-                      <span className="loader" role="status" aria-label={t('loadingPage')} />
-                    </div>
-                  }
-                >
+                <Suspense fallback={pageLoader}>
                   {tab === 'diary' && <Diary date={date} setDate={setDate} goSettings={() => setTab('settings')} />}
                   {tab === 'weight' && <WeightPage />}
                   {tab === 'stats' && (

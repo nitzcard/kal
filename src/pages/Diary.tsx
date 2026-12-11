@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState, type TouchEvent } from 'react'
+import { lazy, Suspense, useMemo, useRef, useState, type TouchEvent } from 'react'
 import { useStore } from '../store'
 import { useT } from '../lib/i18n'
 import { addDays, formatLong, todayKey } from '../lib/date'
@@ -6,7 +6,7 @@ import { computeTargets } from '../lib/tdee'
 import { MEALS, type FoodEntry, type Meal } from '../types'
 import { Icon, MacroBar, MacroLines, Ring } from '../components/ui'
 import { Sheet } from '../components/Sheet'
-import AddFood from './AddFood'
+import { loadAddFood } from '../lib/lazyParts'
 import { defaultMeal } from '../lib/meal'
 import { EditEntryForm } from './EntryForm'
 import { CopyForm } from './CopyForm'
@@ -18,6 +18,8 @@ import { PageTitle } from '../components/PageTitle'
 import { InstallBanner } from '../components/InstallBanner'
 import { AskSheet } from '../components/AskSheet'
 import { dayReport } from '../lib/insights'
+
+const AddFood = lazy(loadAddFood)
 
 const SWIPE_MIN = 60
 const EDGE = 24
@@ -339,7 +341,11 @@ export default function Diary({
       </Button>
 
       <Sheet tall open={adding !== null} onClose={() => setAdding(null)} title={t('addFood')}>
-        {adding && <AddFood date={date} initialMeal={adding} onDone={() => setAdding(null)} />}
+        {adding && (
+          <Suspense fallback={null}>
+            <AddFood date={date} initialMeal={adding} onDone={() => setAdding(null)} />
+          </Suspense>
+        )}
       </Sheet>
 
       <AskSheet

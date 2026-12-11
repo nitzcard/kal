@@ -112,10 +112,10 @@ describe('Diary meals', () => {
     expect(screen.getByRole('dialog')).toBeTruthy()
   })
 
-  it('keeps the add sheet open after adding, ready for the next food', () => {
+  it('keeps the add sheet open after adding, ready for the next food', async () => {
     renderDiary(todayKey())
     fireEvent.click(screen.getByRole('button', { name: 'Add to lunch' }))
-    fireEvent.click(screen.getByRole('tab', { name: 'Manual' }))
+    fireEvent.click(await screen.findByRole('tab', { name: 'Manual' }))
     for (const name of ['Apple', 'Pear']) {
       fireEvent.change(screen.getByRole('textbox', { name: 'Name' }), { target: { value: name } })
       fireEvent.change(screen.getByRole('textbox', { name: /Calories/ }), { target: { value: '50' } })
@@ -128,18 +128,17 @@ describe('Diary meals', () => {
     expect(useStore.getState().entries.map((e) => e.name)).toEqual(['Apple', 'Pear'])
   })
 
-  it('removes one food from the add sheet', () => {
+  it('removes one food from the add sheet', async () => {
     useStore.setState({ entries: [entry(addDays(todayKey(), -1))] })
     renderDiary(todayKey())
     fireEvent.click(screen.getByRole('button', { name: 'Add to lunch' }))
-    fireEvent.click(screen.getByRole('button', { name: /^Salmon/ }))
+    fireEvent.click(await screen.findByRole('button', { name: /^Salmon/ }))
     expect(useStore.getState().entries).toHaveLength(2)
     fireEvent.click(screen.getAllByRole('button', { name: /Remove one Salmon/ })[0]!)
     expect(useStore.getState().entries).toHaveLength(1)
   })
 
   it('searches Open Food Facts by itself in its own group, whatever else matches', async () => {
-    vi.useFakeTimers()
     const href = (u: unknown) => (typeof u === 'string' ? u : u instanceof URL ? u.href : '')
     const spy = vi.spyOn(globalThis, 'fetch').mockImplementation(async (url) =>
       href(url).includes('data.gov.il') && href(url).includes('q=humus')
@@ -152,7 +151,9 @@ describe('Diary meals', () => {
       spy.mock.calls.filter(([url]) => href(url).includes('openfoodfacts') && !href(url).includes('q=brands')).length
     renderDiary(todayKey())
     fireEvent.click(screen.getByRole('button', { name: 'Add to lunch' }))
-    fireEvent.click(screen.getByRole('tab', { name: 'Search' }))
+    // The add sheet's code loads on first open.
+    fireEvent.click(await screen.findByRole('tab', { name: 'Search' }))
+    vi.useFakeTimers()
     const box = screen.getByRole('searchbox')
     fireEvent.change(box, { target: { value: 'banana' } })
     await act(() => vi.advanceTimersByTimeAsync(2000))
@@ -187,7 +188,7 @@ describe('Diary meals', () => {
     )
     renderDiary(todayKey())
     fireEvent.click(screen.getByRole('button', { name: 'Add to lunch' }))
-    fireEvent.click(screen.getByRole('tab', { name: 'Search' }))
+    fireEvent.click(await screen.findByRole('tab', { name: 'Search' }))
     fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'humus' } })
     fireEvent.click(await screen.findByRole('button', { name: /Salad, humus, homemade/ }, { timeout: 3000 }))
     expect((await screen.findByRole('radio', { name: 'tbsp · 38 g' })).getAttribute('aria-checked')).toBe('true')

@@ -1,5 +1,6 @@
 import { execSync } from 'node:child_process'
 import react from '@vitejs/plugin-react'
+import optimizeLocales from '@react-aria/optimize-locales-plugin'
 import { defineConfig, lazyPlugins } from 'vite-plus'
 
 /** The app's version: the time of the commit being built, so rebuilding the same code doesn't change it. */
@@ -140,6 +141,11 @@ export default defineConfig({
     const { cloudflare } = await import('@cloudflare/vite-plugin')
     // The e2e tests (playwright.config.ts) run on their own throwaway local D1, not the one `npm run dev` keeps.
     const state = process.env.KAL_STATE_DIR
-    return [react(), cloudflare(state ? { persistState: { path: state } } : {})]
+    return [
+      // React Aria ships its built-in labels in 30-odd languages; the app speaks only Hebrew and English.
+      optimizeLocales.vite({ locales: ['he-IL', 'en-US'] }),
+      react(),
+      cloudflare(state ? { persistState: { path: state } } : {}),
+    ]
   }),
 })
