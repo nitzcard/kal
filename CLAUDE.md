@@ -10,7 +10,8 @@ Mobile-first calorie and macro diary with weight tracking. Hebrew (RTL) and Engl
 ## Commands
 
 - Dev: `npm run dev` (:5173) · Typecheck: `npm run typecheck` · Lint: `npm run lint` (zero warnings) · Format: `npm run fmt`
-- Tests: `npm test` · Everything: `npm run check`
+- Tests: `npm test` · E2E (Playwright, real browser): `npm run e2e` · Everything: `npm run check`
+- `npm run check` and pre-push don't run e2e (CI does). Run `npm run e2e` yourself after a UI change, before pushing
 
 Don't run `npm run check` yourself before committing: the commit gate (`.claude/hooks/gate-commands.txt`) already runs it and blocks the commit if it fails, and the edit hook checks each file as you go. Run it by hand only to reproduce a failure the gate or hook reported. In the report, say the gate passed (or paste what failed). If a test fails, fix the code, not the test.
 

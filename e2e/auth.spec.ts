@@ -1,0 +1,42 @@
+import { expect, newUser, t, test } from './fixtures'
+
+test('create an account, sign out and sign back in', async ({ page }) => {
+  const user = newUser()
+  await page.goto('/')
+  await page.getByRole('button', { name: t('register') }).click()
+  await page.getByRole('textbox', { name: t('username') }).fill(user.username)
+  await page.getByRole('textbox', { name: t('password') }).fill(user.password)
+  await page
+    .getByRole('main')
+    .getByRole('button', { name: t('register') })
+    .click()
+  await expect(page.getByRole('heading', { level: 1, name: t('navDiary') })).toBeVisible()
+
+  await page.getByRole('link', { name: t('navSettings') }).click()
+  await page.getByRole('button', { name: t('signOut') }).click()
+  await expect(page.getByRole('heading', { level: 1, name: t('signInTitle') })).toBeVisible()
+
+  await page.getByRole('textbox', { name: t('username') }).fill(user.username)
+  await page.getByRole('textbox', { name: t('password') }).fill('wrong-password')
+  await page
+    .getByRole('main')
+    .getByRole('button', { name: t('signIn') })
+    .click()
+  await expect(page.getByText(t('signInInvalid'))).toBeVisible()
+
+  await page.getByRole('textbox', { name: t('password') }).fill(user.password)
+  await page
+    .getByRole('main')
+    .getByRole('button', { name: t('signIn') })
+    .click()
+  // Back on the page it signed out from.
+  await expect(page.getByRole('button', { name: t('signOut') })).toBeVisible()
+})
+
+test('a signed-out visitor sees the sign-in form, and only Research is open', async ({ page }) => {
+  await page.goto('/')
+  await expect(page.getByRole('heading', { level: 1, name: t('signInTitle') })).toBeVisible()
+  const nav = page.getByRole('navigation')
+  await expect(nav.getByRole('link', { name: t('navResearch') })).toBeEnabled()
+  await expect(nav.getByRole('link', { name: t('navSettings') })).toBeDisabled()
+})

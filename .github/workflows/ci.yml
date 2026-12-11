@@ -21,3 +21,23 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run check
+
+  # End-to-end tests (e2e/, playwright.config.ts): the real app and Worker on a fresh local D1, on desktop and phones.
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run e2e
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-report
+          path: playwright-report
+          retention-days: 7

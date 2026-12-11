@@ -26,6 +26,10 @@ dist-ssr
 coverage
 .vitest/
 
+# Playwright e2e output
+test-results
+playwright-report
+
 .claude/fix-mode
 
 # Secrets (never commit)

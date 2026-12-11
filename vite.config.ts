@@ -23,7 +23,16 @@ export default defineConfig({
     singleQuote: true,
     semi: false,
     printWidth: 120,
-    ignorePatterns: ['dist', 'coverage', '.claude', '.agents', 'package-lock.json', 'skills-lock.json'],
+    ignorePatterns: [
+      'dist',
+      'coverage',
+      'test-results',
+      'playwright-report',
+      '.claude',
+      '.agents',
+      'package-lock.json',
+      'skills-lock.json',
+    ],
   },
   test: {
     environment: 'jsdom',
@@ -103,7 +112,7 @@ export default defineConfig({
       ],
       'vite-plus/prefer-vite-plus-imports': 'error',
     },
-    ignorePatterns: ['dist', 'coverage', '.claude', '.agents', 'node_modules'],
+    ignorePatterns: ['dist', 'coverage', 'test-results', 'playwright-report', '.claude', '.agents', 'node_modules'],
     overrides: [
       {
         files: ['**/*.test.ts', '**/*.test.tsx'],
@@ -129,6 +138,8 @@ export default defineConfig({
     // app. Unit tests don't need it: the Worker's tests use an in-memory SQLite instead.
     if (process.env.VITEST) return [react()]
     const { cloudflare } = await import('@cloudflare/vite-plugin')
-    return [react(), cloudflare()]
+    // The e2e tests (playwright.config.ts) run on their own throwaway local D1, not the one `npm run dev` keeps.
+    const state = process.env.KAL_STATE_DIR
+    return [react(), cloudflare(state ? { persistState: { path: state } } : {})]
   }),
 })

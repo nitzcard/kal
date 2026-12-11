@@ -15,6 +15,7 @@
     "test": "vp test run",
     "test:watch": "vp test",
     "coverage": "vp test run --coverage",
+    "e2e": "playwright test",
     "check": "vp check && vp lint --deny-warnings && vp test run && vp build",
     "prepare": "vp config",
     "db:migrate:local": "wrangler d1 migrations apply kal --local",
@@ -39,6 +40,7 @@
   "devDependencies": {
     "@cloudflare/vite-plugin": "^1.72.1",
     "@cloudflare/workers-types": "^5.20261202.1",
+    "@playwright/test": "^1.63.0",
     "@testing-library/react": "^16.3.3",
     "@types/node": "^24.19.2",
     "@types/react": "^19.3.0",

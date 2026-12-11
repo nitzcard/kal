@@ -13,6 +13,7 @@ npm run build    # app in dist/client, Worker in dist/kal
 npm run deploy   # apply D1 migrations, then deploy to Cloudflare Workers (pushing to main deploys too)
 npm run user -- add dana   # reset a password or add an account by hand (see "Managing accounts")
 npm run check    # format + lint + typecheck + tests + build — the same gate CI runs (staged files are also formatted/linted on commit, and `git push` runs the whole check first)
+npm run e2e      # end-to-end tests in a real browser (first time: npx playwright install chromium)
 ```
 
 ## Quality gates
@@ -20,6 +21,7 @@ npm run check    # format + lint + typecheck + tests + build — the same gate C
 - **TypeScript** in strict mode plus `noUncheckedIndexedAccess`, `noImplicitReturns` and `noImplicitOverride`.
 - **Runtime validation** (`src/schema.ts`, zod): everything that crosses a trust boundary (API requests on the server, the diary as it arrives in the app, backup files, AI responses) is parsed. Bad rows are dropped one at a time, so one corrupt record never breaks the app or wipes the rest. Forms validate with the same schemas, so they can't save what would be dropped on reload.
 - **Tests** (Vitest + Testing Library, `*.test.ts(x)` next to the code): TDEE math, date handling across DST, AI/Open Food Facts parsing, backup import, store sanitizing, and an app smoke test. `npm run test:watch` while developing, `npm run coverage` for a report.
+- **End-to-end tests** (Playwright, `e2e/*.spec.ts`, `playwright.config.ts`): the real app and Worker under `vp dev` on port 5174, with a fresh local D1 each run (`.wrangler/e2e`, chosen by `KAL_STATE_DIR` in `vite.config.ts`), so `npm run dev`'s data is untouched. Every test signs up a new account (from its own made-up address, since the server allows only 5 sign-ups per address). The internet is cut off and the outside services are mocked in `e2e/fixtures.ts` (Ministry of Health search, Open Food Facts, the free AI). They cover sign up / sign out / sign in, adding food by search and by Describe, editing and removing the added rows, the barcode button, copying a meal and a day, the menu (Settings last, the + button clear of it) and Ask AI, each on desktop Chrome, iPhone SE, iPhone 17 and Galaxy S25+ (phones are emulated in Chromium). Labels come from `src/lib/i18n.ts` (Hebrew). CI runs them in their own job; `git push` does not (about 1.5 minutes), so run `npm run e2e` before pushing a UI change. A failed CI run uploads the Playwright report.
 - **Toolchain**: [Vite+](https://viteplus.dev) (`vp`) — dev/build, Vitest, oxlint and oxfmt, all configured in `vite.config.ts`. `npm run fmt` to format.
 - **Lint** (oxlint via `vp lint`, `--deny-warnings`): correctness rules plus hooks deps, no `any`, no in-place `sort`/`reverse`, no import cycles.
 - **Resilience**: error boundaries (root + per tab), timeouts on every network call, abortable searches, saves that run in order and reload from the server on failure, and settings kept in step across tabs.
@@ -192,5 +194,6 @@ Run it yourself with `npm run research -- --dry-run` (print only), `--local` (lo
 - `src/components/DiaryGate.tsx` — loading / sign-in / retry screens until the diary has loaded
 - `worker/` — the API: routes (`index.ts`), sign-in and sessions (`auth.ts`, `password.ts`), D1 queries (`db.ts`); tests run the real SQL on Node's built-in SQLite (`worker/test/memoryD1.ts`)
 - `migrations/` — D1 schema
+- `e2e/` — Playwright end-to-end tests; `e2e/fixtures.ts` holds the mocks and the signed-in page
 - `src/pages/*` — Diary, AddFood, Weight, Stats, Research, Settings
 - `scripts/research.ts` / `scripts/researchLib.ts` — the daily research job (network and storing / pure filtering, parsing and SQL, unit-tested)

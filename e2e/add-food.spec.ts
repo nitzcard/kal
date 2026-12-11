@@ -1,0 +1,50 @@
+import { addHummus, EGGS, expect, HUMMUS, openAddFood, t, test } from './fixtures'
+
+test('search a food, add it, and see it in the diary', async ({ signedIn: page }) => {
+  const sheet = await addHummus(page)
+  await expect(sheet.getByRole('status').filter({ hasText: HUMMUS.name })).toBeVisible()
+  await sheet.getByRole('button', { name: t('close') }).click()
+
+  const main = page.getByRole('main')
+  await expect(main.getByRole('button', { name: new RegExp(`^${HUMMUS.name}`) })).toBeVisible()
+  await expect(main.getByText('1,750')).toBeVisible()
+
+  // Still there after a reload: it was saved to the server.
+  await page.reload()
+  await expect(page.getByRole('main').getByRole('button', { name: new RegExp(`^${HUMMUS.name}`) })).toBeVisible()
+})
+
+test('edit and remove an added food from its row', async ({ signedIn: page }) => {
+  const sheet = await addHummus(page)
+  const row = sheet.getByRole('button', { name: `${t('editEntry')}: ${HUMMUS.name}` })
+
+  await row.click()
+  const edit = page.getByRole('dialog', { name: t('editEntry') })
+  await edit.getByRole('textbox', { name: t('calories') }).fill('300')
+  await edit.getByRole('button', { name: t('save') }).click()
+  await expect(edit).toBeHidden()
+  await expect(row).toContainText('300')
+
+  await sheet.getByRole('button', { name: t('removeFood', { name: HUMMUS.name }), exact: true }).click()
+  await expect(row).toBeHidden()
+  await sheet.getByRole('button', { name: t('close') }).click()
+  await expect(page.getByRole('main').getByRole('button', { name: new RegExp(`^${HUMMUS.name}`) })).toBeHidden()
+})
+
+test('describe a meal, let the AI estimate it, and add it', async ({ signedIn: page }) => {
+  const sheet = await openAddFood(page)
+  await sheet.getByRole('tab', { name: t('tabAi') }).click()
+  await sheet.getByRole('textbox', { name: t('aiLabel') }).fill('2 ביצים מקושקשות')
+  await sheet.getByRole('button', { name: t('aiEstimate') }).click()
+  await expect(sheet.getByRole('checkbox', { name: EGGS.name })).toBeChecked()
+  await sheet.getByRole('button', { name: new RegExp(`^${t('aiAddSelected', { n: 1 })}`) }).click()
+  await expect(sheet.getByRole('button', { name: `${t('editEntry')}: ${EGGS.name}` })).toBeVisible()
+})
+
+test('the barcode button is on the search tab and opens the scanner', async ({ signedIn: page }) => {
+  const sheet = await openAddFood(page)
+  const scan = sheet.getByRole('button', { name: t('scan') })
+  await expect(scan).toBeVisible()
+  await scan.click()
+  await expect(page.getByRole('dialog', { name: t('scan') })).toBeVisible()
+})
