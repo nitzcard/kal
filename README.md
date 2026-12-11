@@ -57,23 +57,19 @@ The `kal` D1 database already exists (`wrangler.jsonc`). The GitHub deploy appli
 
 **Ask from Claude or another AI app (MCP)** — **Settings → MCP server** makes a private address, `https://<your-app>/mcp/<token>`, shown once (copy it then). Add it in the AI app as a custom connector (in Claude: Settings → Connectors → Add custom connector, address only, no sign-in). The address belongs to one account: it can only ever see and change that person's diary. It is read-only unless you switch on **Allow changing the diary** before creating it; then the app also gets the change tools below. The switch is stored per address (`mcp_tokens.can_write`), so a new address starts from whatever the switch says; the AI app is told to ask before changing anything you didn't ask for. Making a new address turns the old one off, and **Turn off** ends access. The server keeps only a SHA-256 of the token (`mcp_tokens` table); the address also works as `/mcp` with `Authorization: Bearer <token>`.
 
-**How to add it to Claude** (copy-paste)
+**How to add it to Claude** (copy-paste). Settings → MCP server shows these same steps, with your address already filled in (the command comes from `src/lib/mcpSetup.ts`; `mcpSetup.test.ts` checks it matches the one below).
 
-1. In Kal: **Settings → Connect an AI app** → **Create connection address** → **Copy address** (for Claude web/desktop) or **Copy Claude Code command** (ready to paste in the terminal). Tick **Allow changing the diary** first only if Claude should also log food and weight.
-2. Claude on the web or desktop: **Settings → Connectors → Add custom connector**. Name: `Kal`. Paste the address. **Add**. Then enable Kal in the chat's tools menu.
-3. Claude Code: paste the copied command in the terminal. By hand, it is (with your address in place of `PASTE_ADDRESS_HERE`):
+1. In Kal: **Settings → MCP server** → tick **Allow changing the diary** first only if Claude should also log food and weight → **Create connection address**.
+2. Claude web or desktop: **Settings → Connectors → Add custom connector**. Name: `Kal`. Paste the address (**Copy address**). Then enable Kal in the chat's tools menu.
+3. Claude Code or another terminal harness: paste in the terminal (**Copy command**):
 
 ```bash
 claude mcp add --transport http kal PASTE_ADDRESS_HERE
 ```
 
-Check it:
+Check it with `claude mcp list`. Keep it out of the repo (no `--scope project`): the address is a secret.
 
-```bash
-claude mcp list
-```
-
-Keep it out of the repo (no `--scope project`): the address is a secret. 4. Test by asking Claude: `What did I eat today?`
+4. Test by asking Claude: `What did I eat today?`
 
 - Server: `worker/mcp.ts`, the MCP Streamable HTTP transport without sessions or streaming (POST only; JSON answers).
 - Tools are defined once in `src/lib/tools.ts` and shared with the in-app chat; each returns a slice, never the whole diary, and every food in a result carries its `id` so it can be edited. Each validates its arguments, and what it writes, with the app's own schemas.
