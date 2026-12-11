@@ -59,9 +59,9 @@ The `kal` D1 database already exists (`wrangler.jsonc`). The GitHub deploy appli
 
 **How to add it to Claude** (copy-paste)
 
-1. In Kal: **Settings → Connect an AI app** → **Create connection address** → **Copy address**. Tick **Allow changing the diary** first only if Claude should also log food and weight.
+1. In Kal: **Settings → Connect an AI app** → **Create connection address** → **Copy address** (for Claude web/desktop) or **Copy Claude Code command** (ready to paste in the terminal). Tick **Allow changing the diary** first only if Claude should also log food and weight.
 2. Claude on the web or desktop: **Settings → Connectors → Add custom connector**. Name: `Kal`. Paste the address. **Add**. Then enable Kal in the chat's tools menu.
-3. Claude Code: paste this in the terminal, with your address in place of `PASTE_ADDRESS_HERE`:
+3. Claude Code: paste the copied command in the terminal. By hand, it is (with your address in place of `PASTE_ADDRESS_HERE`):
 
 ```bash
 claude mcp add --transport http kal PASTE_ADDRESS_HERE

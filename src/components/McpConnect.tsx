@@ -54,9 +54,9 @@ export function McpConnect() {
       setAddress('')
       setCreatedAt(null)
     })
-  const copy = async () => {
+  const copy = async (text: string) => {
     try {
-      await navigator.clipboard.writeText(address)
+      await navigator.clipboard.writeText(text)
       toast(t('mcpCopied'))
     } catch {
       toast(t('mcpFailed'))
@@ -73,9 +73,14 @@ export function McpConnect() {
             {address}
           </code>
           <p className="muted small">{t('mcpShownOnce')}</p>
-          <Button className="btn" onPress={() => void copy()}>
-            {t('mcpCopy')}
-          </Button>
+          <div className="row wrap">
+            <Button className="btn" onPress={() => void copy(address)}>
+              {t('mcpCopy')}
+            </Button>
+            <Button className="btn soft" onPress={() => void copy(`claude mcp add --transport http kal ${address}`)}>
+              {t('mcpCopyCode')}
+            </Button>
+          </div>
         </>
       ) : (
         createdAt !== null && (
