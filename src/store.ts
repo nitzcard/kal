@@ -3,6 +3,7 @@ import { createJSONStorage, persist } from 'zustand/middleware'
 import type { DataSnapshot, FoodEntry, Profile, SavedFood, Settings, WeightEntry } from './types'
 import { api, ApiError, signOut as signOutRequest } from './lib/api'
 import { isRecord } from './lib/guards'
+import { createSaveQueue, type SaveRequest } from './lib/saveQueue'
 import {
   BACKUP_APP,
   dedupeEntries,
@@ -104,42 +105,39 @@ export function sanitizePersisted(persisted: unknown): PersistedState & DataSnap
 
 /*
  * Saving: the diary is shown from memory and the server is the only copy. Each edit updates the screen at once and
- * queues its request; requests run one at a time, in order, so an add is saved before its edit. When a save fails,
- * the diary is reloaded from the server, so the screen never shows something that wasn't saved. A reload asked for
- * while saves are queued waits for them, so it can't bring back a row that is about to be deleted.
+ * queues its request (./lib/saveQueue: in order, kept through offline spells and app restarts). When a save fails
+ * for good, the diary is reloaded from the server, so the screen never shows something that wasn't saved. A reload
+ * asked for while saves are being sent waits for them, so it can't bring back a row that is about to be deleted.
  */
-let queue: Promise<void> = Promise.resolve()
-let queued = 0
 let reloadAfterSaves = false
+/** Longest a sign-out waits for pending saves. */
+const SIGN_OUT_WAIT_MS = 5_000
 /** Saves ever started; a load that sees this change while in flight knows its answer may be stale. */
 let savesStarted = 0
 /** Loads ever started; only the latest one may apply its answer. */
 let loads = 0
 
-function save(request: () => Promise<unknown>) {
-  queued++
+const saves = createSaveQueue({
+  currentUser: () => useStore.getState().user,
+  onFailed: (e) => {
+    reloadAfterSaves = true
+    useStore.setState((s) => ({
+      saveErrors: s.saveErrors + 1,
+      ...(e instanceof ApiError && e.failure === 'signedOut' ? { status: 'signedOut' as const } : {}),
+    }))
+  },
+  onIdle: () => {
+    if (reloadAfterSaves) void useStore.getState().load()
+  },
+})
+
+function save(request: SaveRequest) {
   savesStarted++
-  queue = queue
-    .then(request)
-    .then(
-      () => {},
-      (e: unknown) => {
-        console.warn('Save failed', e)
-        reloadAfterSaves = true
-        useStore.setState((s) => ({
-          saveErrors: s.saveErrors + 1,
-          ...(e instanceof ApiError && e.failure === 'signedOut' ? { status: 'signedOut' as const } : {}),
-        }))
-      },
-    )
-    .finally(() => {
-      queued--
-      if (queued === 0 && reloadAfterSaves) void useStore.getState().load()
-    })
+  saves.add(request, useStore.getState().user)
 }
 
-/** Resolves once every save queued so far has finished (or failed). */
-export const savesSettled = (): Promise<void> => queue
+/** Resolves once every save queued so far has been sent (or failed), or is held for an account not signed in. */
+export const savesSettled = (): Promise<void> => saves.settled()
 
 /** The preferences that live on the account too; API keys never leave the browser. */
 const syncedSettings = ({ lang, theme, provider, models }: Settings) => ({ lang, theme, provider, models })
@@ -174,7 +172,7 @@ export const useStore = create<State>()(
       user: null,
       saveErrors: 0,
       load: async () => {
-        if (queued > 0) {
+        if (saves.busy()) {
           reloadAfterSaves = true
           return
         }
@@ -192,12 +190,19 @@ export const useStore = create<State>()(
           // An edit made while this was loading is newer than what arrived: load again once it is saved (or now,
           // if it already is), so the screen never goes back to the older diary.
           if (savesStarted !== savesBefore) {
-            if (queued > 0) reloadAfterSaves = true
+            if (saves.busy()) reloadAfterSaves = true
             else await get().load()
             return
           }
           const { entries, weights, profile, foods } = sanitizePersisted(body)
           const user = isRecord(body) && typeof body.user === 'string' ? body.user : null
+          if (user !== null && saves.hasPendingFor(user)) {
+            // Edits this account made offline, possibly before the app was closed: send them, then load again.
+            set({ user })
+            reloadAfterSaves = true
+            saves.resume()
+            return
+          }
           const remote = syncedSettingsSchema.safeParse(isRecord(body) ? body.settings : null)
           if (remote.success && Object.keys(remote.data).length > 0) {
             // The account's preferences win over this browser's; keys stay as they are here.
@@ -215,6 +220,8 @@ export const useStore = create<State>()(
             )
           }
           set({ entries, weights, profile, foods, user, status: 'ready' })
+          // Drops any edits still waiting for another account.
+          saves.resume()
         } catch (e) {
           if (load !== loads) return
           console.warn('Loading the diary failed', e)
@@ -231,7 +238,7 @@ export const useStore = create<State>()(
         // The server caps one request at 200 entries.
         for (let i = 0; i < e.length; i += 200) {
           const entries = e.slice(i, i + 200)
-          save(() => api('POST', '/api/entries', { entries }))
+          save({ method: 'POST', path: '/api/entries', body: { entries } })
         }
       },
       updateEntry: (id, patch) => {
@@ -239,51 +246,55 @@ export const useStore = create<State>()(
         if (!old) return
         const next = { ...old, ...patch, id }
         set((s) => ({ entries: s.entries.map((x) => (x.id === id ? next : x)) }))
-        save(() => api('POST', '/api/entries', { entries: [next] }))
+        save({ method: 'POST', path: '/api/entries', body: { entries: [next] } })
       },
       deleteEntry: (id) => {
         set((s) => ({ entries: s.entries.filter((x) => x.id !== id) }))
-        save(() => api('DELETE', `/api/entries/${encodeURIComponent(id)}`))
+        save({ method: 'DELETE', path: `/api/entries/${encodeURIComponent(id)}` })
       },
       saveFood: (food) => {
         set((s) => ({ foods: [food, ...s.foods.filter((f) => f.id !== food.id)] }))
-        save(() => api('POST', '/api/foods', { food }))
+        save({ method: 'POST', path: '/api/foods', body: { food } })
       },
       deleteFood: (id) => {
         set((s) => ({ foods: s.foods.filter((f) => f.id !== id) }))
-        save(() => api('DELETE', `/api/foods/${encodeURIComponent(id)}`))
+        save({ method: 'DELETE', path: `/api/foods/${encodeURIComponent(id)}` })
       },
       setWeight: (date, kg) => {
         set((s) => ({ weights: [...s.weights.filter((w) => w.date !== date), { date, kg }].toSorted(byDate) }))
-        save(() => api('PUT', `/api/weights/${date}`, { kg }))
+        save({ method: 'PUT', path: `/api/weights/${date}`, body: { kg } })
       },
       deleteWeight: (date) => {
         set((s) => ({ weights: s.weights.filter((w) => w.date !== date) }))
-        save(() => api('DELETE', `/api/weights/${date}`))
+        save({ method: 'DELETE', path: `/api/weights/${date}` })
       },
       setProfile: (profile) => {
         set({ profile })
-        save(() => api('PUT', '/api/profile', { profile }))
+        save({ method: 'PUT', path: '/api/profile', body: { profile } })
       },
       setSettings: (patch) => {
         const before = syncedSettings(get().settings)
         set((s) => ({ settings: { ...s.settings, ...patch } }))
         const mine = syncedSettings(get().settings)
         if (get().status === 'ready' && JSON.stringify(mine) !== JSON.stringify(before))
-          save(() => api('PUT', '/api/settings', { settings: mine }))
+          save({ method: 'PUT', path: '/api/settings', body: { settings: mine } })
       },
       importData: (d) => {
         const weights = d.weights.toSorted(byDate)
         set({ entries: d.entries, weights, profile: d.profile, ...(d.foods ? { foods: d.foods } : {}) })
-        save(() => api('POST', '/api/import', { app: BACKUP_APP, ...d, weights, mode: 'replace' }))
+        save({ method: 'POST', path: '/api/import', body: { app: BACKUP_APP, ...d, weights, mode: 'replace' } })
       },
       resetData: () => {
         set({ entries: [], weights: [], foods: [], profile: null })
-        save(() => api('POST', '/api/import', { entries: [], weights: [], foods: [], profile: null, mode: 'replace' }))
+        save({
+          method: 'POST',
+          path: '/api/import',
+          body: { entries: [], weights: [], foods: [], profile: null, mode: 'replace' },
+        })
       },
       signOut: async () => {
-        // Let pending edits reach the server while the session still works.
-        await queue
+        // Let pending edits reach the server while the session still works (offline, they wait for this account).
+        await Promise.race([saves.settled(), new Promise((resolve) => setTimeout(resolve, SIGN_OUT_WAIT_MS))])
         try {
           await signOutRequest()
         } catch (e) {

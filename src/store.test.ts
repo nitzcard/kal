@@ -207,6 +207,42 @@ describe('saving to the server', () => {
     expect(useStore.getState().saveErrors).toBe(1)
   })
 
+  it('keeps edits made offline and saves them once back online', async () => {
+    const server = fakeServer({ entries: [egg('kept')] })
+    await useStore.getState().load()
+    let online = false
+    server.intercept((method) => {
+      if (!online && method !== 'GET') throw new TypeError('Failed to fetch')
+      return undefined
+    })
+    useStore.getState().addEntries([egg('offline')])
+    useStore.getState().updateEntry('offline', { kcal: 90 })
+    await vi.waitFor(() => expect(server.calls).toContain('POST /api/entries'))
+    expect(useStore.getState().entries.map((e) => e.id)).toEqual(['kept', 'offline'])
+    online = true
+    await new Promise((resolve) => setTimeout(resolve, 20)) // let the failed try settle into its pause
+    window.dispatchEvent(new Event('online'))
+    await vi.waitFor(() => expect(server.entries.find((e) => e.id === 'offline')?.kcal).toBe(90))
+    await savesSettled()
+    expect(useStore.getState().entries.map((e) => e.id)).toEqual(['kept', 'offline'])
+    expect(useStore.getState().saveErrors).toBe(0)
+  })
+
+  it('sends edits kept from before the app was closed, then shows the diary', async () => {
+    const server = fakeServer()
+    localStorage.setItem(
+      'kal-pending-saves',
+      JSON.stringify([{ method: 'POST', path: '/api/entries', body: { entries: [egg('saved later')] }, user: 'me' }]),
+    )
+    // The line is read when the store starts, so start a fresh one.
+    vi.resetModules()
+    const fresh = await import('./store')
+    await fresh.useStore.getState().load()
+    await vi.waitFor(() => expect(fresh.useStore.getState().status).toBe('ready'))
+    expect(server.calls).toEqual(['GET /api/diary', 'POST /api/entries', 'GET /api/diary'])
+    expect(fresh.useStore.getState().entries.map((e) => e.id)).toEqual(['saved later'])
+  })
+
   it('a failed save after the session expired asks to sign in', async () => {
     fakeServer().intercept((method) => (method === 'PUT' ? new Response(null, { status: 401 }) : undefined))
     useStore.setState({ status: 'ready' })
