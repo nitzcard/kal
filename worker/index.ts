@@ -43,7 +43,7 @@ async function readBody<T>(req: Request, schema: z.ZodMiniType<T>): Promise<T> {
 }
 
 /** Least time between two refresh requests: the job takes many minutes, so a second press would only queue another. */
-export const REFRESH_GAP_MS = 15 * 60_000
+const REFRESH_GAP_MS = 15 * 60_000
 
 /** Asks GitHub to run the Research workflow now; the job itself stores the studies and the finish time. */
 async function startResearchJob(env: Env): Promise<boolean> {

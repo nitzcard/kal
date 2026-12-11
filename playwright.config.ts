@@ -1,7 +1,8 @@
 import { defineConfig, devices } from '@playwright/test'
 
 /**
- * End-to-end tests (e2e/): the real app and Worker under `vp dev`, with a fresh local D1 each run. Outside services
+ * End-to-end tests (e2e/): the built app and Worker under `vp preview` (much faster than `vp dev`, which
+ * compiles each file on first request), with a fresh local D1 each run. Outside services
  * (food databases, the AI) are mocked in e2e/fixtures.ts. Run with `npm run e2e`; CI runs them on every push.
  */
 const PORT = 5174
@@ -12,6 +13,8 @@ export default defineConfig({
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
+  // The tests mostly wait on the browser and the server, so more workers than the CI runner's 2 cores still pay off.
+  workers: process.env.CI ? 4 : undefined,
   reporter: process.env.CI ? [['list'], ['html', { open: 'never' }]] : 'list',
   use: {
     baseURL: `http://localhost:${PORT}`,
@@ -35,7 +38,7 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: `rm -rf ${STATE} && wrangler d1 migrations apply kal --local --persist-to ${STATE} && vp dev --port ${PORT} --strictPort`,
+    command: `rm -rf ${STATE} && wrangler d1 migrations apply kal --local --persist-to ${STATE} && vp build && vp preview --port ${PORT} --strictPort`,
     env: { KAL_STATE_DIR: STATE },
     url: `http://localhost:${PORT}`,
     reuseExistingServer: !process.env.CI,
