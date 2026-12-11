@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vite-plus/test'
-import type { ResearchPaper } from '../schema'
-import type { FoodEntry, Profile } from '../types'
-import { ALL_TOOLS, READ_ONLY_TOOLS, type Diary, type Ops } from './tools'
+import type { ResearchPaper } from '../../schema'
+import type { FoodEntry, Profile } from '../../types'
+import { ALL_TOOLS, READ_ONLY_TOOLS, type Diary, type Ops } from '.'
 
 const e = (id: string, over: Partial<FoodEntry> = {}): FoodEntry => ({
   id,
