@@ -87,7 +87,14 @@ export function McpConnect() {
       <Switch checked={write} onChange={setWrite} disabled={busy}>
         {t('mcpWrite')}
       </Switch>
-      <p className="muted small">{write ? t('mcpWriteOn') : t('mcpWriteOff')}</p>
+      <div className={s.hint} aria-live="polite">
+        <p className="muted small" hidden={!write}>
+          {t('mcpWriteOn')}
+        </p>
+        <p className="muted small" hidden={write}>
+          {t('mcpWriteOff')}
+        </p>
+      </div>
       <div className="row wrap">
         <Button className="btn soft" isDisabled={busy} onPress={() => void create()}>
           {createdAt === null ? t('mcpCreate') : t('mcpNew')}

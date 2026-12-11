@@ -7,3 +7,16 @@
   word-break: break-all;
   user-select: all;
 }
+
+/* Both explanations share one cell, so the longer one reserves the height and the page doesn't jump on toggle. */
+.hint {
+  display: grid;
+}
+.hint > p {
+  grid-area: 1 / 1;
+  margin: 0;
+}
+.hint > p[hidden] {
+  display: block;
+  visibility: hidden;
+}
