@@ -8,6 +8,7 @@ import { HOME_TIME_ZONE, todayIn } from '../src/lib/date'
 import { toolsFor, type Ops } from '../src/lib/tools'
 import { hex, sha256 } from './auth'
 import * as db from './db'
+import { json } from './http'
 
 const PROTOCOL_VERSIONS = ['2025-11-25', '2025-06-18', '2025-03-26']
 
@@ -63,8 +64,6 @@ type Id = string | number | null
 type Access = { user: string; write: boolean }
 const reply = (id: Id, result: unknown) => ({ jsonrpc: '2.0', id, result })
 const fail = (id: Id, code: number, message: string) => ({ jsonrpc: '2.0', id, error: { code, message } })
-
-const json = (body: unknown, status = 200) => Response.json(body, { status, headers: { 'Cache-Control': 'no-store' } })
 
 async function callTool(env: { DB: D1Database }, { user, write }: Access, params: Record<string, unknown> | undefined) {
   const tool = toolsFor(write).find((x) => x.name === params?.name)

@@ -19,6 +19,7 @@ import { publicUrl, readPage } from './page'
 import { authenticate, login, logout, register } from './auth'
 import * as db from './db'
 import { createToken, handleMcp, revokeToken, tokenStatus } from './mcp'
+import { BadRequest, json, noContent, readBody } from './http'
 
 export interface Env {
   DB: D1Database
@@ -27,19 +28,6 @@ export interface Env {
   GITHUB_TOKEN?: string
   /** `owner/name` of the repository whose research workflow the refresh starts (wrangler.jsonc `vars`). */
   GITHUB_REPO?: string
-}
-
-const json = (body: unknown, status = 200, headers: Record<string, string> = {}) =>
-  Response.json(body, { status, headers: { 'Cache-Control': 'no-store', ...headers } })
-const noContent = (headers: Record<string, string> = {}) =>
-  new Response(null, { status: 204, headers: { 'Cache-Control': 'no-store', ...headers } })
-
-class BadRequest extends Error {}
-
-async function readBody<T>(req: Request, schema: z.ZodMiniType<T>): Promise<T> {
-  const r = schema.safeParse(await req.json().catch(() => undefined))
-  if (!r.success) throw new BadRequest()
-  return r.data
 }
 
 /** Least time between two refresh requests: the job takes many minutes, so a second press would only queue another. */
