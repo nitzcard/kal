@@ -1,7 +1,8 @@
 // @vitest-environment node
 import { describe, expect, it, vi } from 'vite-plus/test'
 import { FAILURE_WINDOW_MS, login, MAX_FAILURES } from './auth'
-import { handleApi, publicUrl, type Env } from './index'
+import { handleApi, type Env } from './index'
+import { publicUrl } from './page'
 import { hashPassword, verifyPassword } from './password'
 import { entry, profile } from './test/fixtures'
 import { memoryD1 } from './test/memoryD1'

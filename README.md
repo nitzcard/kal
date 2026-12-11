@@ -193,7 +193,7 @@ Run it yourself with `npm run research -- --dry-run` (print only), `--local` (lo
 - `src/schema.ts` — zod schemas for stored data, backups and parsing helpers
 - `src/store.ts` — zustand store: the diary, loaded from and saved to the API (`src/lib/api.ts`); only settings persist in localStorage (`calorie-diary-v1`)
 - `src/components/DiaryGate.tsx` — loading / sign-in / retry screens until the diary has loaded
-- `worker/` — the API: routes (`index.ts`), sign-in and sessions (`auth.ts`, `password.ts`), D1 queries (`db.ts`); tests run the real SQL on Node's built-in SQLite (`worker/test/memoryD1.ts`)
+- `worker/` — the API: routes (`index.ts`), sign-in and sessions (`auth.ts`, `password.ts`), D1 queries (`db.ts`), reading pasted food links safely (`page.ts`); tests run the real SQL on Node's built-in SQLite (`worker/test/memoryD1.ts`)
 - `migrations/` — D1 schema
 - `e2e/` — Playwright end-to-end tests; `e2e/fixtures.ts` holds the mocks and the signed-in page
 - `src/pages/*` — Diary, AddFood, Weight, Stats, Research, Settings
