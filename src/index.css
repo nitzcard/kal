@@ -413,10 +413,12 @@ p {
 .fab[data-pressed] {
   transform: scale(0.94);
 }
+/* Wide screens: inside the content column, at its far edge from the side bar (whose bottom item is Settings). */
 @media (min-width: 900px) {
   .fab {
     bottom: 32px;
-    right: 32px;
+    right: auto;
+    inset-inline-end: max(32px, calc(100vw - max(264px, calc((100vw - 680px) / 2 + 132px)) - 680px + 32px));
   }
 }
 
