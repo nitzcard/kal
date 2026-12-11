@@ -197,5 +197,7 @@ Run it yourself with `npm run research -- --dry-run` (print only), `--local` (lo
 - `migrations/` — D1 schema
 - `e2e/` — Playwright end-to-end tests; `e2e/fixtures.ts` holds the mocks and the signed-in page
 - `src/pages/*` — Diary, AddFood, Weight, Stats, Research, Settings
+- `src/pages/diary/` — the Diary's parts: day summary, meal card, the swipe-between-days hook
+- `src/pages/settings/` — the Settings page's parts: profile form, data (export/import/erase), feedback
 - `src/pages/addFood/` — the Add food sheet's parts: Search and Describe tabs, result rows, portion pickers, pasted links, history; pure helpers in `food.ts`
 - `scripts/research.ts` / `scripts/researchLib.ts` — the daily research job (network and storing / pure filtering, parsing and SQL, unit-tested)

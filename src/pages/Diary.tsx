@@ -1,10 +1,10 @@
-import { lazy, Suspense, useMemo, useRef, useState, type TouchEvent } from 'react'
+import { lazy, Suspense, useMemo, useState } from 'react'
 import { useStore } from '../store'
 import { useT } from '../lib/i18n'
 import { addDays, formatLong, todayKey } from '../lib/date'
 import { computeTargets } from '../lib/tdee'
 import { MEALS, type FoodEntry, type Meal } from '../types'
-import { Icon, MacroBar, MacroLines, Ring } from '../components/ui'
+import { Icon } from '../components/ui'
 import { Sheet } from '../components/Sheet'
 import { loadAddFood } from '../lib/lazyParts'
 import { defaultMeal } from '../lib/meal'
@@ -18,11 +18,12 @@ import { PageTitle } from '../components/PageTitle'
 import { InstallBanner } from '../components/InstallBanner'
 import { AskSheet } from '../components/AskSheet'
 import { dayReport } from '../lib/insights'
+import { sumMacros } from '../lib/macros'
+import { useDaySwipe, SWIPE_MIN } from './diary/useDaySwipe'
+import { DaySummary } from './diary/DaySummary'
+import { MealCard } from './diary/MealCard'
 
 const AddFood = lazy(loadAddFood)
-
-const SWIPE_MIN = 60
-const EDGE = 24
 
 export default function Diary({
   date,
@@ -33,7 +34,7 @@ export default function Diary({
   setDate: (d: string) => void
   goSettings: () => void
 }) {
-  const { t, n, lang } = useT()
+  const { t, lang } = useT()
   const entries = useStore((s) => s.entries)
   const weights = useStore((s) => s.weights)
   const profile = useStore((s) => s.profile)
@@ -59,60 +60,15 @@ export default function Diary({
   }
   // Mirror the slide in RTL, where "forward" points left.
   const slide = (lang === 'he' ? -1 : 1) * dir
-  const rtl = lang === 'he'
-  // Content follows the finger: swipe left goes forward in LTR, right in RTL.
-  const swipeForward = (dx: number) => dx < 0 !== rtl
-
-  // Horizontal swipe on the day body steps one day, like flipping a page.
-  // While the finger drags, the body follows it and an arrow badge shows where it leads, so it can't be mistaken for
-  // the browser's own back/forward swipe (which starts at the screen edge, so edge touches are ignored).
-  const swipeStart = useRef<{ x: number; y: number } | null>(null)
-  const [dragX, setDragX] = useState(0)
-  const endSwipe = () => {
-    swipeStart.current = null
-    setDragX(0)
-  }
-  const onTouchStart = (e: TouchEvent) => {
-    const touch = e.touches[0]
-    const edge = touch && (touch.clientX < EDGE || touch.clientX > window.innerWidth - EDGE)
-    swipeStart.current = touch && !edge ? { x: touch.clientX, y: touch.clientY } : null
-  }
-  const onTouchMove = (e: TouchEvent) => {
-    const start = swipeStart.current
-    const touch = e.touches[0]
-    if (!start || !touch) return
-    const dx = touch.clientX - start.x
-    const horizontal = Math.abs(dx) > 12 && Math.abs(dx) >= Math.abs(touch.clientY - start.y) * 1.5
-    setDragX(horizontal ? dx : 0)
-  }
-  const onTouchEnd = (e: TouchEvent) => {
-    const start = swipeStart.current
-    endSwipe()
-    const end = e.changedTouches[0]
-    if (!start || !end) return
-    const dx = end.clientX - start.x
-    const dy = end.clientY - start.y
-    // Ignore short or mostly-vertical gestures so normal scrolling never changes the day.
-    if (Math.abs(dx) < SWIPE_MIN || Math.abs(dx) < Math.abs(dy) * 1.5) return
-    const forward = swipeForward(dx)
-    goTo(addDays(date, forward ? 1 : -1))
-  }
+  const { dragX, swipeForward, handlers } = useDaySwipe(lang === 'he', (forward) =>
+    goTo(addDays(date, forward ? 1 : -1)),
+  )
   const dayEntries = useMemo(
     () => entries.filter((e) => e.date === date).toSorted((a, b) => a.createdAt - b.createdAt),
     [entries, date],
   )
-  const totals = dayEntries.reduce(
-    (s, e) => ({
-      kcal: s.kcal + e.kcal,
-      protein: s.protein + e.protein,
-      carbs: s.carbs + e.carbs,
-      fat: s.fat + e.fat,
-      fiber: s.fiber + (e.fiber ?? 0),
-    }),
-    { kcal: 0, protein: 0, carbs: 0, fat: 0, fiber: 0 },
-  )
+  const totals = sumMacros(dayEntries)
   const targets = useMemo(() => computeTargets(profile, entries, weights, date), [profile, entries, weights, date])
-  const remaining = targets.kcal - totals.kcal
 
   const labelOf = (d: string) =>
     d === today ? t('today') : d === addDays(today, -1) ? t('yesterday') : formatLong(d, lang)
@@ -206,10 +162,7 @@ export default function Diary({
           '--drag': `${Math.round(Math.sign(dragX) * Math.min(Math.abs(dragX) * 0.4, 56))}px`,
         }}
         data-dragging={dragX !== 0 || undefined}
-        onTouchStart={onTouchStart}
-        onTouchMove={onTouchMove}
-        onTouchEnd={onTouchEnd}
-        onTouchCancel={endSwipe}
+        {...handlers}
       >
         {dragX !== 0 && (
           <span
@@ -222,112 +175,19 @@ export default function Diary({
             <Icon name={swipeForward(dragX) ? 'next' : 'prev'} />
           </span>
         )}
-        <section className="card summary">
-          <Ring value={totals.kcal} max={targets.kcal}>
-            <strong className="big num">{n(totals.kcal)}</strong>
-            <span className="muted">{t('eaten')}</span>
-          </Ring>
-          <div className="summary-side">
-            <div className="kv">
-              <span className="muted">{remaining >= 0 ? t('remaining') : t('over')}</span>
-              <strong className="num">
-                {n(Math.abs(remaining))} <small>{t('kcal')}</small>
-              </strong>
-            </div>
-            <div className="kv">
-              <span className="muted">{t('target')}</span>
-              <strong className="num">
-                {n(targets.kcal)} <small>{t('kcal')}</small>
-              </strong>
-            </div>
-            {/* Maintenance with no custom target: TDEE equals the target, so it would only repeat it. */}
-            {Math.round(targets.tdee) !== targets.kcal && (
-              <div className="kv">
-                <span className="muted">{t('tdee')}</span>
-                <strong className="num">
-                  {n(targets.tdee)} <small>{t('kcal')}</small>
-                </strong>
-              </div>
-            )}
-          </div>
-          <div className="macros">
-            <MacroBar
-              label={t('proteinMinShort')}
-              value={totals.protein}
-              target={targets.protein}
-              color="var(--teal)"
-            />
-            <MacroBar label={t('fiberMinShort')} value={totals.fiber} target={targets.fiber} color="var(--leaf)" />
-            <div className="macro-plain">
-              <span>{t('carbs')}</span>
-              <strong className="num">
-                <bdi>{n(totals.carbs)}</bdi> {t('g')}
-              </strong>
-            </div>
-            <div className="macro-plain">
-              <span>{t('fat')}</span>
-              <strong className="num">
-                <bdi>{n(totals.fat)}</bdi> {t('g')}
-              </strong>
-            </div>
-            <Button className="today-chip ask-chip" onPress={() => setAsking(true)}>
-              <Icon name="sparkles" filled size={14} />
-              {t('askDay')}
-            </Button>
-          </div>
-        </section>
+        <DaySummary totals={totals} targets={targets} onAsk={() => setAsking(true)} />
 
-        {MEALS.map((meal) => {
-          const list = dayEntries.filter((e) => e.meal === meal)
-          const kcal = list.reduce((s, e) => s + e.kcal, 0)
-          const mealName = mealLabel(meal)
-          return (
-            <section key={meal} className="card meal">
-              <h2 className="meal-title">
-                <Button
-                  className="meal-head"
-                  onPress={() => setAdding(meal)}
-                  aria-label={t('addToMeal', { meal: mealName })}
-                >
-                  <span className="meal-name">{t(meal)}</span>
-                  {list.length > 0 && (
-                    <span className="muted num">
-                      {n(kcal)} {t('kcal')}
-                    </span>
-                  )}
-                  <span className="meal-plus">
-                    <Icon name="plus" size={20} />
-                  </span>
-                </Button>
-                {list.length > 0 && (
-                  <Button
-                    className="icon-btn meal-copy"
-                    onPress={() => setCopying(meal)}
-                    aria-label={t('copyMeal', { meal: mealName })}
-                  >
-                    <Icon name="copy" size={18} />
-                  </Button>
-                )}
-              </h2>
-              {list.length > 0 && (
-                <ul className="entries">
-                  {list.map((e) => (
-                    <li key={e.id}>
-                      <Button className="entry" onPress={() => setEditing(e)}>
-                        <span className="entry-main">
-                          <span className="entry-name">{e.name}</span>
-                          {e.amount && <span className="muted small">{e.amount}</span>}
-                          <MacroLines m={e} />
-                        </span>
-                        <span className="entry-kcal num">{n(e.kcal)}</span>
-                      </Button>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </section>
-          )
-        })}
+        {MEALS.map((meal) => (
+          <MealCard
+            key={meal}
+            meal={meal}
+            label={mealLabel(meal)}
+            entries={dayEntries.filter((e) => e.meal === meal)}
+            onAdd={() => setAdding(meal)}
+            onCopy={() => setCopying(meal)}
+            onEdit={setEditing}
+          />
+        ))}
         {dayEntries.length > 0 && (
           <Button className="btn soft block" onPress={() => setCopying('day')}>
             <Icon name="copy" size={18} />
