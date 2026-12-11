@@ -246,6 +246,7 @@ const en = {
     'The free AI service is busy (it allows about one estimate per 45 seconds). Try again shortly, or add your own API key in Settings.',
   errorParse: 'Could not read the AI response. Try again or rephrase.',
   errorTimeout: 'The AI took too long to answer. Try again.',
+  errorNetwork: 'Couldn’t reach the AI: it may be busy, or you may be offline. Try again in a moment.',
   errorImage: 'Could not read that photo. Try a JPEG or PNG.',
   errorOffline: 'Open Food Facts didn’t respond. Check your connection and try again.',
   importPartial: {
@@ -278,6 +279,7 @@ const en = {
   askPlaceholder: 'Ask a follow-up…',
   askSend: 'Send',
   askThinking: 'Thinking…',
+  askSlow: 'Taking longer than usual. The AI may be busy; still waiting…',
   askNav: 'Ask AI',
   askLooked: 'Looked at your diary',
   askChanged: 'Changed your diary',
@@ -624,6 +626,7 @@ const he: Record<DictKey, Msg> = {
     'שירות ה-AI החינמי עמוס (מאפשר הערכה אחת לכ-45 שניות). נסו שוב בעוד רגע, או הוסיפו מפתח API משלכם בהגדרות.',
   errorParse: 'לא ניתן לקרוא את תשובת ה-AI. נסו שוב או נסחו אחרת.',
   errorTimeout: 'ה-AI לא ענה בזמן. נסו שוב.',
+  errorNetwork: 'אין חיבור ל-AI: ייתכן שהוא עמוס או שאין אינטרנט. נסו שוב בעוד רגע.',
   errorImage: 'לא ניתן לקרוא את התמונה. נסו JPEG או PNG.',
   errorOffline: 'Open Food Facts לא הגיב. בדקו את החיבור ונסו שוב.',
   importPartial: {
@@ -657,6 +660,7 @@ const he: Record<DictKey, Msg> = {
   askPlaceholder: 'שאלת המשך…',
   askSend: 'שליחה',
   askThinking: 'חושב…',
+  askSlow: 'לוקח יותר זמן מהרגיל. ה-AI אולי עמוס, ממשיכים לחכות…',
   askNav: 'שאל AI',
   askLooked: 'בדק את היומן',
   askChanged: 'עדכן את היומן',

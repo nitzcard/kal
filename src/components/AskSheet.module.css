@@ -12,8 +12,10 @@
   gap: 10px;
 }
 .user,
-.answer {
+.answer,
+.chat :global(.error) {
   white-space: pre-wrap;
+  overflow-wrap: anywhere;
   line-height: 1.5;
   margin: 0;
 }
@@ -41,7 +43,7 @@
   margin: 0;
 }
 
-/* Keeps the newest line clear of the input (and on the Ask page, the nav) when the log scrolls to it. */
+/* Sits under the input; on the Ask page its margin keeps the input clear of the nav when the chat scrolls to it. */
 .end {
-  scroll-margin-bottom: calc(var(--ask-input-bottom, 0px) + 64px);
+  scroll-margin-bottom: var(--ask-input-bottom, 0px);
 }

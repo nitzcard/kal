@@ -9,6 +9,7 @@ const ERROR_KEYS: Partial<Record<AiErrorCode, DictKey>> = {
   refusal: 'errorRefusal',
   parse: 'errorParse',
   timeout: 'errorTimeout',
+  network: 'errorNetwork',
   image: 'errorImage',
 }
 

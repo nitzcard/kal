@@ -2,7 +2,17 @@
 import { z } from 'zod/mini'
 import type { Settings } from '../../types'
 
-export type AiErrorCode = 'key' | 'nokey' | 'rate' | 'freeRate' | 'refusal' | 'parse' | 'timeout' | 'image' | 'generic'
+export type AiErrorCode =
+  | 'key'
+  | 'nokey'
+  | 'rate'
+  | 'freeRate'
+  | 'refusal'
+  | 'parse'
+  | 'timeout'
+  | 'network'
+  | 'image'
+  | 'generic'
 
 export class AiError extends Error {
   override name = 'AiError'
@@ -22,6 +32,8 @@ export async function fetchWithTimeout(url: string, init: RequestInit): Promise<
     return await fetch(url, { ...init, signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) })
   } catch (e) {
     if (e instanceof DOMException && e.name === 'TimeoutError') throw new AiError('timeout', 'timeout', { cause: e })
+    // The browser says only "Failed to fetch": offline, or the service refused without CORS headers (a busy free tier).
+    if (e instanceof TypeError) throw new AiError('network', e.message, { cause: e })
     throw new AiError('generic', e instanceof Error ? e.message : String(e), { cause: e })
   }
 }

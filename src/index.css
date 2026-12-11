@@ -223,6 +223,11 @@ p {
 .brand {
   display: none;
 }
+/* While a phone's keyboard is open (src/lib/keyboard.ts), the floating nav and the add button would sit between the
+ * field and the keyboard, so they step aside. */
+:root[data-keyboard] :is(.nav, .fab) {
+  display: none;
+}
 .nav-item {
   flex: 1;
   display: flex;

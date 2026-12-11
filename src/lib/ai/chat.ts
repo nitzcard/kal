@@ -67,6 +67,7 @@ async function* sseData(res: Response): AsyncGenerator<string> {
 function streamError(e: unknown): AiError {
   if (e instanceof AiError) return e
   if (e instanceof DOMException && e.name === 'TimeoutError') return new AiError('timeout', 'timeout', { cause: e })
+  if (e instanceof TypeError) return new AiError('network', e.message, { cause: e })
   return new AiError('generic', e instanceof Error ? e.message : String(e), { cause: e })
 }
 
@@ -181,6 +182,7 @@ const anthropicChat = async (
       throw new AiError('key')
     if (e instanceof Anthropic.RateLimitError) throw new AiError('rate', 'rate', { cause: e })
     if (e instanceof Anthropic.APIConnectionTimeoutError) throw new AiError('timeout', 'timeout', { cause: e })
+    if (e instanceof Anthropic.APIConnectionError) throw new AiError('network', e.message, { cause: e })
     throw new AiError('generic', e instanceof Error ? e.message : String(e), { cause: e })
   }
 }
@@ -253,7 +255,7 @@ async function openAiChat(
           : {}),
       }),
     })
-    if (!key && (res.status === 402 || res.status === 429 || res.status === 503)) throw new AiError('freeRate')
+    if (!key && (res.status === 402 || res.status === 429 || res.status >= 500)) throw new AiError('freeRate')
     if (res.status === 401 || res.status === 403) throw new AiError('key')
     if (res.status === 429 || res.status === 503) throw new AiError('rate')
     if (!res.ok) throw new AiError('generic', `${res.status} ${(await res.text()).slice(0, 200)}`)

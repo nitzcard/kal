@@ -154,6 +154,7 @@ async function estimateAnthropic(s: Settings, description: string, image?: AiIma
       throw new AiError('key')
     if (e instanceof Anthropic.RateLimitError) throw new AiError('rate', 'rate', { cause: e })
     if (e instanceof Anthropic.APIConnectionTimeoutError) throw new AiError('timeout', 'timeout', { cause: e })
+    if (e instanceof Anthropic.APIConnectionError) throw new AiError('network', e.message, { cause: e })
     if (e instanceof Anthropic.APIError) throw new AiError('generic', e.message, { cause: e })
     throw new AiError('generic', e instanceof Error ? e.message : String(e), { cause: e })
   }

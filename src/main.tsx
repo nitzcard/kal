@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client'
 import './index.css'
 import App from './App.tsx'
 import { ErrorBoundary } from './components/ErrorBoundary.tsx'
+import { watchKeyboard } from './lib/keyboard'
 
 const root = document.getElementById('root')
 if (!root) throw new Error('#root element missing from index.html')
@@ -14,6 +15,8 @@ createRoot(root).render(
     </ErrorBoundary>
   </StrictMode>,
 )
+
+watchKeyboard()
 
 // Offline shell (public/sw.js). Production only, so `vp dev` never serves stale files.
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {

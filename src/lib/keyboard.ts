@@ -1,0 +1,44 @@
+/**
+ * Marks the page with `data-keyboard` on <html> while a phone's on-screen keyboard is open, so CSS can move the
+ * floating nav and the add button out of its way (src/index.css). A focused text field alone isn't enough (sign-in
+ * focuses one on load with no keyboard up), so it also needs the visible area to have shrunk well below the tallest
+ * it has been at this width: the keyboard shrinks it on Android (with interactive-widget=resizes-content) and iOS.
+ */
+const TEXT_INPUT =
+  'input:not([type=checkbox], [type=radio], [type=range], [type=file], [type=button]), textarea, [contenteditable]'
+
+/** The visible area is at most this share of its full height while a keyboard is open. */
+const SHRUNK = 0.8
+
+export function isKeyboardOpen(height: number, fullHeight: number, typing: boolean) {
+  return typing && height < fullHeight * SHRUNK
+}
+
+export function watchKeyboard(win: Window = window) {
+  if (!win.matchMedia('(pointer: coarse)').matches) return () => {}
+  const doc = win.document
+  let width = 0
+  let full = 0
+  const update = () => {
+    const height = win.visualViewport?.height ?? win.innerHeight
+    if (win.innerWidth !== width) {
+      // A turned phone starts over; the keyboard doesn't change the width.
+      width = win.innerWidth
+      full = 0
+    }
+    full = Math.max(full, height)
+    const typing = doc.activeElement?.matches(TEXT_INPUT) ?? false
+    doc.documentElement.toggleAttribute('data-keyboard', isKeyboardOpen(height, full, typing))
+  }
+  update()
+  win.visualViewport?.addEventListener('resize', update)
+  win.addEventListener('resize', update)
+  doc.addEventListener('focusin', update)
+  doc.addEventListener('focusout', update)
+  return () => {
+    win.visualViewport?.removeEventListener('resize', update)
+    win.removeEventListener('resize', update)
+    doc.removeEventListener('focusin', update)
+    doc.removeEventListener('focusout', update)
+  }
+}

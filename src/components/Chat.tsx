@@ -9,6 +9,9 @@ import { Button } from './Button'
 import { Icon } from './ui'
 import s from './AskSheet.module.css'
 
+/** How long an answer may take to start before the chat says it's slow. */
+const SLOW_MS = 8000
+
 /** What the chat shows: what was said, and a note when the model used a tool. */
 type Item = ChatMessage | { tool: 'read' | 'write' }
 
@@ -32,6 +35,8 @@ export function Chat({
   /** What the model has written so far in this turn, while it streams in. */
   const [partial, setPartial] = useState('')
   const [error, setError] = useState('')
+  /** Set when an answer is slow to start, so the wait doesn't look like a hang. */
+  const [slow, setSlow] = useState(false)
   const system = useRef<string | null>(null)
   const end = useRef<HTMLDivElement>(null)
 
@@ -82,10 +87,44 @@ export function Chat({
     // oxlint-disable-next-line react-hooks/exhaustive-deps -- runs once per open
   }, [])
 
+  // When the screen changes size (a phone's keyboard opens or closes, the nav comes back), the input can land on the
+  // newest lines: bring them back above it.
+  const said = useRef(0)
+  said.current = messages.length
+  useEffect(() => {
+    let frame = 0
+    const follow = () => {
+      cancelAnimationFrame(frame)
+      if (!said.current) return
+      frame = requestAnimationFrame(() => end.current?.scrollIntoView({ block: 'end' }))
+    }
+    const form = end.current?.previousElementSibling
+    window.visualViewport?.addEventListener('resize', follow)
+    window.addEventListener('resize', follow)
+    form?.addEventListener('focusin', follow)
+    form?.addEventListener('focusout', follow)
+    return () => {
+      cancelAnimationFrame(frame)
+      window.visualViewport?.removeEventListener('resize', follow)
+      window.removeEventListener('resize', follow)
+      form?.removeEventListener('focusin', follow)
+      form?.removeEventListener('focusout', follow)
+    }
+  }, [])
+
+  // A free or busy model can take a while before its first word: after SLOW_MS say so.
+  useEffect(() => {
+    const timer = busy && !partial ? setTimeout(() => setSlow(true), SLOW_MS) : undefined
+    return () => {
+      clearTimeout(timer)
+      setSlow(false)
+    }
+  }, [busy, partial])
+
   // Follow the newest line; an empty chat stays where it is (the page starts at its top).
   useEffect(() => {
     if (items.length || busy || error) end.current?.scrollIntoView({ block: 'end' })
-  }, [items, busy, error, partial])
+  }, [items, busy, error, partial, slow])
 
   return (
     <div className={s.chat}>
@@ -104,7 +143,7 @@ export function Chat({
         {!question && messages.length === 0 && !busy && <p className="muted">{t('askOpenHint')}</p>}
         {busy && (
           <p className={`${s.answer} ${partial ? '' : 'muted'}`} dir="auto">
-            {partial || t('askThinking')}
+            {partial || t(slow ? 'askSlow' : 'askThinking')}
           </p>
         )}
         {error && (
@@ -112,7 +151,6 @@ export function Chat({
             {error}
           </p>
         )}
-        <div ref={end} className={s.end} />
       </div>
       <Form
         className={s.input}
@@ -128,10 +166,19 @@ export function Chat({
           onChange={setDraft}
           placeholder={t('askPlaceholder')}
         />
-        <Button type="submit" className="icon-btn" isDisabled={busy || !draft.trim()} aria-label={t('askSend')}>
+        {/* Keeps the focus (and a phone's keyboard) in the field, so the layout doesn't jump under the finger. */}
+        <Button
+          type="submit"
+          className="icon-btn"
+          preventFocusOnPress
+          isDisabled={busy || !draft.trim()}
+          aria-label={t('askSend')}
+        >
           <Icon name="next" />
         </Button>
       </Form>
+      {/* Below the input: scrolling it into view shows the newest line above the input, never under it. */}
+      <div ref={end} className={s.end} />
     </div>
   )
 }
