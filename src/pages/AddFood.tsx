@@ -50,7 +50,16 @@ interface Per100 extends Macros {
 }
 
 /** The sheet stays open after adding, so several foods can be logged in a row: the input clears and a bar confirms. */
-export default function AddFood({ date, initialMeal }: { date: string; initialMeal: Meal }) {
+export default function AddFood({
+  date,
+  initialMeal,
+  onDone,
+}: {
+  date: string
+  initialMeal: Meal
+  /** Closes the sheet: the Finish button at the bottom. */
+  onDone?: () => void
+}) {
   const { t, n } = useT()
   const addEntries = useStore((s) => s.addEntries)
   const updateEntry = useStore((s) => s.updateEntry)
@@ -125,6 +134,7 @@ export default function AddFood({ date, initialMeal }: { date: string; initialMe
                 <span className="added-name">{e.name}</span>
                 {e.amount && <span className="muted small added-amount">{e.amount}</span>}
                 <span className="added-kcal num">{n(e.kcal)}</span>
+                <Icon name="pencil" size={14} />
               </Button>
               <Button
                 className="icon-btn small"
@@ -207,6 +217,11 @@ export default function AddFood({ date, initialMeal }: { date: string; initialMe
             },
           ]}
         />
+        {onDone && (
+          <Button className="btn primary block add-done" onPress={onDone}>
+            {t('done')}
+          </Button>
+        )}
       </div>
       <Sheet open={editing !== null} onClose={() => setEditing(null)} title={t('editEntry')}>
         {editing && (

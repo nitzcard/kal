@@ -829,9 +829,15 @@ textarea:focus {
 }
 
 .add-food {
+  flex: 1;
   display: flex;
   flex-direction: column;
   gap: 18px;
+}
+/* Finish closes the sheet. It sits at the bottom of the sheet, under the thumb, and comes after a long form instead of covering it. */
+.add-done {
+  flex: none;
+  margin-top: auto;
 }
 .added-bar {
   position: sticky;
@@ -895,6 +901,11 @@ textarea:focus {
   flex: none;
   margin-inline-start: auto;
   font-weight: 700;
+}
+.added-item > svg {
+  flex: none;
+  align-self: center;
+  color: var(--muted);
 }
 .tab-body {
   display: flex;

@@ -339,7 +339,7 @@ export default function Diary({
       </Button>
 
       <Sheet tall open={adding !== null} onClose={() => setAdding(null)} title={t('addFood')}>
-        {adding && <AddFood date={date} initialMeal={adding} />}
+        {adding && <AddFood date={date} initialMeal={adding} onDone={() => setAdding(null)} />}
       </Sheet>
 
       <AskSheet

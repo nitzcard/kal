@@ -31,6 +31,13 @@ test('edit and remove an added food from its row', async ({ signedIn: page }) =>
   await expect(page.getByRole('main').getByRole('button', { name: new RegExp(`^${HUMMUS.name}`) })).toBeHidden()
 })
 
+test('Finish closes the sheet and keeps what was added', async ({ signedIn: page }) => {
+  const sheet = await addHummus(page)
+  await sheet.getByRole('button', { name: t('done'), exact: true }).click()
+  await expect(sheet).toBeHidden()
+  await expect(page.getByRole('main').getByRole('button', { name: new RegExp(`^${HUMMUS.name}`) })).toBeVisible()
+})
+
 test('describe a meal, let the AI estimate it, and add it', async ({ signedIn: page }) => {
   const sheet = await openAddFood(page)
   await sheet.getByRole('tab', { name: t('tabAi') }).click()
