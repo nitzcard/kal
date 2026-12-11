@@ -401,6 +401,27 @@ describe('food page by link', () => {
 
     vi.stubGlobal('fetch', async () => new Response('nope', { status: 403 }))
     expect((await page(cookie)).status).toBe(502)
+
+    // Redirects are followed one hop at a time, and each target must be public too.
+    const hops: string[] = []
+    const redirectTo = (to: string) =>
+      vi.stubGlobal('fetch', async (u: URL | string) => {
+        hops.push(String(u))
+        return String(u).endsWith('/p/1')
+          ? new Response(null, { status: 302, headers: { Location: to } })
+          : new Response('<title>Tahini</title><p>Energy 600 kcal</p>', { headers: { 'Content-Type': 'text/html' } })
+      })
+    redirectTo('/p/2')
+    expect(await (await page(cookie)).json()).toMatchObject({ name: 'Tahini' })
+    expect(hops).toEqual(['https://shop.example/p/1', 'https://shop.example/p/2'])
+    for (const inside of ['http://127.0.0.1/admin', 'http://localhost/', 'http://metadata.internal/']) {
+      hops.length = 0
+      redirectTo(inside)
+      expect((await page(cookie)).status).toBe(502)
+      expect(hops).toEqual(['https://shop.example/p/1'])
+    }
+    vi.stubGlobal('fetch', async () => new Response(null, { status: 301, headers: { Location: '/p/1' } }))
+    expect((await page(cookie)).status).toBe(502)
     vi.unstubAllGlobals()
   })
 })

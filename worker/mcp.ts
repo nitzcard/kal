@@ -4,6 +4,7 @@
  * (`/api/mcp-token`) and only its SHA-256 is stored. The tools are defined in src/lib/tools.ts, shared with the in-app chat.
  */
 import { z } from 'zod/mini'
+import { HOME_TIME_ZONE, todayIn } from '../src/lib/date'
 import { toolsFor, type Ops } from '../src/lib/tools'
 import { hex, sha256 } from './auth'
 import * as db from './db'
@@ -75,7 +76,10 @@ async function callTool(env: { DB: D1Database }, { user, write }: Access, params
     deleteWeight: (date) => db.deleteWeight(env.DB, user, date),
     putProfile: (p) => db.putProfile(env.DB, user, p),
   }
-  const r = await tool.call({ diary: await db.loadDiary(env.DB, user), ops }, params?.arguments)
+  const r = await tool.call(
+    { diary: await db.loadDiary(env.DB, user), ops, today: todayIn(HOME_TIME_ZONE) },
+    params?.arguments,
+  )
   return r.ok
     ? { content: [{ type: 'text', text: JSON.stringify(r.data) }] }
     : { content: [{ type: 'text', text: r.error }], isError: true }
@@ -97,7 +101,7 @@ async function answer(env: { DB: D1Database }, access: Access, msg: unknown) {
           (access.write
             ? 'Access to one person’s calorie and macro diary from Kal: it can be read, and food, weigh-ins and the profile can be added, changed or deleted. Ask before changing anything the person did not clearly ask you to change. '
             : 'Read-only access to one person’s calorie and macro diary from Kal. ') +
-          'Dates are YYYY-MM-DD in their local time; the server has no time zone, so pass the date when asking about "today". Food names may be Hebrew.',
+          'Dates are YYYY-MM-DD in their local time. Without a date, tools take today in Israel (Asia/Jerusalem); pass the date if the person is elsewhere. Food names may be Hebrew.',
       })
     }
     case 'ping':

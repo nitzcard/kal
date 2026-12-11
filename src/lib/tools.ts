@@ -7,9 +7,10 @@
 import { z } from 'zod/mini'
 import { dateKey, foodEntrySchema, mealSchema, profileSchema } from '../schema'
 import type { DataSnapshot, FoodEntry, Profile } from '../types'
-import { addDays } from './date'
+import { addDays, HOME_TIME_ZONE, todayIn } from './date'
 import { dayReport, findFoods, rangeReport } from './insights'
 import { weightTrend } from './tdee'
+import { uid } from './uid'
 
 export type Diary = Pick<DataSnapshot, 'entries' | 'weights' | 'profile'>
 
@@ -26,7 +27,7 @@ export interface Ops {
 export interface ToolContext {
   diary: Diary
   ops: Ops
-  /** The person's today, when the caller knows it (the app does; the server has no time zone). */
+  /** The person's today: the app sends its own; the MCP server sends today in HOME_TIME_ZONE. */
   today?: string
 }
 
@@ -93,7 +94,7 @@ const lastDay = (c: ToolContext) =>
     .filter((x) => x !== undefined)
     .toSorted()
     .at(-1) ??
-  new Date().toISOString().slice(0, 10)
+  todayIn(HOME_TIME_ZONE)
 
 /* ---------- read: slices, never the whole diary ---------- */
 
@@ -215,7 +216,7 @@ const WRITE_TOOLS = [
     }),
     write: {},
     run: async (c, a) => {
-      const entry = foodEntrySchema.parse({ ...a, id: crypto.randomUUID(), source: 'ai', createdAt: Date.now() })
+      const entry = foodEntrySchema.parse({ ...a, id: uid(), source: 'ai', createdAt: Date.now() })
       await c.ops.putEntry(entry)
       return entry
     },
