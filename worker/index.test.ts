@@ -142,10 +142,7 @@ describe('sign-in', () => {
     const { env } = await server()
     const req = new Request(`${BASE}/api/login`)
     for (let i = 0; i < MAX_FAILURES; i++) await login(req, env.DB, 'me', 'wrong', 1_000)
-    expect(await login(req, env.DB, 'me', 'correct horse', 1_000)).toEqual({
-      ok: false,
-      reason: 'locked',
-    })
+    expect(await login(req, env.DB, 'me', 'correct horse', 1_000)).toEqual({ ok: false, reason: 'locked' })
     expect(await login(req, env.DB, 'me', 'correct horse', 1_000 + FAILURE_WINDOW_MS)).toMatchObject({ ok: true })
     // Over HTTP a lockout is a 429; other usernames aren't affected.
     for (let i = 0; i < MAX_FAILURES; i++) await signIn(env, 'me', 'wrong')
@@ -207,13 +204,9 @@ describe('diary routes', () => {
 
   it('stores and returns the diary', async () => {
     const api = await signedIn()
-    expect(
-      (
-        await api('POST', '/api/entries', {
-          entries: [entry('e1'), entry('e 2', { createdAt: 2 })],
-        })
-      ).status,
-    ).toBe(204)
+    expect((await api('POST', '/api/entries', { entries: [entry('e1'), entry('e 2', { createdAt: 2 })] })).status).toBe(
+      204,
+    )
     expect((await api('PUT', '/api/weights/2026-12-01', { kg: 70 })).status).toBe(204)
     expect((await api('PUT', '/api/profile', { profile })).status).toBe(204)
     expect((await api('DELETE', `/api/entries/${encodeURIComponent('e 2')}`)).status).toBe(204)
@@ -254,24 +247,13 @@ describe('diary routes', () => {
     const api = await signedIn()
     const diary = async () => (await api('GET', '/api/diary')).json()
     await api('POST', '/api/entries', { entries: [entry('old')] })
-    const backup = {
-      entries: [entry('new')],
-      weights: [{ date: '2026-12-01', kg: 70 }],
-      profile: null,
-    }
+    const backup = { entries: [entry('new')], weights: [{ date: '2026-12-01', kg: 70 }], profile: null }
     expect((await api('POST', '/api/import', { ...backup, mode: 'merge' })).status).toBe(204)
     expect(await diary()).toMatchObject({ entries: [entry('old'), entry('new')] })
     expect((await api('POST', '/api/import', { ...backup, mode: 'replace' })).status).toBe(204)
     expect(await diary()).toMatchObject({ entries: [entry('new')] })
     expect(
-      (
-        await api('POST', '/api/import', {
-          entries: [],
-          weights: [],
-          profile: null,
-          mode: 'replace',
-        })
-      ).status,
+      (await api('POST', '/api/import', { entries: [], weights: [], profile: null, mode: 'replace' })).status,
     ).toBe(204)
     expect(await diary()).toMatchObject({ entries: [], weights: [] })
   })
@@ -415,10 +397,7 @@ describe('food page by link', () => {
     )
     const res = await page(cookie)
     expect(res.status).toBe(200)
-    expect(await res.json()).toMatchObject({
-      name: 'Hummus',
-      nutrition: { kcal: 280, protein: 8, basis: 'g100' },
-    })
+    expect(await res.json()).toMatchObject({ name: 'Hummus', nutrition: { kcal: 280, protein: 8, basis: 'g100' } })
 
     vi.stubGlobal('fetch', async () => new Response('nope', { status: 403 }))
     expect((await page(cookie)).status).toBe(502)
@@ -430,9 +409,7 @@ describe('food page by link', () => {
         hops.push(String(u))
         return String(u).endsWith('/p/1')
           ? new Response(null, { status: 302, headers: { Location: to } })
-          : new Response('<title>Tahini</title><p>Energy 600 kcal</p>', {
-              headers: { 'Content-Type': 'text/html' },
-            })
+          : new Response('<title>Tahini</title><p>Energy 600 kcal</p>', { headers: { 'Content-Type': 'text/html' } })
       })
     redirectTo('/p/2')
     expect(await (await page(cookie)).json()).toMatchObject({ name: 'Tahini' })

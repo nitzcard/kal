@@ -206,9 +206,7 @@ export async function handleApi(req: Request, env: Env): Promise<Response> {
     if (route === 'POST /api/entries') {
       const { entries } = await readBody(
         req,
-        z.object({
-          entries: z.array(foodEntrySchema).check(z.minLength(1), z.maxLength(MAX_ENTRIES)),
-        }),
+        z.object({ entries: z.array(foodEntrySchema).check(z.minLength(1), z.maxLength(MAX_ENTRIES)) }),
       )
       await db.putEntries(env.DB, user, entries)
       return noContent()
@@ -261,9 +259,7 @@ export async function handleApi(req: Request, env: Env): Promise<Response> {
     if (route === 'POST /api/feedback') {
       const { message } = await readBody(
         req,
-        z.object({
-          message: z.string().check(z.trim(), z.minLength(1), z.maxLength(db.FEEDBACK_MAX)),
-        }),
+        z.object({ message: z.string().check(z.trim(), z.minLength(1), z.maxLength(db.FEEDBACK_MAX)) }),
       )
       await db.addFeedback(env.DB, user, message)
       return noContent()

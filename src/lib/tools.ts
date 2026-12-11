@@ -40,12 +40,7 @@ export interface Tool {
   inputSchema: Record<string, unknown>
   /** Changes the diary: needs permission on MCP, and the chat tells the person it happened. */
   write: boolean
-  annotations: {
-    readOnlyHint: boolean
-    destructiveHint?: boolean
-    idempotentHint?: boolean
-    openWorldHint: false
-  }
+  annotations: { readOnlyHint: boolean; destructiveHint?: boolean; idempotentHint?: boolean; openWorldHint: false }
   call: (ctx: ToolContext, rawArgs: unknown) => Promise<ToolResult>
 }
 
@@ -131,11 +126,7 @@ const READ_TOOLS = [
       },
       additionalProperties: false,
     },
-    args: z.object({
-      from: optDate,
-      to: optDate,
-      days: z.optional(z.int().check(z.minimum(1), z.maximum(3650))),
-    }),
+    args: z.object({ from: optDate, to: optDate, days: z.optional(z.int().check(z.minimum(1), z.maximum(3650))) }),
     run: (c, a) => {
       const to = a.to ?? lastDay(c)
       return rangeReport(c.diary, a.from ?? addDays(to, -((a.days ?? 30) - 1)), to)
@@ -148,10 +139,7 @@ const READ_TOOLS = [
       'Every logged food whose name contains the text (names may be in Hebrew or English), newest first, with id, date, meal, portion and macros.',
     inputSchema: {
       type: 'object',
-      properties: {
-        query: { type: 'string', minLength: 1 },
-        limit: { type: 'integer', minimum: 1, maximum: 200 },
-      },
+      properties: { query: { type: 'string', minLength: 1 }, limit: { type: 'integer', minimum: 1, maximum: 200 } },
       required: ['query'],
       additionalProperties: false,
     },
@@ -165,11 +153,7 @@ const READ_TOOLS = [
     name: 'get_weights',
     title: 'Weigh-ins',
     description: 'Weigh-ins (kg) with the smoothed trend weight, oldest first, optionally limited to a date range.',
-    inputSchema: {
-      type: 'object',
-      properties: { from: DATE, to: DATE },
-      additionalProperties: false,
-    },
+    inputSchema: { type: 'object', properties: { from: DATE, to: DATE }, additionalProperties: false },
     args: z.object({ from: optDate, to: optDate }),
     run: (c, a) =>
       weightTrend(c.diary.weights)
@@ -193,11 +177,7 @@ const macro = z.number().check(z.gte(0), z.lte(100_000))
 const MACRO = { type: 'number', minimum: 0, maximum: 100_000 }
 const MEAL = { type: 'string', enum: ['breakfast', 'lunch', 'dinner', 'snack'] }
 const NAME = { type: 'string', minLength: 1, maxLength: 500 }
-const AMOUNT = {
-  type: 'string',
-  maxLength: 200,
-  description: 'The portion, e.g. "2 slices" or "150 g"',
-}
+const AMOUNT = { type: 'string', maxLength: 200, description: 'The portion, e.g. "2 slices" or "150 g"' }
 const grams = (what: string) => ({ ...MACRO, description: `${what}, grams for the whole portion` })
 
 const WRITE_TOOLS = [
@@ -235,12 +215,7 @@ const WRITE_TOOLS = [
     }),
     write: {},
     run: async (c, a) => {
-      const entry = foodEntrySchema.parse({
-        ...a,
-        id: crypto.randomUUID(),
-        source: 'ai',
-        createdAt: Date.now(),
-      })
+      const entry = foodEntrySchema.parse({ ...a, id: crypto.randomUUID(), source: 'ai', createdAt: Date.now() })
       await c.ops.putEntry(entry)
       return entry
     },
@@ -329,12 +304,7 @@ const WRITE_TOOLS = [
     name: 'delete_weight',
     title: 'Delete a weigh-in',
     description: 'Removes the weigh-in of one date. This cannot be undone.',
-    inputSchema: {
-      type: 'object',
-      properties: { date: DATE },
-      required: ['date'],
-      additionalProperties: false,
-    },
+    inputSchema: { type: 'object', properties: { date: DATE }, required: ['date'], additionalProperties: false },
     args: z.object({ date: dateKey }),
     write: { destructive: true, idempotent: true },
     run: async (c, a) => {
@@ -356,32 +326,12 @@ const WRITE_TOOLS = [
         heightCm: { type: 'number', minimum: 100, maximum: 250 },
         activity: { type: 'string', enum: ['sedentary', 'light', 'moderate', 'active', 'very'] },
         goal: { type: 'string', enum: ['lose', 'maintain', 'gain'] },
-        rate: {
-          type: 'number',
-          minimum: 0,
-          maximum: 2,
-          description: 'kg per week to lose or gain',
-        },
-        proteinPerKg: {
-          type: 'number',
-          exclusiveMinimum: 0,
-          maximum: 5,
-          description: 'minimum protein, g per kg',
-        },
-        fiberMin: {
-          type: 'number',
-          exclusiveMinimum: 0,
-          maximum: 150,
-          description: 'minimum fiber, g per day',
-        },
+        rate: { type: 'number', minimum: 0, maximum: 2, description: 'kg per week to lose or gain' },
+        proteinPerKg: { type: 'number', exclusiveMinimum: 0, maximum: 5, description: 'minimum protein, g per kg' },
+        fiberMin: { type: 'number', exclusiveMinimum: 0, maximum: 150, description: 'minimum fiber, g per day' },
         targetWeightKg: { type: 'number', minimum: 20, maximum: 400 },
         tdeeMode: { type: 'string', enum: ['formula', 'measured'] },
-        customCalories: {
-          type: 'number',
-          minimum: 500,
-          maximum: 10000,
-          description: 'a fixed daily calorie target',
-        },
+        customCalories: { type: 'number', minimum: 500, maximum: 10000, description: 'a fixed daily calorie target' },
       },
       additionalProperties: false,
     },

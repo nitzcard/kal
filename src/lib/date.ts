@@ -9,12 +9,7 @@ export const HOME_TIME_ZONE = 'Asia/Jerusalem'
 
 /** Today's date key in a time zone (en-CA formats as YYYY-MM-DD). */
 export const todayIn = (timeZone: string, now = new Date()) =>
-  new Intl.DateTimeFormat('en-CA', {
-    timeZone,
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  }).format(now)
+  new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(now)
 
 /** Parse a date key at local noon so DST shifts never change the day. */
 export const fromKey = (key: string) => {
@@ -50,8 +45,4 @@ export const formatDateTime = (iso: string, lang: string) =>
   new Date(iso).toLocaleString(locale(lang), { dateStyle: 'medium', timeStyle: 'short' })
 
 export const formatWithYear = (key: string, lang: string) =>
-  fromKey(key).toLocaleDateString(locale(lang), {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-  })
+  fromKey(key).toLocaleDateString(locale(lang), { day: 'numeric', month: 'short', year: 'numeric' })

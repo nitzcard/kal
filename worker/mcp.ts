@@ -62,11 +62,7 @@ const rpcRequest = z.object({
 type Id = string | number | null
 type Access = { user: string; write: boolean }
 const reply = (id: Id, result: unknown) => ({ jsonrpc: '2.0', id, result })
-const fail = (id: Id, code: number, message: string) => ({
-  jsonrpc: '2.0',
-  id,
-  error: { code, message },
-})
+const fail = (id: Id, code: number, message: string) => ({ jsonrpc: '2.0', id, error: { code, message } })
 
 const json = (body: unknown, status = 200) => Response.json(body, { status, headers: { 'Cache-Control': 'no-store' } })
 
