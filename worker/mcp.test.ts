@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { describe, expect, it } from 'vite-plus/test'
+import { describe, expect, it, vi } from 'vite-plus/test'
 import worker, { handleApi, type Env } from './index'
 import { hashPassword } from './password'
 import { entry, profile } from './test/fixtures'
@@ -178,7 +178,9 @@ describe('MCP', () => {
       }>()
       return res.result
     }
-    // No date: the latest day in the diary.
+    // No date: today in Israel. At 00:30 there it is still the 1st in UTC.
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2026-12-01T22:30:00Z'))
     const day = JSON.parse((await call('get_day', {})).content[0]!.text)
     expect(day).toMatchObject({ date: '2026-12-02', meals: { lunch: [{ name: 'Rice', kcal: 200 }] } })
     const first = JSON.parse((await call('get_day', { date: '2026-12-01' })).content[0]!.text)
@@ -197,6 +199,7 @@ describe('MCP', () => {
     expect(weights).toEqual([{ date: '2026-12-01', kg: 70, trendKg: 70 }])
 
     expect((await call('get_day', { date: 'yesterday' })).isError).toBe(true)
+    vi.useRealTimers()
   })
 
   it('stops working once turned off or replaced', async () => {

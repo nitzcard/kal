@@ -4,6 +4,7 @@ import type { DataSnapshot, FoodEntry, Profile, SavedFood, Settings, WeightEntry
 export type { DataSnapshot } from './types'
 import { api, ApiError, signOut as signOutRequest } from './lib/api'
 import { isRecord } from './lib/guards'
+import { uid } from './lib/uid'
 import {
   BACKUP_APP,
   dedupeEntries,
@@ -77,11 +78,7 @@ interface State extends PersistedState, DataSnapshot {
   resetData: () => void
 }
 
-/** randomUUID only exists in secure contexts (https/localhost); getRandomValues works everywhere. */
-export const uid = (): string =>
-  typeof crypto.randomUUID === 'function'
-    ? crypto.randomUUID()
-    : Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join('')
+export { uid }
 
 const byDate = (a: WeightEntry, b: WeightEntry) => a.date.localeCompare(b.date)
 

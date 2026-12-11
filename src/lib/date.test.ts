@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vite-plus/test'
-import { addDays, daysBetween, fromKey, rangeKeys, toKey } from './date'
+import { addDays, daysBetween, fromKey, rangeKeys, todayIn, toKey } from './date'
 
 describe('date keys', () => {
   it('round-trips a key', () => {
@@ -29,5 +29,11 @@ describe('date keys', () => {
   it('builds inclusive ranges', () => {
     expect(rangeKeys('2026-02-27', '2026-03-02')).toEqual(['2026-02-27', '2026-02-28', '2026-03-01', '2026-03-02'])
     expect(rangeKeys('2026-03-02', '2026-03-01')).toEqual([])
+  })
+
+  it('takes today in a time zone, not UTC', () => {
+    const night = new Date('2026-12-01T22:30:00Z')
+    expect(todayIn('Asia/Jerusalem', night)).toBe('2026-12-02')
+    expect(todayIn('UTC', night)).toBe('2026-12-01')
   })
 })
