@@ -12,7 +12,7 @@ const statusSchema = z.object({ createdAt: z.nullable(z.number()), write: z.bool
 const createdSchema = z.object({ token: z.string(), createdAt: z.number() })
 
 /**
- * Settings → Connect an AI app: makes the MCP address (read-only, or also able to log food and weight if allowed here) (`/mcp/<token>`, worker/mcp.ts). The address is
+ * Settings → MCP server: makes the MCP address (read-only, or also able to log food and weight if allowed here) (`/mcp/<token>`, worker/mcp.ts). The address is
  * shown once, right after it is made; the server keeps only a hash of it.
  */
 export function McpConnect() {

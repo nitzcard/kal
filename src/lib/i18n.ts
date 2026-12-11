@@ -279,7 +279,7 @@ const en = {
   askOpenHint: 'Ask anything about your diary, or tell it what to log or change.',
   askKey: 'AI key and provider',
   askOpenSettings: 'Open Settings',
-  mcpTitle: 'Connect an AI app (MCP)',
+  mcpTitle: 'MCP server',
   mcpBody:
     'Lets Claude or another AI app read your diary, and log to it if you allow. Add this address as a custom connector there.',
   mcpCreate: 'Create connection address',
@@ -645,7 +645,7 @@ const he: Record<DictKey, Msg> = {
   askOpenHint: 'אפשר לשאול כל דבר על היומן, או לבקש ממנו לרשום או לשנות.',
   askKey: 'מפתח וספק AI',
   askOpenSettings: 'פתיחת ההגדרות',
-  mcpTitle: 'חיבור אפליקציית AI',
+  mcpTitle: 'שרת MCP',
   mcpBody:
     'מאפשר ל-Claude או לאפליקציית AI אחרת לקרוא את היומן ולשנות אותו אם תאפשרו. הוסיפו את הכתובת שם כמחבר מותאם.',
   mcpCreate: 'יצירת כתובת חיבור',

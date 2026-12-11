@@ -7,6 +7,7 @@
   border-radius: 16px;
   background: var(--surface-2);
   cursor: pointer;
+  position: relative; /* the hidden checkbox is absolute: without this, focusing it scrolls the page away */
 }
 .row[data-disabled] {
   cursor: not-allowed;
