@@ -3,6 +3,7 @@ import { z } from 'zod/mini'
 import { useT } from '../lib/i18n'
 import { api } from '../lib/api'
 import { formatDateTime } from '../lib/date'
+import { claudeCodeCommand } from '../lib/mcpSetup'
 import { toast } from '../lib/toast'
 import { Button } from './Button'
 import { Switch } from './Switch'
@@ -69,18 +70,21 @@ export function McpConnect() {
       <p className="muted small">{t('mcpBody')}</p>
       {address ? (
         <>
+          <p className="muted small">{t('mcpShownOnce')}</p>
+          <p className="small">{t('mcpForWeb')}</p>
           <code className={s.address} dir="ltr">
             {address}
           </code>
-          <p className="muted small">{t('mcpShownOnce')}</p>
-          <div className="row wrap">
-            <Button className="btn" onPress={() => void copy(address)}>
-              {t('mcpCopy')}
-            </Button>
-            <Button className="btn soft" onPress={() => void copy(`claude mcp add --transport http kal ${address}`)}>
-              {t('mcpCopyCode')}
-            </Button>
-          </div>
+          <Button className="btn soft" onPress={() => void copy(address)}>
+            {t('mcpCopy')}
+          </Button>
+          <p className="small">{t('mcpForCode')}</p>
+          <code className={s.address} dir="ltr">
+            {claudeCodeCommand(address)}
+          </code>
+          <Button className="btn soft" onPress={() => void copy(claudeCodeCommand(address))}>
+            {t('mcpCopyCode')}
+          </Button>
         </>
       ) : (
         createdAt !== null && (
