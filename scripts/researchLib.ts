@@ -32,6 +32,8 @@ export const topicQuery = (topic: ResearchTopic) => `${TOPIC_QUERIES[topic]} AND
 
 /** Smallest randomized trial kept, when the abstract says how many took part. */
 export const MIN_RCT_N = 30
+/** Fewest studies a meta-analysis or systematic review must pool, when the abstract says how many. */
+export const MIN_POOLED = 3
 /** Most new studies kept per topic per run, best first, so a busy day doesn't flood the page. */
 export const MAX_PER_TOPIC = 8
 
@@ -168,20 +170,28 @@ export function conclusionOf(a: Article): string {
     .join(' ')
 }
 
+/** Titles of weak or not-yet-results papers: protocols, pilot or feasibility trials, secondary or post-hoc analyses. */
+const WEAK_TITLE =
+  /\b(protocol|rationale|design and methods|baseline characteristics|pilot|feasibility|secondary analysis|post[- ]hoc|exploratory analysis)\b/i
+/** Titles of animal or lab studies, which the "Humans" tag can still let through (e.g. a review of rodent studies). */
+const ANIMAL_TITLE = /\b(rats?|mice|mouse|murine|rodents?|animal models?|animal studies|preclinical|in vitro)\b/i
+
 export type Candidate = Omit<ResearchPaper, 'summary' | 'card'> & { abstract: string }
 
 /**
- * Turn an article into a study worth keeping, or null: a meta-analysis, systematic review or randomized trial,
- * not a protocol, and a trial with at least MIN_RCT_N people when the abstract says how many.
+ * Turn an article into a study worth keeping, or null: a meta-analysis, systematic review or randomized trial in
+ * people with results (not a protocol, pilot, or secondary analysis), a trial with at least MIN_RCT_N people and a
+ * review pooling at least MIN_POOLED studies, when the abstract says how many.
  */
 export function evaluate(a: Article, topics: ResearchTopic[], added: string): Candidate | null {
   const design = designOf(a.pubTypes)
   if (!design || topics.length === 0) return null
-  if (/\bprotocol\b/i.test(a.title)) return null
+  if (WEAK_TITLE.test(a.title) || ANIMAL_TITLE.test(a.title)) return null
   const text = abstractText(a)
   const n = participants(text)
   if (design === 'rct' && n !== undefined && n < MIN_RCT_N) return null
   const studies = design === 'rct' ? undefined : studiesPooled(text)
+  if (studies !== undefined && studies < MIN_POOLED) return null
   const conclusion = conclusionOf(a).slice(0, 4000)
   if (!conclusion) return null
   return {
@@ -231,7 +241,7 @@ export const SUMMARY_SYSTEM =
   'result, with numbers when the abstract gives them), and "why" (one short sentence giving the reason for the ' +
   'quality rating). "quality" is how far the result can be trusted: "high" for a large meta-analysis or large ' +
   'well-run trial with clear results; "medium" for a smaller trial or review, or mixed results; "low" for few ' +
-  'people, short duration, unclear or weak results, or a likely conflict of interest. Do not add advice, do not ' +
+  'people, short duration, unclear or weak results, animal or lab studies, or a likely conflict of interest. Do not add advice, do not ' +
   'overstate, and say when the result was small or uncertain.'
 
 export const summaryUser = (c: Candidate) =>
@@ -254,6 +264,9 @@ export function parseCard(content: string): ResearchCard | null {
   return /[\u0590-\u05ff]/.test(he.title + he.summary + he.conclusion + he.why) ? r.data : null
 }
 
+/** A study rated "low" by the AI is not stored. One without a rating (the AI failed) passed the filter and is kept. */
+export const goodEnough = (card: ResearchCard | null) => card?.quality !== 'low'
+
 /* ---------- storing ---------- */
 
 const sqlString = (s: string) => `'${s.replaceAll("'", "''")}'`
@@ -268,13 +281,19 @@ export function toPaper(c: Candidate, card: ResearchCard | null): ResearchPaper 
 /** How long a study stays on the page. */
 export const KEEP_DAYS = 365
 
-/** SQL for `wrangler d1 execute --file`: store the new studies, and drop ones older than KEEP_DAYS. */
+/** SQL for `wrangler d1 execute --file`: store the new studies, and drop ones older than KEEP_DAYS or rated low. */
 export function insertSql(papers: ResearchPaper[]): string {
   const rows = papers.map(
     (p) =>
       `INSERT OR IGNORE INTO research (pmid, added, data) VALUES (${sqlString(p.pmid)}, ${sqlString(p.added)}, ${sqlString(JSON.stringify(p))});`,
   )
-  return [...rows, `DELETE FROM research WHERE added < date('now', '-${KEEP_DAYS} days');`].join('\n') + '\n'
+  return (
+    [
+      ...rows,
+      `DELETE FROM research WHERE added < date('now', '-${KEEP_DAYS} days');`,
+      `DELETE FROM research WHERE json_extract(data, '$.card.quality') = 'low';`,
+    ].join('\n') + '\n'
+  )
 }
 
 /** Records when the job last finished, so the page can show it even on a day with nothing new. */
