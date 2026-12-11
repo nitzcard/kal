@@ -19,7 +19,7 @@ Nothing red reaches `main`. Run `npm install` first in a fresh clone: it install
 
 ## Layout and UI
 
-- `src/pages/`: one file per screen; `src/components/`: shared parts; `src/lib/`: logic; `worker/`: the Cloudflare Worker and D1; `migrations/`: database changes
+- `src/pages/`: one file per screen, its parts in a lowercase folder of the same name (`src/pages/addFood/`); `src/components/`: shared parts; `src/lib/`: logic; `worker/`: the Cloudflare Worker and D1; `migrations/`: database changes
 - UI strings live in `src/lib/i18n.ts`, in both languages
 - Always keep the docs current: when behaviour changes, or a doc turns out to be wrong, update `README.md` and any other affected `.md` in the same task
 - It is a phone screen used with one thumb: keep rows compact, don't add hint text or spacing the screen can do without

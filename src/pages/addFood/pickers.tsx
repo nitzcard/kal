@@ -1,0 +1,171 @@
+import { useEffect, useRef, useState } from 'react'
+import { useStore } from '../../store'
+import { useT } from '../../lib/i18n'
+import { portionsTzameret, type TzPortion } from '../../lib/tzameret'
+import type { Macros } from '../../types'
+import { Icon } from '../../components/ui'
+import { NumberField } from '../../components/Field'
+import { Button } from '../../components/Button'
+import { Chips } from '../../components/Chips'
+import { lastGrams, scaleMacros, startPortion, type NewFood, type Per100 } from './food'
+
+/** A page value given per serving with no weight: choose how many servings were eaten. */
+export function ServingPicker({
+  name,
+  values,
+  unit,
+  onBack,
+  onAdd,
+}: {
+  name: string
+  values: Macros
+  /** What one serving is called when it is not just "1 serving" (a history row's own amount). */
+  unit?: string
+  onBack: () => void
+  onAdd: (i: NewFood & { amount: string }) => void
+}) {
+  const { t, n } = useT()
+  const [count, setCount] = useState<number | ''>(1)
+  const f = count || 0
+  const m = scaleMacros(values, f)
+  return (
+    <div className="tab-body">
+      <Button className="link" onPress={onBack}>
+        <Icon name="prev" size={16} /> {t('tabSearch')}
+      </Button>
+      <h3>{name}</h3>
+      <Chips
+        label={t('servings')}
+        value={count === '' ? null : `s${count}`}
+        onChange={(v) => setCount(Number(v.slice(1)))}
+        options={[0.5, 1, 1.5, 2, 3].map((c) => ({ value: `s${c}`, label: n(c, Number.isInteger(c) ? 0 : 1) }))}
+      />
+      <NumberField label={t('servings')} value={count} onChange={setCount} step="0.5" />
+      <div className="portion-summary">
+        <strong className="big num">{n(m.kcal)}</strong> <span className="muted">{t('kcal')}</span>
+      </div>
+      <Button
+        className="btn primary block"
+        isDisabled={!count}
+        onPress={() =>
+          onAdd({
+            ...m,
+            name,
+            amount:
+              count === 1
+                ? (unit ?? t('oneServing'))
+                : unit
+                  ? `${n(Number(count))} × ${unit}`
+                  : t('servingsN', { n: n(Number(count)) }),
+            source: 'manual',
+          })
+        }
+      >
+        {t('add')}
+      </Button>
+    </div>
+  )
+}
+
+export function PortionPicker({
+  food,
+  onBack,
+  onAdd,
+}: {
+  food: Per100
+  onBack: () => void
+  onAdd: (i: NewFood & { amount: string }) => void
+}) {
+  const { t, n, lang } = useT()
+  const [portions, setPortions] = useState<TzPortion[]>(food.portions ?? [])
+  /** The weight logged the last time this food was eaten. */
+  const [last] = useState(() => lastGrams(useStore.getState().entries, food.name))
+  /** The named portion chosen, while the grams still match it. */
+  const [portion, setPortion] = useState<TzPortion | null>(() => startPortion(food.portions ?? [], last))
+  const [grams, setGrams] = useState<number | ''>(last ?? portion?.grams ?? food.serving)
+  const touched = useRef(false)
+  /** How many of the chosen portion the grams make (2 × 35 g = 2), 0 when they are not a whole number of it. */
+  const count = portion && grams ? Math.round((grams / portion.grams) * 100) / 100 : 0
+  const unit = portion && count >= 1 && Number.isInteger(count) ? portion : null
+
+  useEffect(() => {
+    const ctrl = new AbortController()
+    if (food.tzCode)
+      void portionsTzameret(food.tzCode, lang, ctrl.signal).then(
+        (rows) => {
+          if (ctrl.signal.aborted) return
+          setPortions(rows)
+          // Start on the usual portion unless the person already chose an amount.
+          const start = startPortion(rows, last)
+          if (start && !touched.current) {
+            setPortion(start)
+            setGrams(start.grams)
+          }
+        },
+        () => {},
+      )
+    return () => ctrl.abort()
+  }, [food.tzCode, lang, last])
+
+  const chooseGrams = (g: number | '') => {
+    touched.current = true
+    setGrams(g)
+  }
+  const f = (grams || 0) / 100
+  const m = scaleMacros(food, f)
+  return (
+    <div className="tab-body">
+      <Button className="link" onPress={onBack}>
+        <Icon name="prev" size={16} /> {t('tabSearch')}
+      </Button>
+      <h3>{food.name}</h3>
+      {(food.brand || food.barcode) && (
+        <p className="muted">{[food.brand, food.barcode].filter(Boolean).join(' · ')}</p>
+      )}
+      <Chips
+        label={t('grams')}
+        value={unit ? `p${portions.indexOf(unit)}` : grams === '' ? null : `g${grams}`}
+        onChange={(v) => {
+          const p = v.startsWith('p') ? portions[Number(v.slice(1))] : undefined
+          setPortion(p ?? null)
+          chooseGrams(p ? p.grams : Number(v.slice(1)))
+        }}
+        options={[
+          ...portions.map((p, i) => ({ value: `p${i}`, label: `${p.label} · ${n(p.grams)} ${t('g')}` })),
+          ...[...new Set([food.serving, 50, 100, 150, 200])]
+            .toSorted((a, b) => a - b)
+            .map((g) => ({
+              value: `g${g}`,
+              label: `${n(g)} ${t('g')}`,
+            })),
+        ]}
+      />
+      <NumberField label={t('grams')} value={grams} onChange={chooseGrams} suffix={t('g')} />
+      <div className="portion-summary">
+        <div>
+          <strong className="big num">{n(m.kcal)}</strong> <span className="muted">{t('kcal')}</span>
+        </div>
+        <div className="muted small num">
+          {t('protein')} {n(m.protein, 1)} · {t('fiber')} {n(m.fiber, 1)} · {t('carbs')} {n(m.carbs, 1)} · {t('fat')}{' '}
+          {n(m.fat, 1)}
+        </div>
+      </div>
+      <Button
+        className="btn primary block"
+        isDisabled={!grams}
+        onPress={() =>
+          onAdd({
+            ...m,
+            name: food.name,
+            amount: unit
+              ? `${n(count)} ${unit.label} (${n(Number(grams))} ${t('g')})`
+              : `${n(Number(grams))} ${t('g')}`,
+            source: food.source,
+          })
+        }
+      >
+        {t('add')}
+      </Button>
+    </div>
+  )
+}
