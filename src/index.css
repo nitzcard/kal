@@ -724,7 +724,14 @@ textarea:focus {
 }
 /* The whole title row is the tap target for adding to the meal. */
 .meal-title {
+  display: flex;
+  align-items: center;
+  gap: 2px;
   margin: 0;
+}
+.meal-copy {
+  flex: none;
+  color: var(--muted);
 }
 .meal-head {
   display: flex;

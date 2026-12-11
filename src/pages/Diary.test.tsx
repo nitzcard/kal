@@ -210,6 +210,59 @@ describe('Diary meals', () => {
     toastQueue.visibleToasts[0]?.content.action?.run()
     expect(useStore.getState().entries).toEqual([original])
   })
+  it("copies yesterday's meal to today, into the meal picked, and undoes it", () => {
+    const today = todayKey()
+    const yesterday = addDays(today, -1)
+    useStore.setState({
+      entries: [
+        entry(yesterday, { name: 'Oats', meal: 'breakfast' }),
+        entry(yesterday, { name: 'Egg', meal: 'breakfast', createdAt: 2 }),
+        entry(yesterday, { name: 'Salmon' }),
+      ],
+    })
+    renderDiary(yesterday)
+    // Empty meals have nothing to copy.
+    expect(screen.queryByRole('button', { name: 'Copy lunch' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Copy breakfast' }))
+    fireEvent.click(screen.getByRole('button', { name: /^Breakfast/ }))
+    fireEvent.click(screen.getByRole('option', { name: 'Lunch' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Copy 2 foods' }))
+    const copied = useStore.getState().entries.filter((e) => e.date === today)
+    expect(copied.map((e) => [e.name, e.meal])).toEqual([
+      ['Oats', 'lunch'],
+      ['Egg', 'lunch'],
+    ])
+    expect(useStore.getState().entries).toHaveLength(5)
+    expect(toastQueue.visibleToasts[0]?.content.text).toBe('Copied 2 foods to today')
+    toastQueue.visibleToasts[0]?.content.action?.run()
+    expect(useStore.getState().entries.filter((e) => e.date === today)).toHaveLength(0)
+  })
+
+  it('copies a whole day to today, each food in its own meal', () => {
+    const today = todayKey()
+    const day = addDays(today, -4)
+    useStore.setState({
+      entries: [entry(day, { name: 'Oats', meal: 'breakfast' }), entry(day, { name: 'Salmon' })],
+    })
+    renderDiary(day)
+    fireEvent.click(screen.getByRole('button', { name: 'Copy day' }))
+    expect(screen.queryByRole('button', { name: /^Dinner/ })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Copy 2 foods' }))
+    expect(
+      useStore
+        .getState()
+        .entries.filter((e) => e.date === today)
+        .map((e) => [e.name, e.meal]),
+    ).toEqual([
+      ['Oats', 'breakfast'],
+      ['Salmon', 'dinner'],
+    ])
+  })
+
+  it('hides Copy day on an empty day', () => {
+    renderDiary(todayKey())
+    expect(screen.queryByRole('button', { name: 'Copy day' })).toBeNull()
+  })
 })
 
 describe('Diary summary', () => {
