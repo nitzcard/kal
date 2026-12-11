@@ -873,14 +873,20 @@ textarea:focus {
   background: var(--surface-2);
 }
 .added-name {
+  flex: 0 1 auto;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
   font-weight: 600;
 }
+/* On a narrow phone name and amount both shrink, each by its length. */
 .added-amount {
-  flex: none;
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .added-kcal {
   flex: none;
