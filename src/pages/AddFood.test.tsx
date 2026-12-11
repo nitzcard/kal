@@ -189,3 +189,35 @@ describe('gramsIn', () => {
     expect(gramsIn('1 serving')).toBeUndefined()
   })
 })
+
+describe('Barcode scan', () => {
+  it('looks up a scanned barcode in Open Food Facts', async () => {
+    const stop = vi.fn()
+    vi.stubGlobal('navigator', {
+      ...navigator,
+      mediaDevices: { getUserMedia: () => Promise.resolve({ getTracks: () => [{ stop }] }) },
+    })
+    vi.stubGlobal(
+      'BarcodeDetector',
+      class {
+        static getSupportedFormats = () => Promise.resolve(['ean_13'])
+        detect = () => Promise.resolve([{ rawValue: '7290004131074' }])
+      },
+    )
+    vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue()
+    vi.spyOn(HTMLMediaElement.prototype, 'readyState', 'get').mockReturnValue(4)
+    const fetchMock = vi.mocked(fetch)
+    try {
+      render(<AddFood date="2026-12-05" initialMeal="lunch" />)
+      fireEvent.click(screen.getByRole('tab', { name: 'Search' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Scan barcode' }))
+      await vi.waitFor(() => expect(screen.getByRole('searchbox')).toHaveProperty('value', '7290004131074'))
+      expect(stop).toHaveBeenCalled()
+      expect(fetchMock.mock.calls.map(([u]) => String(u))).toContainEqual(
+        expect.stringContaining('/api/v2/product/7290004131074.json'),
+      )
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+})

@@ -375,6 +375,11 @@ const en = {
   researchRefreshBusy: 'Already started a few minutes ago. Try again later.',
   researchRefreshOff: 'Fetching from the app isn’t set up. Add the GITHUB_TOKEN secret (README → Daily research job).',
   researchRefreshFailed: 'Couldn’t start the fetch. Try again.',
+  scan: 'Scan barcode',
+  scanCamera: 'Camera',
+  scanDenied: 'Camera access is blocked. Allow it in the browser settings, or type the barcode.',
+  scanNoCamera: 'No camera found. Type the barcode instead.',
+  scanFailed: 'Couldn’t start the scanner. Type the barcode instead.',
 } satisfies Record<string, Msg>
 
 export type DictKey = keyof typeof en
@@ -741,6 +746,11 @@ const he: Record<DictKey, Msg> = {
   researchRefreshBusy: 'האיסוף כבר התחיל לפני כמה דקות. נסו שוב מאוחר יותר.',
   researchRefreshOff: 'איסוף מתוך האפליקציה לא מוגדר. הוסיפו את הסוד GITHUB_TOKEN (README ← Daily research job).',
   researchRefreshFailed: 'לא ניתן להתחיל את האיסוף. נסו שוב.',
+  scan: 'סריקת ברקוד',
+  scanCamera: 'מצלמה',
+  scanDenied: 'הגישה למצלמה חסומה. אפשרו אותה בהגדרות הדפדפן, או הקלידו את הברקוד.',
+  scanNoCamera: 'לא נמצאה מצלמה. הקלידו את הברקוד.',
+  scanFailed: 'לא ניתן להפעיל את הסורק. הקלידו את הברקוד.',
 }
 
 const dicts = { en, he }

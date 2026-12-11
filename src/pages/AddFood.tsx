@@ -30,6 +30,8 @@ import { FileTrigger } from 'react-aria-components'
 import { SegmentedTabs } from '../components/Segmented'
 import { Chips } from '../components/Chips'
 import EntryForm from './EntryForm'
+import { BarcodeScanner } from '../components/BarcodeScanner'
+import { canScan } from '../lib/barcode'
 
 type Mode = 'search' | 'ai' | 'manual'
 
@@ -425,7 +427,10 @@ function SearchTab({
   const [picked, setPicked] = useState<Per100 | null>(null)
   /** A history food without a known weight, being given a number of its portion. */
   const [counted, setCounted] = useState<HistoryFood | null>(null)
+  const [scanning, setScanning] = useState(false)
   const abort = useRef<AbortController | null>(null)
+  /** The term Open Food Facts was last asked about, so the typing-pause search doesn't ask again. */
+  const asked = useRef('')
 
   const local: Per100[] = useMemo(
     () =>
@@ -450,6 +455,7 @@ function SearchTab({
 
   const reset = (next: string) => {
     abort.current?.abort()
+    asked.current = ''
     setQ(next)
     setOnline(null)
     setBusy(false)
@@ -482,12 +488,12 @@ function SearchTab({
   useEffect(() => () => abort.current?.abort(), [])
 
   /** Open Food Facts, on every typing pause and on Enter; the other sources answer on their own. */
-  const runOnline = async () => {
-    const term = q.trim()
+  const runOnline = async (term = q.trim()) => {
     if (!term) return
     abort.current?.abort()
     const ctrl = new AbortController()
     abort.current = ctrl
+    asked.current = term
     setBusy(true)
     setError('')
     try {
@@ -507,7 +513,7 @@ function SearchTab({
   const term = q.trim()
   const auto = !picked && !link && term.length >= 2 && !/^\d{1,7}$/.test(term)
   const pending = auto ? term : ''
-  const searchPaused = useEffectEvent(() => void runOnline())
+  const searchPaused = useEffectEvent(() => asked.current !== q.trim() && void runOnline())
   useEffect(() => {
     const timer = pending ? setTimeout(searchPaused, AUTO_SEARCH_MS) : undefined
     return () => clearTimeout(timer)
@@ -566,6 +572,11 @@ function SearchTab({
           onSubmit={() => void runOnline()}
           placeholder={t('searchPlaceholder')}
         />
+        {!q.trim() && canScan() && (
+          <Button className="icon-btn" onPress={() => setScanning(true)} aria-label={t('scan')}>
+            <Icon name="barcode" />
+          </Button>
+        )}
         {q.trim() && (
           <InfoTip label={t('searchAbout')}>
             <p className="small">{t('searchInfoOrder')}</p>
@@ -575,6 +586,15 @@ function SearchTab({
           </InfoTip>
         )}
       </div>
+      <BarcodeScanner
+        open={scanning}
+        onClose={() => setScanning(false)}
+        onCode={(code) => {
+          setScanning(false)
+          reset(code)
+          void runOnline(code)
+        }}
+      />
       {banner}
       <div className="food-list">
         {link && (
