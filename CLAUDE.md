@@ -14,6 +14,8 @@ Mobile-first calorie and macro diary with weight tracking. Hebrew (RTL) and Engl
 
 Don't run `npm run check` yourself before committing: the commit gate (`.claude/hooks/gate-commands.txt`) already runs it and blocks the commit if it fails, and the edit hook checks each file as you go. Run it by hand only to reproduce a failure the gate or hook reported. In the report, say the gate passed (or paste what failed). If a test fails, fix the code, not the test.
 
+Nothing red reaches `main`. Run `npm install` first in a fresh clone: it installs the git hooks (pre-commit lints staged files, pre-push runs the full `npm run check`). Never push with `--no-verify`, and that includes merge commits, which skip the commit gate but not pre-push.
+
 ## Layout and UI
 
 - `src/pages/`: one file per screen; `src/components/`: shared parts; `src/lib/`: logic; `worker/`: the Cloudflare Worker and D1; `migrations/`: database changes
@@ -64,7 +66,8 @@ release. Add a tool name to select part of the graph. For example, run
 ## Claude hooks (`.claude/`)
 
 - After every edit: `vp check --fix` (format + lint) on that file and only the tests related to it. Silent when green; fix whatever it reports.
-- Before `git commit` / `gh pr create`: the gate in `.claude/hooks/gate-commands.txt` must pass.
+- Before `git commit` / `gh pr create`: the gate in `.claude/hooks/gate-commands.txt` must pass. It finds the repo from the command's folder, so it works when the session starts above the clone.
+- Git hooks (`.vite-hooks/`, installed by `npm install`): pre-commit runs `vp staged`, pre-push runs `npm run check`.
 - Blocked: generated output (`dist/`, `coverage/`, lockfile), `.env*`, and hard-coded credentials.
 - Bug-fix task? `touch .claude/fix-mode` stops edits to test files (fix the code, not the test); `rm` it afterwards.
 - `verifier` subagent (`.claude/agents/verifier.md`): ask it to check finished work in a fresh context.

@@ -192,9 +192,8 @@ describe('gramsIn', () => {
 
 describe('Barcode scan', () => {
   it('looks up a scanned barcode in Open Food Facts', async () => {
-    const stop = vi.fn()
+    const stop = vi.fn<() => void>()
     vi.stubGlobal('navigator', {
-      ...navigator,
       mediaDevices: { getUserMedia: () => Promise.resolve({ getTracks: () => [{ stop }] }) },
     })
     vi.stubGlobal(
@@ -213,9 +212,9 @@ describe('Barcode scan', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Scan barcode' }))
       await vi.waitFor(() => expect(screen.getByRole('searchbox')).toHaveProperty('value', '7290004131074'))
       expect(stop).toHaveBeenCalled()
-      expect(fetchMock.mock.calls.map(([u]) => String(u))).toContainEqual(
-        expect.stringContaining('/api/v2/product/7290004131074.json'),
-      )
+      expect(
+        fetchMock.mock.calls.map(([u]) => (typeof u === 'string' ? u : u instanceof URL ? u.href : u.url)),
+      ).toContainEqual(expect.stringContaining('/api/v2/product/7290004131074.json'))
     } finally {
       vi.unstubAllGlobals()
     }

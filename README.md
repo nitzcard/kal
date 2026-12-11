@@ -12,7 +12,7 @@ npm run dev      # http://localhost:5173 — the app and the API (Worker + local
 npm run build    # app in dist/client, Worker in dist/kal
 npm run deploy   # apply D1 migrations, then deploy to Cloudflare Workers (pushing to main deploys too)
 npm run user -- add dana   # reset a password or add an account by hand (see "Managing accounts")
-npm run check    # format + lint + typecheck + tests + build — the same gate CI runs (staged files are also formatted/linted on commit)
+npm run check    # format + lint + typecheck + tests + build — the same gate CI runs (staged files are also formatted/linted on commit, and `git push` runs the whole check first)
 ```
 
 ## Quality gates

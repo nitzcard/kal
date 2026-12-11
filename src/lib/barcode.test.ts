@@ -13,7 +13,7 @@ describe('scannedCode', () => {
 
 describe('createDetector', () => {
   it("uses the browser's own detector when it reads EAN-13", async () => {
-    const made = vi.fn()
+    const made = vi.fn<(opts: unknown) => void>()
     class Native {
       static getSupportedFormats = () => Promise.resolve(['qr_code', 'ean_13'])
       constructor(opts: unknown) {
