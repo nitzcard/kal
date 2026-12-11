@@ -10,6 +10,7 @@ import type { DataSnapshot, FoodEntry, Profile } from '../types'
 import { addDays } from './date'
 import { dayReport, findFoods, rangeReport } from './insights'
 import { weightTrend } from './tdee'
+import { uid } from './uid'
 
 export type Diary = Pick<DataSnapshot, 'entries' | 'weights' | 'profile'>
 
@@ -215,7 +216,7 @@ const WRITE_TOOLS = [
     }),
     write: {},
     run: async (c, a) => {
-      const entry = foodEntrySchema.parse({ ...a, id: crypto.randomUUID(), source: 'ai', createdAt: Date.now() })
+      const entry = foodEntrySchema.parse({ ...a, id: uid(), source: 'ai', createdAt: Date.now() })
       await c.ops.putEntry(entry)
       return entry
     },
