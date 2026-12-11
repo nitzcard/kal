@@ -29,7 +29,8 @@ import { Checkbox } from '../components/Checkbox'
 import { FileTrigger } from 'react-aria-components'
 import { SegmentedTabs } from '../components/Segmented'
 import { Chips } from '../components/Chips'
-import EntryForm from './EntryForm'
+import EntryForm, { EditEntryForm } from './EntryForm'
+import { Sheet } from '../components/Sheet'
 import { BarcodeScanner } from '../components/BarcodeScanner'
 import { canScan } from '../lib/barcode'
 
@@ -50,13 +51,16 @@ interface Per100 extends Macros {
 
 /** The sheet stays open after adding, so several foods can be logged in a row: the input clears and a bar confirms. */
 export default function AddFood({ date, initialMeal }: { date: string; initialMeal: Meal }) {
-  const { t } = useT()
+  const { t, n } = useT()
   const addEntries = useStore((s) => s.addEntries)
+  const updateEntry = useStore((s) => s.updateEntry)
   const [meal, setMeal] = useState<Meal>(initialMeal)
   const [mode, setMode] = useState<Mode>('search')
   const deleteEntry = useStore((s) => s.deleteEntry)
   /** What was added while the sheet has been open, across all meals. */
   const [added, setAdded] = useState<FoodEntry[]>([])
+  /** The added food whose edit sheet is open. */
+  const [editing, setEditing] = useState<FoodEntry | null>(null)
   const [aiCount, setAiCount] = useState(0)
   const [manualCount, setManualCount] = useState(0)
   /** Only the open meal's additions are shown: switching tabs never mixes them. */
@@ -80,6 +84,10 @@ export default function AddFood({ date, initialMeal }: { date: string; initialMe
     },
     [mine, deleteEntry],
   )
+  const removeAdded = (id: string) => {
+    deleteEntry(id)
+    setAdded((a) => a.filter((x) => x.id !== id))
+  }
 
   const add = (items: (Macros & { name: string; amount?: string; source: FoodSource })[]) => {
     const now = Date.now()
@@ -109,12 +117,26 @@ export default function AddFood({ date, initialMeal }: { date: string; initialMe
           ? t('addedFood', { name: [...counts].map(([name, k]) => (k > 1 ? `${name} ×${k}` : name)).join(', ') })
           : ''}
       </span>
-      {[...counts].map(([name, k]) => (
-        <Button key={name} className="added-chip" aria-label={t('removeOne', { name })} onPress={() => removeOne(name)}>
-          <span>{k > 1 ? `${name} ×${k}` : name}</span>
-          <Icon name="close" size={14} />
-        </Button>
-      ))}
+      {mine.length > 0 && (
+        <ul className="added-list">
+          {mine.map((e) => (
+            <li key={e.id} className="added-row">
+              <Button className="added-item" aria-label={`${t('editEntry')}: ${e.name}`} onPress={() => setEditing(e)}>
+                <span className="added-name">{e.name}</span>
+                {e.amount && <span className="muted small added-amount">{e.amount}</span>}
+                <span className="added-kcal num">{n(e.kcal)}</span>
+              </Button>
+              <Button
+                className="icon-btn small"
+                aria-label={t('removeFood', { name: e.name })}
+                onPress={() => removeAdded(e.id)}
+              >
+                <Icon name="close" size={16} />
+              </Button>
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   )
 
@@ -186,6 +208,22 @@ export default function AddFood({ date, initialMeal }: { date: string; initialMe
           ]}
         />
       </div>
+      <Sheet open={editing !== null} onClose={() => setEditing(null)} title={t('editEntry')}>
+        {editing && (
+          <EditEntryForm
+            entry={editing}
+            onSave={(patch) => {
+              updateEntry(editing.id, patch)
+              setAdded((a) => a.map((x) => (x.id === editing.id ? { ...x, ...patch } : x)))
+              setEditing(null)
+            }}
+            onDelete={() => {
+              removeAdded(editing.id)
+              setEditing(null)
+            }}
+          />
+        )}
+      </Sheet>
     </AddedContext.Provider>
   )
 }
