@@ -4,7 +4,7 @@
  */
 import { isRecord } from './guards'
 
-export interface PageNutrition {
+interface PageNutrition {
   kcal: number
   protein: number
   carbs: number
@@ -199,7 +199,7 @@ const CP1255_HIGH =
   'אבגדהוזחטיךכלםמןנסעףפץצקרשת\ufffd\ufffd\u200e\u200f\ufffd'
 
 /** The page's charset: the Content-Type header, else a <meta> in the first bytes; UTF-8 when neither says. */
-export function pageCharset(bytes: Uint8Array, contentType: string | null): string {
+function pageCharset(bytes: Uint8Array, contentType: string | null): string {
   const head = String.fromCharCode(...bytes.subarray(0, 4096))
   const found = contentType?.match(/charset=["']?([\w-]+)/i)?.[1] ?? head.match(/<meta[^>]+charset=["']?([\w-]+)/i)?.[1]
   return (found ?? 'utf-8').toLowerCase()

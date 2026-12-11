@@ -7,13 +7,13 @@
  */
 import { DUMMY_HASH, hashPassword, MIN_PASSWORD_LENGTH, USERNAME_PATTERN, verifyPassword } from './password'
 
-export const SESSION_COOKIE = 'kal_session'
+const SESSION_COOKIE = 'kal_session'
 const SESSION_DAYS = 180
 const DAY_MS = 24 * 60 * 60 * 1000
 export const MAX_FAILURES = 10
 export const FAILURE_WINDOW_MS = 15 * 60 * 1000
 /** Accounts one address may create per window. */
-export const MAX_IP_SIGNUPS = 5
+const MAX_IP_SIGNUPS = 5
 
 /** The caller's address as Cloudflare reports it; null off Cloudflare (local dev, tests). */
 const clientIp = (req: Request) => req.headers.get('CF-Connecting-IP')
@@ -58,9 +58,7 @@ export async function authenticate(req: Request, db: D1Database, now = Date.now(
   return row?.username ?? null
 }
 
-export type LoginResult =
-  | { ok: true; username: string; setCookie: string }
-  | { ok: false; reason: 'invalid' | 'locked' }
+type LoginResult = { ok: true; username: string; setCookie: string } | { ok: false; reason: 'invalid' | 'locked' }
 
 export async function login(
   req: Request,

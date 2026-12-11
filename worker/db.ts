@@ -169,7 +169,7 @@ export async function importDiary(db: D1Database, user: string, d: DataSnapshot,
 }
 
 /** Most studies the Research page gets at once: the newest first. */
-export const RESEARCH_LIMIT = 300
+const RESEARCH_LIMIT = 300
 
 /** The newest studies from the daily research job; shared by every account. */
 export async function loadResearch(db: D1Database) {

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { FileTrigger } from 'react-aria-components'
-import { uid, useStore } from '../../store'
+import { useStore } from '../../store'
+import { uid } from '../../lib/uid'
 import { useT, type DictKey } from '../../lib/i18n'
 import { aiErrorMessage } from '../../lib/aiErrors'
 import { estimateFood, fileToImage, hasKey, supportsImages, type AiImage } from '../../lib/ai'

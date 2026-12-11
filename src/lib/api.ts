@@ -4,7 +4,7 @@ import { parseRows, researchPaperSchema, type ResearchPaper } from '../schema'
 import { isRecord } from './guards'
 import type { PageFood } from './pageFood'
 
-export type ApiFailure =
+type ApiFailure =
   /** No valid session: never signed in, signed out, or the session expired. */
   | 'signedOut'
   /** No answer: offline, timed out, or no API at this address. */

@@ -42,7 +42,7 @@ export type Sex = 'male' | 'female'
 export type Activity = 'sedentary' | 'light' | 'moderate' | 'active' | 'very'
 export type Goal = 'lose' | 'maintain' | 'gain'
 
-export type TdeeMode = 'formula' | 'measured'
+type TdeeMode = 'formula' | 'measured'
 /** Default minimum daily protein, grams per kg of body weight */
 export const DEFAULT_PROTEIN_PER_KG = 1.6
 

@@ -13,7 +13,7 @@ const PROTOCOL_VERSIONS = ['2025-11-25', '2025-06-18', '2025-03-26']
 
 /* ---------- tokens ---------- */
 
-export async function tokenUser(d1: D1Database, token: string): Promise<{ user: string; write: boolean } | null> {
+async function tokenUser(d1: D1Database, token: string): Promise<{ user: string; write: boolean } | null> {
   if (!/^[0-9a-f]{64}$/.test(token)) return null
   const row = await d1
     .prepare(

@@ -120,7 +120,7 @@ export async function searchTzameret(query: string, lang: string, signal?: Abort
 const SERVINGS = '755d28c0-75f7-40e1-9c8c-ecdd106f9b2d'
 
 /** Tzameret's unit codes (its UNITS table is Hebrew only), as [English, Hebrew]. Grams (700) and kilograms (2000) are left out. */
-export const UNITS: Record<string, [string, string]> = {
+const UNITS: Record<string, [string, string]> = {
   '100': ['unit', 'יחידה'],
   '101': ['very small unit', 'יחידה קטנה מאד'],
   '102': ['small unit', 'יחידה קטנה'],

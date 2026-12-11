@@ -1,10 +1,8 @@
 import { create } from 'zustand'
 import { createJSONStorage, persist } from 'zustand/middleware'
 import type { DataSnapshot, FoodEntry, Profile, SavedFood, Settings, WeightEntry } from './types'
-export type { DataSnapshot } from './types'
 import { api, ApiError, signOut as signOutRequest } from './lib/api'
 import { isRecord } from './lib/guards'
-import { uid } from './lib/uid'
 import {
   BACKUP_APP,
   dedupeEntries,
@@ -51,7 +49,7 @@ interface PersistedState {
  * - `signedOut`: no valid session; the sign-in form shows
  * - `unreachable` / `error`: the first load failed (no connection or no API here / the server failed)
  */
-export type DiaryStatus = 'loading' | 'ready' | 'signedOut' | 'unreachable' | 'error'
+type DiaryStatus = 'loading' | 'ready' | 'signedOut' | 'unreachable' | 'error'
 
 interface State extends PersistedState, DataSnapshot {
   foods: SavedFood[]
@@ -77,8 +75,6 @@ interface State extends PersistedState, DataSnapshot {
   importData: (d: DataSnapshot) => void
   resetData: () => void
 }
-
-export { uid }
 
 const byDate = (a: WeightEntry, b: WeightEntry) => a.date.localeCompare(b.date)
 

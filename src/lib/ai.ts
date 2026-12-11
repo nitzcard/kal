@@ -363,7 +363,7 @@ ${JSON.stringify(data)}`
 }
 
 /** Called with the text of the current model turn so far, each time more of it arrives (empty when a new turn starts). */
-export type OnText = (soFar: string) => void
+type OnText = (soFar: string) => void
 
 /** The `data:` payloads of a server-sent-events body, one per event. */
 async function* sseData(res: Response): AsyncGenerator<string> {
@@ -422,7 +422,7 @@ const openAiChunk = z.object({
 })
 
 /** A tool the model may call while answering (the app's own, src/lib/tools.ts). */
-export interface AgentTool {
+interface AgentTool {
   name: string
   description: string
   inputSchema: Record<string, unknown>

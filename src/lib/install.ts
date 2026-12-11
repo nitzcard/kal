@@ -24,7 +24,7 @@ if (typeof window !== 'undefined') {
 }
 
 /** True when the app already runs as an installed app (home-screen icon). */
-export function isInstalled(): boolean {
+function isInstalled(): boolean {
   if (typeof window === 'undefined') return false
   const nav = navigator as Navigator & { standalone?: boolean }
   return Boolean(window.matchMedia?.('(display-mode: standalone)').matches || nav.standalone)

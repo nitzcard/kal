@@ -1,11 +1,11 @@
 import { UNSTABLE_ToastQueue as ToastQueue } from 'react-aria-components'
 
-export interface ToastAction {
+interface ToastAction {
   label: string
   run: () => void
 }
 
-export interface ToastMessage {
+interface ToastMessage {
   text: string
   action?: ToastAction
 }

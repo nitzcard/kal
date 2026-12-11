@@ -779,7 +779,7 @@ export function translate(lang: 'en' | 'he', key: DictKey, params?: Record<strin
 const formatters = new Map<string, Intl.NumberFormat>()
 
 /** Locale number format; non-finite values render as an em dash instead of "NaN". */
-export function formatNumber(lang: 'en' | 'he', v: number, digits = 0) {
+function formatNumber(lang: 'en' | 'he', v: number, digits = 0) {
   if (!Number.isFinite(v)) return '—'
   const id = `${lang}:${digits}`
   let f = formatters.get(id)

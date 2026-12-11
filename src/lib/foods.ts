@@ -81,7 +81,7 @@ const ROWS: Row[] = [
   ['Wine, red', 'יין אדום', 85, 0.1, 2.6, 0, 150, 0],
 ]
 
-export interface DbFood {
+interface DbFood {
   id: string
   en: string
   he: string

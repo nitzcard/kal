@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vite-plus/test'
-import { LEGACY_DIARY_KEY, sanitizePersisted, savesSettled, STORAGE_KEY, uid, useStore } from './store'
+import { LEGACY_DIARY_KEY, sanitizePersisted, savesSettled, STORAGE_KEY, useStore } from './store'
+import { uid } from './lib/uid'
 import { fakeServer } from './test/fakeServer'
 import type { FoodEntry, Profile } from './types'
 

@@ -12,7 +12,7 @@ import { addDays, daysBetween, fromKey } from './date'
 /** Energy in one kg of body-weight change (mixed fat / lean tissue). */
 export const KCAL_PER_KG = 7700
 
-export const ACTIVITY_FACTORS: Record<Activity, number> = {
+const ACTIVITY_FACTORS: Record<Activity, number> = {
   sedentary: 1.2,
   light: 1.375,
   moderate: 1.55,
@@ -33,7 +33,7 @@ export function bmr(p: Profile, kg: number, at?: string) {
 
 export const formulaTdee = (p: Profile, kg: number, at?: string) => bmr(p, kg, at) * ACTIVITY_FACTORS[p.activity]
 
-export function sortedWeights(weights: WeightEntry[]) {
+function sortedWeights(weights: WeightEntry[]) {
   return weights.toSorted((a, b) => a.date.localeCompare(b.date))
 }
 
@@ -90,7 +90,7 @@ function slopePerDay(points: { x: number; y: number }[]) {
   return den === 0 ? 0 : num / den
 }
 
-export interface AdaptiveResult {
+interface AdaptiveResult {
   /** TDEE measured purely from your intake and weight change */
   tdee: number
   avgIntake: number

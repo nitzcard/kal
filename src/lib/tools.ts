@@ -32,7 +32,7 @@ export interface Ops {
   putProfile: (p: Profile) => Promise<void> | void
 }
 
-export interface ToolContext {
+interface ToolContext {
   diary: Diary
   ops: Ops
   /** The person's today: the app sends its own; the MCP server sends today in HOME_TIME_ZONE. */
@@ -41,9 +41,9 @@ export interface ToolContext {
   research?: () => Promise<ResearchPaper[]> | ResearchPaper[]
 }
 
-export type ToolResult = { ok: true; data: unknown } | { ok: false; error: string }
+type ToolResult = { ok: true; data: unknown } | { ok: false; error: string }
 
-export interface Tool {
+interface Tool {
   name: string
   title: string
   description: string

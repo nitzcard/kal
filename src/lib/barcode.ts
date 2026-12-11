@@ -6,9 +6,9 @@ declare global {
 }
 
 /** Barcodes printed on food packs. */
-export const FOOD_FORMATS = ['ean_13', 'ean_8', 'upc_a', 'upc_e'] as const
+const FOOD_FORMATS = ['ean_13', 'ean_8', 'upc_a', 'upc_e'] as const
 
-export interface Detector {
+interface Detector {
   detect(source: HTMLVideoElement): Promise<Pick<DetectedBarcode, 'rawValue'>[]>
 }
 

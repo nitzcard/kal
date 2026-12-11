@@ -2,7 +2,7 @@ import { Button as AriaButton, type ButtonProps as AriaButtonProps } from 'react
 
 import { ripple } from './ripple'
 
-export type ButtonProps = Omit<AriaButtonProps, 'className'> & { className?: string }
+type ButtonProps = Omit<AriaButtonProps, 'className'> & { className?: string }
 
 /**
  * The app's button: React Aria's, so every one presses the same on touch, mouse and keyboard. While held it carries

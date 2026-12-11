@@ -1,5 +1,6 @@
 import { useCallback, useMemo, useState } from 'react'
-import { uid, useStore } from '../store'
+import { useStore } from '../store'
+import { uid } from '../lib/uid'
 import { useT } from '../lib/i18n'
 import { round1 } from '../lib/macros'
 import { MEALS, type FoodEntry, type Meal } from '../types'

@@ -14,7 +14,7 @@ export function pickLang(acceptLanguage: string | null): Lang {
 }
 
 /** The title and description a chat app shows under a link to one study. */
-export function studyPreview(p: ResearchPaper, lang: Lang) {
+function studyPreview(p: ResearchPaper, lang: Lang) {
   const title = p.card?.[lang].title ?? p.title
   const body = p.card?.[lang].conclusion ?? p.summary?.[lang] ?? p.conclusion
   return { title: clip(title, 120), description: clip(body, 200) }
