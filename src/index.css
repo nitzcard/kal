@@ -262,6 +262,9 @@ p {
   .nav-item[data-hovered] {
     color: var(--text);
   }
+  .settings-nav {
+    margin-top: auto;
+  }
   .nav-item.on,
   .nav-item.on .icon {
     background: var(--accent);

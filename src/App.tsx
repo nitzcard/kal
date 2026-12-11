@@ -23,7 +23,8 @@ const Stats = lazy(loadStats)
 const Research = lazy(loadResearch)
 
 export type Tab = 'diary' | 'weight' | 'stats' | 'research' | 'settings' | 'ask'
-const TABS: Tab[] = ['diary', 'weight', 'stats', 'research', 'settings', 'ask']
+// Settings is always last; on wide screens it sits at the bottom of the side bar.
+const TABS: Tab[] = ['diary', 'weight', 'stats', 'research', 'ask', 'settings']
 
 // A shared link is `/research/<pmid>` (the server puts a preview in its head); the app itself routes on the hash.
 const sharedPath = /^\/research\/(\d+)\/?$/.exec(location.pathname)
@@ -170,7 +171,7 @@ export default function App() {
               href={`#/${k}`}
               // Signed out: only the sign-in (diary) and the public research tab work.
               isDisabled={signedOut && k !== 'diary' && k !== 'research'}
-              className={`nav-item${k === 'ask' ? ' ask-nav' : ''}${tab === k && docs === null ? ' on' : ''}`}
+              className={`nav-item${k === 'ask' ? ' ask-nav' : ''}${k === 'settings' ? ' settings-nav' : ''}${tab === k && docs === null ? ' on' : ''}`}
               aria-current={tab === k && docs === null ? 'page' : undefined}
             >
               <Icon name={icons[k]} />
