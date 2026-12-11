@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vite-plus/test'
+import type { ResearchPaper } from '../schema'
 import type { FoodEntry, Profile } from '../types'
 import { ALL_TOOLS, READ_ONLY_TOOLS, type Diary, type Ops } from './tools'
 
@@ -13,6 +14,18 @@ const e = (id: string, over: Partial<FoodEntry> = {}): FoodEntry => ({
   protein: 4,
   carbs: 44,
   fat: 1,
+  ...over,
+})
+
+const paper = (pmid: string, over: Partial<ResearchPaper> = {}): ResearchPaper => ({
+  pmid,
+  added: '2026-12-01',
+  date: '2026-11-01',
+  title: 'A trial',
+  journal: 'J',
+  design: 'rct',
+  topics: ['nutrition'],
+  conclusion: 'It helped.',
   ...over,
 })
 
@@ -37,7 +50,7 @@ function setup() {
   }
   const run = (name: string, args: unknown) =>
     ALL_TOOLS.find((t) => t.name === name)!.call({ diary, ops, today: '2026-12-02' }, args)
-  return { run, log }
+  return { run, log, diary, ops }
 }
 
 describe('tools', () => {
@@ -92,5 +105,41 @@ describe('tools', () => {
     })
     expect(await run('update_profile', { rate: 9 })).toMatchObject({ ok: false })
     expect(log).toEqual([])
+  })
+
+  it('finds studies by words, topic and design, and reads one in full', async () => {
+    const research = () => [
+      paper('1', {
+        title: 'High protein diets',
+        card: {
+          quality: 'high',
+          en: { title: 'More protein, more muscle', summary: 'S', conclusion: 'Protein helped.', why: 'Big.' },
+          he: { title: 'חלבון', summary: 'ס', conclusion: 'עזר', why: 'גדול' },
+        },
+      }),
+      paper('2', { title: 'Squats and knees', design: 'meta', topics: ['training', 'physio'] }),
+    ]
+    const call = (name: string, args: unknown) =>
+      READ_ONLY_TOOLS.find((t) => t.name === name)!.call({ diary: setup().diary, ops: setup().ops, research }, args)
+    const data = async (name: string, args: unknown) => {
+      const r = await call(name, args)
+      if (!r.ok) throw new Error(r.error)
+      return r.data
+    }
+    expect(await data('find_studies', { query: 'MUSCLE protein' })).toEqual({
+      total: 1,
+      of: 2,
+      studies: [expect.objectContaining({ pmid: '1', title: 'More protein, more muscle', quality: 'high' })],
+    })
+    expect(await data('find_studies', { query: 'חלבון' })).toMatchObject({ total: 1 })
+    expect(await data('find_studies', { topic: 'physio', design: 'meta' })).toMatchObject({
+      studies: [{ pmid: '2', conclusion: 'It helped.', url: 'https://pubmed.ncbi.nlm.nih.gov/2/' }],
+    })
+    expect(await data('find_studies', { limit: 1 })).toMatchObject({ total: 2, studies: [{ pmid: '1' }] })
+    expect(await data('get_study', { pmid: '2' })).toMatchObject({ title: 'Squats and knees' })
+    expect(await call('get_study', { pmid: '9' })).toMatchObject({ ok: false })
+    expect(await call('get_study', { pmid: 'x' })).toMatchObject({ ok: false })
+    // Without a source of studies (no research loader), the tools say so instead of failing silently.
+    expect(await setup().run('find_studies', {})).toEqual({ ok: false, error: 'Studies are not available here' })
   })
 })

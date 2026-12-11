@@ -34,6 +34,17 @@ async function setup() {
   return { env, api, sqlite }
 }
 
+const study = {
+  pmid: '42',
+  added: '2026-12-01',
+  date: '2026-11-20',
+  title: 'Creatine and strength: a meta-analysis',
+  journal: 'J Test',
+  design: 'meta',
+  topics: ['training'],
+  conclusion: 'Creatine helped strength.',
+}
+
 const fetchWorker = (env: Env, path: string, body: unknown, headers: Record<string, string> = {}) =>
   worker.fetch(
     new Request(`${BASE}${path}`, {
@@ -138,7 +149,10 @@ describe('MCP', () => {
   })
 
   it('answers initialize, lists read-only tools, and reads the diary', async () => {
-    const { env, api } = await setup()
+    const { env, api, sqlite } = await setup()
+    sqlite
+      .prepare('INSERT INTO research (pmid, added, data) VALUES (?, ?, ?)')
+      .run('42', '2026-12-01', JSON.stringify(study))
     await api('POST', '/api/entries', {
       entries: [
         entry('e1', { date: '2026-12-01', name: 'Hummus', kcal: 300 }),
@@ -167,6 +181,8 @@ describe('MCP', () => {
       'find_foods',
       'get_weights',
       'get_profile',
+      'find_studies',
+      'get_study',
     ])
     expect(list.result.tools.every((x) => x.annotations.readOnlyHint)).toBe(true)
 
@@ -197,6 +213,12 @@ describe('MCP', () => {
       (await call('get_weights', {}, { Authorization: `Bearer ${token}` }, '/mcp')).content[0]!.text,
     )
     expect(weights).toEqual([{ date: '2026-12-01', kg: 70, trendKg: 70 }])
+
+    // The Research page's studies, the same for every account.
+    const studies = JSON.parse((await call('find_studies', { query: 'creatine', topic: 'training' })).content[0]!.text)
+    expect(studies).toMatchObject({ total: 1, studies: [{ pmid: '42', url: 'https://pubmed.ncbi.nlm.nih.gov/42/' }] })
+    expect(JSON.parse((await call('get_study', { pmid: '42' })).content[0]!.text)).toMatchObject(study)
+    expect((await call('get_study', { pmid: '7' })).isError).toBe(true)
 
     expect((await call('get_day', { date: 'yesterday' })).isError).toBe(true)
     vi.useRealTimers()

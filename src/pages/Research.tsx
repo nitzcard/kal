@@ -1,19 +1,11 @@
 import { useEffect, useEffectEvent, useState } from 'react'
 import css from './Research.module.css'
-import { z } from 'zod/mini'
 import { Link } from 'react-aria-components'
-import { api } from '../lib/api'
+import { api, fetchResearch, type ResearchData } from '../lib/api'
 import { useStore } from '../store'
 import { formatDateTime, formatWithYear } from '../lib/date'
 import { useT, type DictKey } from '../lib/i18n'
-import {
-  parseRows,
-  researchDesigns,
-  researchPaperSchema,
-  researchTopics,
-  type ResearchPaper,
-  type ResearchTopic,
-} from '../schema'
+import { researchDesigns, researchTopics, type ResearchPaper, type ResearchTopic } from '../schema'
 import { Button } from '../components/Button'
 import { Chips } from '../components/Chips'
 import { SearchField } from '../components/Field'
@@ -45,34 +37,6 @@ const DESIGN_LABEL: Record<ResearchPaper['design'], DictKey> = {
   meta: 'designMeta',
   review: 'designReview',
   rct: 'designRct',
-}
-
-interface ResearchData {
-  papers: ResearchPaper[]
-  /** ISO time the job last finished, or null if it never has. */
-  fetchedAt: string | null
-  /** Where the job is now, or null when none is running. */
-  running: { stage: string; percent: number } | null
-  /** The job's runs page on GitHub, where its log is, or null when not configured. */
-  runsUrl: string | null
-}
-
-const researchBody = z.object({
-  papers: z.array(z.unknown()),
-  fetchedAt: z.nullish(z.string()),
-  running: z.nullish(z.object({ stage: z.string(), percent: z.number() })),
-  runsUrl: z.nullish(z.string()),
-})
-
-async function fetchResearch(): Promise<ResearchData> {
-  const body = researchBody.safeParse(await (await api('GET', '/api/research')).json())
-  if (!body.success) return { papers: [], fetchedAt: null, running: null, runsUrl: null }
-  return {
-    papers: parseRows(researchPaperSchema, body.data.papers).rows,
-    fetchedAt: body.data.fetchedAt ?? null,
-    running: body.data.running ?? null,
-    runsUrl: body.data.runsUrl ?? null,
-  }
 }
 
 type RefreshState = 'idle' | 'sending' | 'started' | 'busy' | 'off' | 'failed'

@@ -1,4 +1,6 @@
 /** The diary API (worker/index.ts). The diary lives only on the server; this is the one way the app reaches it. */
+import { z } from 'zod/mini'
+import { parseRows, researchPaperSchema, type ResearchPaper } from '../schema'
 import { isRecord } from './guards'
 import type { PageFood } from './pageFood'
 
@@ -99,4 +101,33 @@ export async function fetchPageFood(url: string): Promise<PageFood> {
         }
       : null
   return { name: data.name, text: data.text, nutrition }
+}
+
+export interface ResearchData {
+  papers: ResearchPaper[]
+  /** ISO time the job last finished, or null if it never has. */
+  fetchedAt: string | null
+  /** Where the job is now, or null when none is running. */
+  running: { stage: string; percent: number } | null
+  /** The job's runs page on GitHub, where its log is, or null when not configured. */
+  runsUrl: string | null
+}
+
+const researchBody = z.object({
+  papers: z.array(z.unknown()),
+  fetchedAt: z.nullish(z.string()),
+  running: z.nullish(z.object({ stage: z.string(), percent: z.number() })),
+  runsUrl: z.nullish(z.string()),
+})
+
+/** The shared studies from the daily research job (no sign-in needed). */
+export async function fetchResearch(): Promise<ResearchData> {
+  const body = researchBody.safeParse(await (await api('GET', '/api/research')).json())
+  if (!body.success) return { papers: [], fetchedAt: null, running: null, runsUrl: null }
+  return {
+    papers: parseRows(researchPaperSchema, body.data.papers).rows,
+    fetchedAt: body.data.fetchedAt ?? null,
+    running: body.data.running ?? null,
+    runsUrl: body.data.runsUrl ?? null,
+  }
 }

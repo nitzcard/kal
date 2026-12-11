@@ -4,6 +4,7 @@
  */
 import { useStore } from '../store'
 import type { Agent } from './ai'
+import { fetchResearch } from './api'
 import { todayKey } from './date'
 import { ALL_TOOLS, type Ops } from './tools'
 
@@ -25,7 +26,15 @@ export const appAgent: Pick<Agent, 'tools' | 'run'> = {
     const tool = ALL_TOOLS.find((x) => x.name === name)
     if (!tool) return { text: `Unknown tool: ${name}`, isError: true }
     const { entries, weights, profile } = useStore.getState()
-    const r = await tool.call({ diary: { entries, weights, profile }, ops, today: todayKey() }, args)
+    const r = await tool.call(
+      {
+        diary: { entries, weights, profile },
+        ops,
+        today: todayKey(),
+        research: async () => (await fetchResearch()).papers,
+      },
+      args,
+    )
     return r.ok ? { text: JSON.stringify(r.data), isError: false } : { text: r.error, isError: true }
   },
 }
