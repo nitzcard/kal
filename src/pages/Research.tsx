@@ -1,7 +1,8 @@
 import { useEffect, useEffectEvent, useState } from 'react'
 import css from './Research.module.css'
 import { Link } from 'react-aria-components'
-import { api, fetchResearch, type ResearchData } from '../lib/api'
+import { api, fetchResearch } from '../lib/api'
+import type { ResearchResponse } from '../lib/apiContract'
 import { useStore } from '../store'
 import { formatDateTime, formatWithYear } from '../lib/date'
 import { useT, type DictKey } from '../lib/i18n'
@@ -114,7 +115,7 @@ function CopyLinkButton({ pmid }: { pmid: string }) {
 /** Studies from the daily research job (scripts/research.ts), newest first, filtered by topic. */
 export default function Research({ pmid = null }: { pmid?: string | null }) {
   const { t, lang } = useT()
-  const [data, setData] = useState<ResearchData | null>(null)
+  const [data, setData] = useState<ResearchResponse | null>(null)
   const [failed, setFailed] = useState(false)
   const [filter, setFilter] = useState<Filter>('all')
   const [design, setDesign] = useState<DesignFilter>('all')

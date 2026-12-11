@@ -14,6 +14,8 @@ import {
   syncedSettingsSchema,
   weightEntrySchema,
 } from '../src/schema'
+import type { DiaryResponse, ResearchResponse } from '../src/lib/apiContract'
+import type { PageFood } from '../src/lib/pageFood'
 import { pickLang, withPreview } from './share'
 import { publicUrl, readPage } from './page'
 import { authenticate, login, logout, register } from './auth'
@@ -96,12 +98,12 @@ export async function handleApi(req: Request, env: Env): Promise<Response> {
         running,
         runsUrl,
         canRefresh: !!env.GITHUB_TOKEN,
-      })
+      } satisfies ResearchResponse)
     }
     const user = await authenticate(req, env.DB)
     if (!user) return json({ error: 'unauthorized' }, 401)
 
-    if (route === 'GET /api/diary') return json({ user, ...(await db.loadDiary(env.DB, user)) })
+    if (route === 'GET /api/diary') return json({ user, ...(await db.loadDiary(env.DB, user)) } satisfies DiaryResponse)
 
     if (route === 'POST /api/research/refresh') {
       if (!env.GITHUB_TOKEN || !env.GITHUB_REPO) return json({ error: 'not configured' }, 501)
@@ -120,7 +122,7 @@ export async function handleApi(req: Request, env: Env): Promise<Response> {
       const target = publicUrl(body.url.trim())
       if (!target) throw new BadRequest()
       const page = await readPage(target)
-      return page ? json(page) : json({ error: 'unreadable' }, 502)
+      return page ? json(page satisfies PageFood) : json({ error: 'unreadable' }, 502)
     }
 
     if (route === 'POST /api/entries') {

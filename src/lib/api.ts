@@ -1,7 +1,6 @@
 /** The diary API (worker/index.ts). The diary lives only on the server; this is the one way the app reaches it. */
-import { z } from 'zod/mini'
-import { parseRows, researchPaperSchema, type ResearchPaper } from '../schema'
-import { isRecord } from './guards'
+import { parseRows, researchPaperSchema } from '../schema'
+import { pageResponseSchema, researchResponseSchema, type ResearchResponse } from './apiContract'
 import type { PageFood } from './pageFood'
 
 type ApiFailure =
@@ -85,47 +84,14 @@ export async function signOut(): Promise<void> {
 
 /** A food page's name and nutrition values, read by the server (other sites don't let the browser fetch them). */
 export async function fetchPageFood(url: string): Promise<PageFood> {
-  const res = await api('POST', '/api/page', { url })
-  const data: unknown = await res.json()
-  if (!isRecord(data) || typeof data.name !== 'string' || typeof data.text !== 'string')
-    throw new ApiError('server', 'bad page')
-  const n = data.nutrition
-  const nums = ['kcal', 'protein', 'carbs', 'fat', 'fiber'] as const
-  const nutrition =
-    isRecord(n) && nums.every((k) => typeof n[k] === 'number' && Number.isFinite(n[k]) && n[k] >= 0)
-      ? {
-          kcal: Number(n.kcal),
-          protein: Number(n.protein),
-          carbs: Number(n.carbs),
-          fat: Number(n.fat),
-          fiber: Number(n.fiber),
-          basis: n.basis === 'serving' ? ('serving' as const) : ('g100' as const),
-          grams: typeof n.grams === 'number' && n.grams > 0 ? n.grams : undefined,
-        }
-      : null
-  return { name: data.name, text: data.text, nutrition }
+  const page = pageResponseSchema.safeParse(await (await api('POST', '/api/page', { url })).json())
+  if (!page.success) throw new ApiError('server', 'bad page')
+  return page.data
 }
-
-export interface ResearchData {
-  papers: ResearchPaper[]
-  /** ISO time the job last finished, or null if it never has. */
-  fetchedAt: string | null
-  /** Where the job is now, or null when none is running. */
-  running: { stage: string; percent: number } | null
-  /** The job's runs page on GitHub, where its log is, or null when not configured. */
-  runsUrl: string | null
-}
-
-const researchBody = z.object({
-  papers: z.array(z.unknown()),
-  fetchedAt: z.nullish(z.string()),
-  running: z.nullish(z.object({ stage: z.string(), percent: z.number() })),
-  runsUrl: z.nullish(z.string()),
-})
 
 /** The shared studies from the daily research job (no sign-in needed). */
-export async function fetchResearch(): Promise<ResearchData> {
-  const body = researchBody.safeParse(await (await api('GET', '/api/research')).json())
+export async function fetchResearch(): Promise<ResearchResponse> {
+  const body = researchResponseSchema.safeParse(await (await api('GET', '/api/research')).json())
   if (!body.success) return { papers: [], fetchedAt: null, running: null, runsUrl: null }
   return {
     papers: parseRows(researchPaperSchema, body.data.papers).rows,
