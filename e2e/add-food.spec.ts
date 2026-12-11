@@ -55,3 +55,13 @@ test('the barcode button is on the search tab and opens the scanner', async ({ s
   await scan.click()
   await expect(page.getByRole('dialog', { name: t('scan') })).toBeVisible()
 })
+
+test('an empty Open Food Facts answer shows no section', async ({ signedIn: page }) => {
+  const sheet = await openAddFood(page)
+  await sheet.getByRole('searchbox').fill('חומוס')
+  await expect(sheet.getByRole('button', { name: new RegExp(HUMMUS.name) })).toBeVisible()
+  await expect(sheet.getByRole('heading', { name: t('tzameret') })).toBeVisible()
+  await expect(sheet.getByText(t('searching', { src: t('online') }))).toBeHidden({ timeout: 10_000 })
+  await expect(sheet.getByRole('heading', { name: t('online') })).toBeHidden()
+  await expect(sheet.getByText(t('noResults'))).toBeHidden()
+})

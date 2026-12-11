@@ -92,4 +92,14 @@ describe('mapPortions', () => {
       { label: 'level tsp', grams: 4 },
     ])
   })
+
+  it('finds Hebrew everyday names and splits words at a geresh', async () => {
+    const fetchMock = vi.fn<(url: string) => Promise<Response>>(async () => Response.json({ result: { records: [] } }))
+    vi.stubGlobal('fetch', fetchMock)
+    const q = (i: number) => new URL(String(fetchMock.mock.calls[i]?.[0])).searchParams.get('q')
+    await searchTzameret('גמבה', 'he')
+    expect(q(0)).toBe('פלפל:* & אדום:*')
+    await searchTzameret("צ'יפס", 'he')
+    expect(q(1)).toBe('צ:* & יפס:*')
+  })
 })

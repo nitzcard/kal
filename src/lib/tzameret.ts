@@ -22,8 +22,16 @@ const FETCH = 100
 const SHOW = 20
 const TIMEOUT_MS = 10_000
 
-/** Tzameret's own English spellings for words people type differently. */
-const SPELLING: Record<string, string> = { hummus: 'humus', schnitzel: 'shnitzel', tehina: 'tahini' }
+/** Tzameret's own names and spellings for words people type differently ("גמבה" is "פלפל אדום" there). */
+const SPELLING: Record<string, string> = {
+  hummus: 'humus',
+  schnitzel: 'shnitzel',
+  tehina: 'tahini',
+  גמבה: 'פלפל אדום',
+  זוקיני: 'קישוא',
+  עגבנייה: 'עגבניה',
+  מלוואח: 'מלאווח',
+}
 
 const num = (v: unknown) => {
   const n = typeof v === 'string' ? parseFloat(v) : typeof v === 'number' ? v : NaN
@@ -83,8 +91,9 @@ export async function searchTzameret(query: string, lang: string, signal?: Abort
       signal: sig,
     })
   // Every word matches as a prefix, so "ביסלי בר" finds "ביסלי ברביקיו" while it is still being typed.
+  // The index splits words at a geresh ("צ'יפס" is "צ" + "יפס"), so the query splits there too.
   const prefixes = q
-    .replace(/['’׳״]/g, '')
+    .replace(/['’׳״]/g, ' ')
     .split(' ')
     .filter(Boolean)
     .map((w) => `${w}:*`)

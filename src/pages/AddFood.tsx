@@ -712,6 +712,16 @@ function SearchTab({
             {onlineRows.length > 0 && <ResultList rows={onlineRows} counts={counts} onPick={setPicked} />}
           </div>
         )}
+        {auto &&
+          !busy &&
+          !error &&
+          online !== null &&
+          tzFound.term === tzTerm &&
+          !history.rows.length &&
+          !mine.length &&
+          !local.length &&
+          !tzRows.length &&
+          !onlineRows.length && <p className="muted small">{t('noResults')}</p>}
       </div>
     </div>
   )
