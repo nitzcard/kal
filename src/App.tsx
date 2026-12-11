@@ -187,7 +187,13 @@ export default function App() {
               <Docs path={docs} />
             ) : (
               <DiaryGate openSignedOut={tab === 'research'}>
-                <Suspense fallback={null}>
+                <Suspense
+                  fallback={
+                    <div className="loader-screen" aria-busy="true">
+                      <span className="loader" role="status" aria-label={t('loadingPage')} />
+                    </div>
+                  }
+                >
                   {tab === 'diary' && <Diary date={date} setDate={setDate} goSettings={() => setTab('settings')} />}
                   {tab === 'weight' && <WeightPage />}
                   {tab === 'stats' && (
