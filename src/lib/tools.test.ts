@@ -104,6 +104,9 @@ describe('tools', () => {
       ok: false,
     })
     expect(await run('update_profile', { rate: 9 })).toMatchObject({ ok: false })
+    expect(await run('get_period', { from: '2026-12-02', to: '2026-12-01' })).toMatchObject({ ok: false })
+    expect(await run('get_period', { from: '2000-01-01', to: '2026-12-01' })).toMatchObject({ ok: false })
+    expect(await run('get_period', { from: '2016-12-04', to: '2026-12-01' })).not.toMatchObject({ ok: false })
     expect(log).toEqual([])
   })
 

@@ -47,7 +47,7 @@ function aboutMe(profile: Profile | null, d: Diary, at: string) {
   if (!profile) return { profile: 'not set up', weightKg: trend ? r1(trend.trend) : null }
   return {
     sex: profile.sex,
-    age: ageFromBirthYear(profile.birthYear),
+    age: ageFromBirthYear(profile.birthYear, at),
     heightCm: profile.heightCm,
     activity: profile.activity,
     goal: profile.goal,

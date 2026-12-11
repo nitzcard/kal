@@ -20,17 +20,18 @@ export const ACTIVITY_FACTORS: Record<Activity, number> = {
   very: 1.9,
 }
 
-export function ageFromBirthYear(birthYear: number, at = new Date()) {
-  return at.getFullYear() - birthYear
+/** Age in years at a date (a Date, or a YYYY-MM-DD key). Only the birth year is known. */
+export function ageFromBirthYear(birthYear: number, at: Date | string = new Date()) {
+  return (typeof at === 'string' ? Number(at.slice(0, 4)) : at.getFullYear()) - birthYear
 }
 
-/** Mifflin–St Jeor resting metabolic rate. */
-export function bmr(p: Profile, kg: number) {
-  const age = ageFromBirthYear(p.birthYear)
+/** Mifflin–St Jeor resting metabolic rate, with the age on `at` (default today). */
+export function bmr(p: Profile, kg: number, at?: string) {
+  const age = ageFromBirthYear(p.birthYear, at)
   return 10 * kg + 6.25 * p.heightCm - 5 * age + (p.sex === 'male' ? 5 : -161)
 }
 
-export const formulaTdee = (p: Profile, kg: number) => bmr(p, kg) * ACTIVITY_FACTORS[p.activity]
+export const formulaTdee = (p: Profile, kg: number, at?: string) => bmr(p, kg, at) * ACTIVITY_FACTORS[p.activity]
 
 export function sortedWeights(weights: WeightEntry[]) {
   return weights.toSorted((a, b) => a.date.localeCompare(b.date))
@@ -212,7 +213,7 @@ export function computeTargets(
       floored: false,
     }
   }
-  const formula = formulaTdee(profile, w)
+  const formula = formulaTdee(profile, w, endKey)
   // The user decides whether the target uses the measured TDEE.
   const measured = profile.tdeeMode === 'measured' ? adaptive : null
   const useMeasured = !!measured
@@ -237,7 +238,7 @@ export function computeTargets(
     tdeeSource: useMeasured ? 'adaptive' : 'formula',
     formula,
     adaptive,
-    bmr: bmr(profile, w),
+    bmr: bmr(profile, w, endKey),
     kcal,
     protein,
     fiber,
