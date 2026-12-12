@@ -121,13 +121,15 @@ export default function AddFood({
   return (
     <AddedContext.Provider value={removeOne}>
       <div className="add-food">
-        <Chips
-          label={t('meal')}
-          layout="grid"
-          value={meal}
-          onChange={setMeal}
-          options={MEALS.map((m) => ({ value: m, label: t(m) }))}
-        />
+        <div className="add-meal">
+          <Chips
+            label={t('meal')}
+            layout="grid"
+            value={meal}
+            onChange={setMeal}
+            options={MEALS.map((m) => ({ value: m, label: t(m) }))}
+          />
+        </div>
         {mode !== 'search' && addedBar}
         <SegmentedTabs
           label={t('addMethod')}

@@ -882,6 +882,15 @@ textarea:focus {
   flex-direction: column;
   gap: 18px;
 }
+/* With the phone's keyboard open (src/lib/keyboard.ts) there is little room: the meal chips and Finish step aside so the
+ * results get it, and the sheet's own scrolling takes over if even that is too little. */
+:root[data-keyboard] :is(.add-meal, .add-done) {
+  display: none;
+}
+:root[data-keyboard] .add-food:has([role='tabpanel']:not([data-inert]) .food-list),
+:root[data-keyboard] .add-food:has([role='tabpanel']:not([data-inert]) .food-list) :has(.food-list) {
+  min-height: auto;
+}
 /* Finish closes the sheet. It sits at the bottom of the sheet, under the thumb, and comes after a long form instead of covering it. */
 .add-done {
   flex: none;
