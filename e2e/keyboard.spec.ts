@@ -89,22 +89,24 @@ test('Thoughts for the day: the page fills the area above the keyboard, no nav g
   expect(height - (await bottomOf(box))).toBeLessThanOrEqual(40)
 })
 
-test('Add food: tapping a search result with the keyboard open picks it, and the food is saved', async ({
+test('Add food: tapping a search result with the keyboard open adds it, and the food is saved', async ({
   signedIn: page,
 }) => {
   const sheet = await openAddFood(page)
   const search = sheet.getByRole('searchbox')
   await search.fill('חומוס')
   await openKeyboard(page, search)
-  const result = sheet.getByRole('button', { name: new RegExp(HUMMUS.name) }).first()
+  const result = sheet.getByRole('button', { name: new RegExp(`^${HUMMUS.name}`) }).first()
   await result.scrollIntoViewIfNeeded()
   await search.focus()
   // A real finger: the tap moves focus off the search box before its click arrives. The layout must hold still.
   const box = (await result.boundingBox())!
   await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2)
-  await sheet.getByRole('button', { name: t('add'), exact: true }).click()
   await expect(sheet.getByRole('button', { name: `${t('editEntry')}: ${HUMMUS.name}` })).toBeVisible()
-  await sheet.getByRole('button', { name: t('close') }).click()
+  await sheet
+    .getByRole('button', { name: t('close') })
+    .first()
+    .click()
   const row = page.getByRole('main').getByRole('button', { name: new RegExp(`^${HUMMUS.name}`) })
   await expect(row).toBeVisible()
   await page.reload()
