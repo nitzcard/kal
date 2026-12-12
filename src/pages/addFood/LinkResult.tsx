@@ -85,7 +85,6 @@ export function LinkResult({
                 </span>
               </span>
               <AddedCount n={counts.get(row.name)} />
-              <Icon name="plus" size={18} />
             </Button>
           </li>
         </ul>

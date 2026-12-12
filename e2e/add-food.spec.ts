@@ -79,3 +79,17 @@ test('added foods stay on one short line of chips', async ({ signedIn: page }) =
   expect((await list.boundingBox())!.height).toBeLessThanOrEqual(40)
   await expect(chips.first()).toBeInViewport({ ratio: 1 })
 })
+
+test('a long food name in history never makes the list wider than the sheet', async ({ signedIn: page }) => {
+  const long = `${HUMMUS.name} עם טחינה, שמן זית, פפריקה וגרגרי חומוס שלמים`
+  const sheet = await addHummus(page)
+  await sheet.getByRole('button', { name: `${t('editEntry')}: ${HUMMUS.name}` }).click()
+  const edit = page.getByRole('dialog', { name: t('editEntry') })
+  await edit.getByRole('textbox', { name: t('name') }).fill(long)
+  await edit.getByRole('button', { name: t('save') }).click()
+  await expect(edit).toBeHidden()
+  await expect(sheet.getByRole('button', { name: new RegExp(`^${long}`) })).toBeVisible()
+  const list = sheet.locator('.food-list')
+  expect(await list.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0)
+  await expect(sheet.getByRole('button', { name: t('removeFromHistory') }).first()).toBeInViewport({ ratio: 1 })
+})

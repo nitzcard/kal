@@ -53,7 +53,6 @@ export function ResultList({
                 </span>
               </span>
               <AddedCount n={counts.get(r.name)} />
-              <Icon name="plus" size={18} />
             </Button>
             <RemoveOne name={r.name} n={counts.get(r.name)} />
           </li>
@@ -105,7 +104,6 @@ export function MyFoods({
                 </span>
               </span>
               <AddedCount n={counts.get(f.name)} />
-              <Icon name="plus" size={18} />
             </Button>
             <RemoveOne name={f.name} n={counts.get(f.name)} />
             <Button className="icon-btn small" aria-label={`${t('unsaveFood')}: ${f.name}`} onPress={() => remove(f)}>
@@ -162,7 +160,6 @@ export function HistoryList({
                   </span>
                 </span>
                 <AddedCount n={counts.get(e.name)} />
-                <Icon name="plus" size={18} />
               </Button>
               <RemoveOne name={e.name} n={counts.get(e.name)} />
               <Button

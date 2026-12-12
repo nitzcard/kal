@@ -62,3 +62,11 @@
     color: HighlightText;
   }
 }
+
+/* With the phone keyboard open (src/lib/keyboard.ts) every pixel goes to the results. */
+:global(:root[data-keyboard]) .segmented {
+  padding: 2px;
+}
+:global(:root[data-keyboard]) .item {
+  min-height: 32px;
+}

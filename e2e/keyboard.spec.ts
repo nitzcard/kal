@@ -64,6 +64,12 @@ test('Add food fills the visible page, with no strip above it', async ({ signedI
     expect(box.y).toBeCloseTo(0, 0)
     expect(box.height).toBeCloseTo(height, 0)
   }).toPass()
+  // Only the results scroll, never the sheet itself.
+  const body = sheet.locator('.food-list').locator('xpath=ancestor::*[contains(@class, "body")][1]')
+  expect(await body.evaluate((el) => el.scrollHeight - el.clientHeight)).toBe(0)
+  // Any strip the browser leaves under the page takes the sheet's colour, not a black band.
+  const bodyBg = await page.locator('body').evaluate((el) => getComputedStyle(el).backgroundColor)
+  expect(bodyBg).toBe(await sheet.evaluate((el) => getComputedStyle(el.parentElement!).backgroundColor))
 })
 
 test('Thoughts for the day: the page fills the area above the keyboard, no nav gap', async ({ signedIn: page }) => {

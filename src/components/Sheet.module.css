@@ -83,7 +83,14 @@
   padding-bottom: 0;
 }
 :global(:root[data-keyboard]) .body {
-  padding-bottom: 8px;
+  padding-block: 4px 8px;
+}
+/* The header shrinks too, so the fields and results get the height (the sheet still closes with ×). */
+:global(:root[data-keyboard]) .handle {
+  display: none;
+}
+:global(:root[data-keyboard]) .head {
+  padding-block: 4px 0;
 }
 
 @media (min-width: 700px) {

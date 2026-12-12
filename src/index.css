@@ -107,6 +107,13 @@ body {
   margin: 0;
   background: var(--bg);
 }
+/* Edge on Android leaves a strip between the page and its address bar while the keyboard is open (the visible area it
+   reports is shorter than the page). Under a sheet that strip shows the page background, black in dark mode, so it takes
+   the sheet's colour instead and reads as part of the sheet. */
+:root[data-keyboard]:has([role='dialog']),
+:root[data-keyboard]:has([role='dialog']) body {
+  background: var(--surface);
+}
 button,
 input,
 select,
@@ -892,9 +899,12 @@ textarea:focus {
 :root[data-keyboard] :is(.add-meal, .add-done) {
   display: none;
 }
-:root[data-keyboard] .add-food:has([role='tabpanel']:not([data-inert]) .food-list),
-:root[data-keyboard] .add-food:has([role='tabpanel']:not([data-inert]) .food-list) :has(.food-list) {
-  min-height: auto;
+:root[data-keyboard] .add-food {
+  gap: 10px;
+}
+/* Even then only the results scroll, never the whole sheet: they take whatever height is left. */
+:root[data-keyboard] .food-list {
+  min-height: 0;
 }
 /* Finish closes the sheet. It sits at the bottom of the sheet, under the thumb, and comes after a long form instead of covering it. */
 .add-done {
@@ -1050,12 +1060,22 @@ textarea:focus {
   border-radius: var(--radius-sm);
   transition: background 0.15s;
 }
-/* Hover covers the whole row, icons included. */
-.saved-row:hover {
+/* Hover and press light up the whole row, its icons included, never one part of it. */
+.saved-row:hover,
+.saved-row:has([data-hovered], [data-pressed]) {
   background: var(--surface-2);
 }
-.saved-row .entry[data-hovered] {
+/* The row's own buttons sit beside it, so the food's name shrinks (and ends in "…") instead of pushing the row wider. */
+.saved-row > .entry {
+  flex: 1;
+  width: auto;
+  min-width: 0;
+}
+.saved-row :is(.entry, .icon-btn)[data-hovered] {
   background: none;
+}
+.saved-row .entry[data-pressed] {
+  background-image: none;
 }
 /* Pick lists in Add food are denser than the diary: more results fit above the thumb. */
 .results .entry {
