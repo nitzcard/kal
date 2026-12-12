@@ -45,8 +45,8 @@ export default function Diary({
   const [adding, setAdding] = useState<Meal | null>(null)
   const [editing, setEditing] = useState<FoodEntry | null>(null)
   const [asking, setAsking] = useState(false)
-  // What the copy sheet copies: one meal, or the whole day ('day').
-  const [copying, setCopying] = useState<Meal | 'day' | null>(null)
+  // What the copy sheet copies: one food (from its Edit entry sheet), or the whole day ('day').
+  const [copying, setCopying] = useState<FoodEntry | 'day' | null>(null)
   // Direction of the last user-initiated day change: 1 = forward (newer day), -1 = back.
   const [dir, setDir] = useState<1 | -1>(1)
 
@@ -75,8 +75,7 @@ export default function Diary({
     d === today ? t('today') : d === addDays(today, -1) ? t('yesterday') : formatLong(d, lang)
   const dayLabel = labelOf(date)
   const mealLabel = (meal: Meal) => (lang === 'en' ? t(meal).toLowerCase() : t(meal))
-  const copySource =
-    copying === null ? [] : copying === 'day' ? dayEntries : dayEntries.filter((e) => e.meal === copying)
+  const copySource = copying === null ? [] : copying === 'day' ? dayEntries : [copying]
 
   const copyTo = (to: string, meal?: Meal) => {
     const copies = copyEntries(copySource, to, meal)
@@ -185,7 +184,6 @@ export default function Diary({
             label={mealLabel(meal)}
             entries={dayEntries.filter((e) => e.meal === meal)}
             onAdd={() => setAdding(meal)}
-            onCopy={() => setCopying(meal)}
             onEdit={setEditing}
           />
         ))}
@@ -221,10 +219,10 @@ export default function Diary({
       <Sheet
         open={copying !== null}
         onClose={() => setCopying(null)}
-        title={copying === 'day' ? t('copyDay') : t('copyMeal', { meal: copying ? mealLabel(copying) : '' })}
+        title={copying === 'day' ? t('copyDay') : t('copyFood', { name: copying?.name ?? '' })}
       >
         {copying && (
-          <CopyForm count={copySource.length} meal={copying === 'day' ? undefined : copying} onCopy={copyTo} />
+          <CopyForm count={copySource.length} meal={copying === 'day' ? undefined : copying.meal} onCopy={copyTo} />
         )}
       </Sheet>
 
@@ -238,6 +236,10 @@ export default function Diary({
             }}
             onDelete={() => {
               removeEntry(editing)
+              setEditing(null)
+            }}
+            onCopy={() => {
+              setCopying(editing)
               setEditing(null)
             }}
           />

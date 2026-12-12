@@ -3,13 +3,12 @@ import type { FoodEntry, Meal } from '../../types'
 import { Icon, MacroLines } from '../../components/ui'
 import { Button } from '../../components/Button'
 
-/** One meal of the day: its head adds food (and copies the meal once it has some), its rows open the entry. */
+/** One meal of the day: its head adds food, its rows open the entry. */
 export function MealCard({
   meal,
   label,
   entries,
   onAdd,
-  onCopy,
   onEdit,
 }: {
   meal: Meal
@@ -17,7 +16,6 @@ export function MealCard({
   label: string
   entries: FoodEntry[]
   onAdd: () => void
-  onCopy: () => void
   onEdit: (e: FoodEntry) => void
 }) {
   const { t, n } = useT()
@@ -36,11 +34,6 @@ export function MealCard({
             <Icon name="plus" size={20} />
           </span>
         </Button>
-        {entries.length > 0 && (
-          <Button className="icon-btn meal-copy" onPress={onCopy} aria-label={t('copyMeal', { meal: label })}>
-            <Icon name="copy" size={18} />
-          </Button>
-        )}
       </h2>
       {entries.length > 0 && (
         <ul className="entries">

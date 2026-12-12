@@ -43,7 +43,9 @@
   margin: 0;
 }
 
-/* Sits under the input; on the Ask page its margin keeps the input clear of the nav when the chat scrolls to it. */
+/* Sits under the input; on the Ask page its margin keeps the input clear of the nav when the chat scrolls to it. It
+ * takes back the gap above it, so nothing but the input's own padding is left under the input. */
 .end {
+  margin-top: -10px;
   scroll-margin-bottom: var(--ask-input-bottom, 0px);
 }

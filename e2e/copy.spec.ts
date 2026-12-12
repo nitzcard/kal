@@ -3,16 +3,16 @@ import { addHummus, expect, HUMMUS, t, test } from './fixtures'
 
 const food = (page: Page) => page.getByRole('main').getByRole('button', { name: new RegExp(`^${HUMMUS.name}`) })
 
-test('copy a meal into another meal of the same day', async ({ signedIn: page }) => {
+test('copy one food from its Edit entry sheet into another meal', async ({ signedIn: page }) => {
   const sheet = await addHummus(page)
   await sheet.getByRole('button', { name: t('close') }).click()
   await expect(food(page)).toHaveCount(1)
 
-  // The food lands in the meal for the time of day, so copy whichever meal has it (the only one with a copy button).
-  const meals = (['breakfast', 'lunch', 'dinner', 'snack'] as const).map((m) => t('copyMeal', { meal: t(m) }))
-  const copyMeal = new RegExp(`^(${meals.join('|')})$`)
-  await page.getByRole('main').getByRole('button', { name: copyMeal }).click()
-  const copy = page.getByRole('dialog', { name: copyMeal })
+  await food(page).click()
+  const edit = page.getByRole('dialog', { name: t('editEntry') })
+  await edit.getByRole('button', { name: t('copy'), exact: true }).click()
+  await expect(edit).toBeHidden()
+  const copy = page.getByRole('dialog', { name: t('copyFood', { name: HUMMUS.name }) })
   await copy.getByRole('button', { name: new RegExp(t('meal')) }).click()
   await page.getByRole('option', { name: t('breakfast') }).click()
   await copy.getByRole('button', { name: t('copyFoods', { n: 1 }) }).click()

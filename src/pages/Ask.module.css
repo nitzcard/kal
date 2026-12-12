@@ -9,7 +9,7 @@
   padding-bottom: var(--ask-input-bottom);
 }
 .page {
-  min-height: calc(100dvh - 12px - var(--ask-input-bottom));
+  min-height: calc(var(--vvh, 100dvh) - 12px - var(--ask-input-bottom));
 }
 /* The nav hides while the keyboard is open (src/index.css), so the input rests right on the keyboard. */
 :global(:root[data-keyboard]) :global(.main):has(.page) {

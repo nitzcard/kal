@@ -19,11 +19,14 @@ export default function EntryForm({
   initial,
   onSave,
   onDelete,
+  onCopy,
   children,
 }: {
   initial?: Partial<EntryDraft>
   onSave: (d: EntryDraft) => void
   onDelete?: () => void
+  /** Shown as a copy button beside delete: copy this entry to another meal or day. */
+  onCopy?: () => void
   children?: ReactNode
 }) {
   const { t } = useT()
@@ -85,6 +88,11 @@ export default function EntryForm({
             <Icon name="trash" size={18} />
           </Button>
         )}
+        {onCopy && (
+          <Button className="btn soft" aria-label={t('copy')} onPress={onCopy}>
+            <Icon name="copy" size={18} />
+          </Button>
+        )}
         <Button type="submit" className="btn primary">
           {t('save')}
         </Button>
@@ -110,14 +118,16 @@ export function EditEntryForm({
   entry,
   onSave,
   onDelete,
+  onCopy,
 }: {
   entry: FoodEntry
   onSave: (patch: EntryDraft & { meal: Meal }) => void
   onDelete: () => void
+  onCopy?: () => void
 }) {
   const [meal, setMeal] = useState<Meal>(entry.meal)
   return (
-    <EntryForm initial={entry} onSave={(d) => onSave({ ...d, meal })} onDelete={onDelete}>
+    <EntryForm initial={entry} onSave={(d) => onSave({ ...d, meal })} onDelete={onDelete} onCopy={onCopy}>
       <MealSelect value={meal} onChange={setMeal} />
     </EntryForm>
   )

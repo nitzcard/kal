@@ -228,6 +228,15 @@ p {
 :root[data-keyboard] :is(.nav, .fab) {
   display: none;
 }
+/* The page fills the area above the keyboard (src/lib/keyboard.ts), and needs no room for the hidden nav. */
+:root[data-keyboard] .app {
+  position: relative;
+  top: var(--vv-top, 0px);
+  height: var(--vvh, 100dvh);
+}
+:root[data-keyboard] .main {
+  padding-bottom: 16px;
+}
 .nav-item {
   flex: 1;
   display: flex;
@@ -767,10 +776,6 @@ textarea:focus {
   align-items: center;
   gap: 2px;
   margin: 0;
-}
-.meal-copy {
-  flex: none;
-  color: var(--muted);
 }
 .meal-head {
   display: flex;

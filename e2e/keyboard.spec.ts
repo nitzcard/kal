@@ -1,0 +1,81 @@
+import type { Locator, Page } from '@playwright/test'
+import { addHummus, ANSWER, expect, HUMMUS, t, test } from './fixtures'
+
+/*
+ * A phone's keyboard opening, as Android does it (interactive-widget=resizes-content): the page shrinks to the area
+ * above it. Every screen with a text field must then fill that area, with nothing left under its last row.
+ * iOS pans instead of shrinking the page; Chromium can't emulate that, so it is only covered by the CSS variables.
+ */
+async function openKeyboard(page: Page, field: Locator) {
+  await field.focus()
+  const size = page.viewportSize()!
+  const height = Math.round(size.height * 0.55)
+  await page.setViewportSize({ width: size.width, height })
+  await expect(page.locator('html')).toHaveAttribute('data-keyboard', '')
+  return height
+}
+
+const bottomOf = async (el: Locator) => {
+  const box = (await el.boundingBox())!
+  return box.y + box.height
+}
+
+test.beforeEach(({ isMobile }) => test.skip(!isMobile, 'phones only'))
+
+test('Ask about the day: the input rests on the keyboard, no padding under it', async ({ signedIn: page }) => {
+  await page.getByRole('button', { name: t('askDay') }).click()
+  const sheet = page.getByRole('dialog', { name: t('askDayTitle') })
+  await expect(sheet.getByText(ANSWER)).toBeVisible()
+  const box = sheet.getByRole('textbox', { name: t('askLabel') })
+  const height = await openKeyboard(page, box)
+  await expect(async () => {
+    expect(await bottomOf(sheet)).toBeCloseTo(height, 0)
+    expect(height - (await bottomOf(box))).toBeLessThanOrEqual(20)
+  }).toPass()
+  await expect(sheet.getByText(ANSWER)).toBeInViewport()
+})
+
+test('Edit entry: the sheet gets the whole area above the keyboard', async ({ signedIn: page }) => {
+  const add = await addHummus(page)
+  await add.getByRole('button', { name: t('close') }).click()
+  await page
+    .getByRole('main')
+    .getByRole('button', { name: new RegExp(`^${HUMMUS.name}`) })
+    .click()
+  const sheet = page.getByRole('dialog', { name: t('editEntry') })
+  const name = sheet.getByRole('textbox', { name: t('name') })
+  const height = await openKeyboard(page, name)
+  await expect(async () => {
+    const box = (await sheet.boundingBox())!
+    expect(box.y).toBeGreaterThanOrEqual(0)
+    expect(box.y + box.height).toBeCloseTo(height, 0)
+  }).toPass()
+  await expect(name).toBeInViewport()
+  // The rest of the form scrolls into reach.
+  await sheet.getByRole('button', { name: t('save') }).scrollIntoViewIfNeeded()
+  await expect(sheet.getByRole('button', { name: t('save') })).toBeInViewport()
+})
+
+test('Add food fills the visible page, with no strip above it', async ({ signedIn: page }) => {
+  const sheet = await addHummus(page)
+  const height = await openKeyboard(page, sheet.getByRole('searchbox'))
+  await expect(async () => {
+    const box = (await sheet.boundingBox())!
+    expect(box.y).toBeCloseTo(0, 0)
+    expect(box.height).toBeCloseTo(height, 0)
+  }).toPass()
+})
+
+test('Thoughts for the day: the page fills the area above the keyboard, no nav gap', async ({ signedIn: page }) => {
+  const box = page.getByRole('textbox', { name: t('thoughtsTitle') })
+  const height = await openKeyboard(page, box)
+  await expect(page.getByRole('navigation')).toBeHidden()
+  // A phone scrolls the focused field into view as the keyboard opens; emulation doesn't.
+  await box.scrollIntoViewIfNeeded()
+  await expect(box).toBeInViewport()
+  const app = page.locator('.app')
+  expect(await bottomOf(app)).toBeCloseTo(height, 0)
+  // Scrolled to the end, the last row sits just above the keyboard, not a nav's height above it.
+  await app.evaluate((el) => el.scrollTo(0, el.scrollHeight))
+  expect(height - (await bottomOf(box))).toBeLessThanOrEqual(40)
+})

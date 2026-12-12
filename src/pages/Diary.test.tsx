@@ -211,30 +211,25 @@ describe('Diary meals', () => {
     toastQueue.visibleToasts[0]?.content.action?.run()
     expect(useStore.getState().entries).toEqual([original])
   })
-  it("copies yesterday's meal to today, into the meal picked, and undoes it", () => {
+  it('copies one food from its Edit entry sheet to today, into the meal picked, and undoes it', () => {
     const today = todayKey()
     const yesterday = addDays(today, -1)
     useStore.setState({
-      entries: [
-        entry(yesterday, { name: 'Oats', meal: 'breakfast' }),
-        entry(yesterday, { name: 'Egg', meal: 'breakfast', createdAt: 2 }),
-        entry(yesterday, { name: 'Salmon' }),
-      ],
+      entries: [entry(yesterday, { name: 'Oats', meal: 'breakfast' }), entry(yesterday, { name: 'Salmon' })],
     })
     renderDiary(yesterday)
-    // Empty meals have nothing to copy.
-    expect(screen.queryByRole('button', { name: 'Copy lunch' })).toBeNull()
-    fireEvent.click(screen.getByRole('button', { name: 'Copy breakfast' }))
+    // Meals have no copy button of their own any more.
+    expect(screen.queryByRole('button', { name: /^Copy (breakfast|dinner)$/ })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: /Oats/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Copy' }))
+    expect(screen.getByRole('dialog', { name: 'Copy Oats' })).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: /^Breakfast/ }))
     fireEvent.click(screen.getByRole('option', { name: 'Lunch' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Copy 2 foods' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Copy 1 food' }))
     const copied = useStore.getState().entries.filter((e) => e.date === today)
-    expect(copied.map((e) => [e.name, e.meal])).toEqual([
-      ['Oats', 'lunch'],
-      ['Egg', 'lunch'],
-    ])
-    expect(useStore.getState().entries).toHaveLength(5)
-    expect(toastQueue.visibleToasts[0]?.content.text).toBe('Copied 2 foods to today')
+    expect(copied.map((e) => [e.name, e.meal])).toEqual([['Oats', 'lunch']])
+    expect(useStore.getState().entries).toHaveLength(3)
+    expect(toastQueue.visibleToasts[0]?.content.text).toBe('Copied 1 food to today')
     toastQueue.visibleToasts[0]?.content.action?.run()
     expect(useStore.getState().entries.filter((e) => e.date === today)).toHaveLength(0)
   })
