@@ -3,7 +3,7 @@ import { useStore } from '../../store'
 import { useT } from '../../lib/i18n'
 import { portionsTzameret, type TzPortion } from '../../lib/tzameret'
 import type { Macros } from '../../types'
-import { Icon } from '../../components/ui'
+import { Icon, MacroLines } from '../../components/ui'
 import { NumberField } from '../../components/Field'
 import { Button } from '../../components/Button'
 import { Chips } from '../../components/Chips'
@@ -146,10 +146,7 @@ export function PortionPicker({
         <div>
           <strong className="big num">{n(m.kcal)}</strong> <span className="muted">{t('kcal')}</span>
         </div>
-        <div className="muted small num">
-          {t('protein')} {n(m.protein, 1)} · {t('fiber')} {n(m.fiber, 1)} · {t('carbs')} {n(m.carbs, 1)} · {t('fat')}{' '}
-          {n(m.fat, 1)}
-        </div>
+        <MacroLines m={m} />
       </div>
       <Button
         className="btn primary block"
