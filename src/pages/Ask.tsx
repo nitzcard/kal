@@ -14,7 +14,7 @@ import { Icon } from '../components/ui'
 import s from './Ask.module.css'
 
 /**
- * The Ask AI page (`#/ask`): an open chat about the diary that can also change it. The model uses tools
+ * The Ask AI page (`/ask`): an open chat about the diary that can also change it. The model uses tools
  * (src/lib/tools.ts) to look up just the days it needs and to edit the diary; the free provider can't call tools, so it
  * gets today's report and a 90-day summary with every question instead. Nothing is kept once the page is left. The gear
  * opens the provider and API key fields (the same as Settings).

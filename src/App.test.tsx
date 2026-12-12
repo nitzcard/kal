@@ -8,7 +8,7 @@ import { FAKE_PASSWORD, fakeServer } from './test/fakeServer'
 beforeEach(() => {
   vi.stubGlobal('scrollTo', () => {}) // not implemented in jsdom
   localStorage.clear()
-  location.hash = ''
+  history.replaceState(null, '', '/')
   useStore.setState({ entries: [], weights: [], profile: null, status: 'loading', user: null })
   useStore.getState().setSettings({ lang: 'en' })
 })
@@ -20,7 +20,7 @@ describe('App smoke test', () => {
     expect(screen.getByRole('status', { name: 'Loading your diary…' })).toBeTruthy()
     expect((await screen.findAllByText('Breakfast')).length).toBeGreaterThan(0)
     fireEvent.click(screen.getByRole('link', { name: /settings/i }))
-    await vi.waitFor(() => expect(location.hash).toBe('#/settings')) // a real link: jsdom follows it a tick later
+    await vi.waitFor(() => expect(location.pathname).toBe('/settings'))
     expect(await screen.findByText('Signed in as me')).toBeTruthy()
   })
 
@@ -28,7 +28,7 @@ describe('App smoke test', () => {
     render(<App />)
     expect((await screen.findAllByText('Breakfast')).length).toBeGreaterThan(0)
     fireEvent.click(screen.getByRole('link', { name: 'Ask AI' }))
-    await vi.waitFor(() => expect(location.hash).toBe('#/ask'))
+    await vi.waitFor(() => expect(location.pathname).toBe('/ask'))
     expect(await screen.findByRole('heading', { level: 1, name: 'Ask AI' })).toBeTruthy()
     expect(screen.getByRole('textbox', { name: 'Your question' })).toBeTruthy()
   })

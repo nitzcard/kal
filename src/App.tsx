@@ -1,9 +1,9 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
-import { I18nProvider, Link } from 'react-aria-components'
+import { I18nProvider, Link, RouterProvider } from 'react-aria-components'
 import { useStore } from './store'
 import { useT } from './lib/i18n'
 import { todayKey } from './lib/date'
-import { oneOf } from './lib/guards'
+import { navigate, parseRoute, TABS, tabPath, upgradeOldHash, type Tab } from './lib/route'
 import { focusPageTitle } from './lib/screenFocus'
 import { Icon } from './components/ui'
 import { ErrorBoundary } from './components/ErrorBoundary'
@@ -26,35 +26,16 @@ const Ask = lazy(loadAsk)
 // The hidden docs viewer (and its Markdown renderer) is never fetched ahead.
 const Docs = lazy(() => import('./pages/Docs'))
 
-export type Tab = 'diary' | 'weight' | 'stats' | 'research' | 'settings' | 'ask'
-// Settings is always last; on wide screens it sits at the bottom of the side bar.
-const TABS: Tab[] = ['diary', 'weight', 'stats', 'research', 'ask', 'settings']
-
-// A shared link is `/research/<pmid>` (the server puts a preview in its head); the app itself routes on the hash.
-const sharedPath = /^\/research\/(\d+)\/?$/.exec(location.pathname)
-if (sharedPath) history.replaceState(null, '', `/#/research/${sharedPath[1]}`)
-
-const readHash = (): Tab => {
-  return oneOf(TABS, location.hash.replace('#/', '').replace(/^(research)\/\d+$/, '$1')) ?? 'diary'
-}
-
-/** A link to one study: `#/research/<pmid>`; null anywhere else. */
-const readStudy = () => /^#\/research\/(\d+)$/.exec(location.hash)?.[1] ?? null
-
-/** The hidden docs viewer: `#/docs` or `#/docs/<file>`; null anywhere else. */
-const readDocs = () => {
-  const m = /^#\/docs(?:\/(.*))?$/.exec(location.hash)
-  return m ? decodeURI(m[1] ?? '') : null
-}
-
 export default function App() {
   const { t } = useT()
   const settings = useStore((s) => s.settings)
   const signedOut = useStore((s) => s.status === 'signedOut')
-  const [tab, setTabState] = useState<Tab>(readHash)
+  const [route, setRoute] = useState(() => {
+    upgradeOldHash() // old `#/…` links and bookmarks open the page they meant, at its plain path
+    return parseRoute(location.pathname)
+  })
+  const { tab, docs, study } = route
   const [date, setDate] = useState(todayKey)
-  const [docs, setDocs] = useState(readDocs)
-  const [study, setStudy] = useState(readStudy)
 
   // An installed app can stay open for days: when it comes back after midnight,
   // move the diary from "yesterday" to the new today.
@@ -95,10 +76,7 @@ export default function App() {
     return () => window.clearTimeout(id)
   }, [])
 
-  const setTab = (next: Tab) => {
-    location.hash = `/${next}`
-    setTabState(next)
-  }
+  const setTab = (next: Tab) => navigate(tabPath(next))
 
   // A new page starts at its top, with focus on its title. Not on first load.
   const lastTab = useRef(tab)
@@ -111,13 +89,15 @@ export default function App() {
   }, [tab])
 
   useEffect(() => {
-    const onHash = () => {
-      setTabState(readHash())
-      setDocs(readDocs())
-      setStudy(readStudy())
-    }
+    const onMove = () => setRoute(parseRoute(location.pathname))
+    // An old `#/…` link opened while the app is up becomes its path too.
+    const onHash = () => upgradeOldHash() && onMove()
+    window.addEventListener('popstate', onMove)
     window.addEventListener('hashchange', onHash)
-    return () => window.removeEventListener('hashchange', onHash)
+    return () => {
+      window.removeEventListener('popstate', onMove)
+      window.removeEventListener('hashchange', onHash)
+    }
   }, [])
 
   useEffect(() => {
@@ -181,55 +161,58 @@ export default function App() {
   return (
     // Locale drives React Aria's RTL keyboard handling and its built-in strings.
     <I18nProvider locale={settings.lang === 'he' ? 'he-IL' : 'en-US'}>
-      <div className="app">
-        <nav className="nav" aria-label={t('navMain')}>
-          <div className="brand">
-            <img src="/favicon.svg" alt="" width={32} height={32} />
-            <span>{t('appName')}</span>
-          </div>
-          {TABS.map((k) => (
-            <Link
-              key={k}
-              href={`#/${k}`}
-              // Signed out: only the sign-in (diary) and the public research tab work.
-              isDisabled={signedOut && k !== 'diary' && k !== 'research'}
-              className={`nav-item${k === 'ask' ? ' ask-nav' : ''}${k === 'settings' ? ' settings-nav' : ''}${tab === k && docs === null ? ' on' : ''}`}
-              aria-current={tab === k && docs === null ? 'page' : undefined}
-            >
-              <Icon name={icons[k]} />
-              <span>{labels[k]}</span>
-            </Link>
-          ))}
-        </nav>
-        <main className="main">
-          <ErrorBoundary key={docs === null ? tab : 'docs'}>
-            {docs !== null ? (
-              <Suspense fallback={pageLoader}>
-                <Docs path={docs} />
-              </Suspense>
-            ) : (
-              <DiaryGate openSignedOut={tab === 'research'}>
+      {/* Every react-aria Link with a path of ours moves inside the app instead of reloading the page. */}
+      <RouterProvider navigate={navigate}>
+        <div className="app">
+          <nav className="nav" aria-label={t('navMain')}>
+            <div className="brand">
+              <img src="/favicon.svg" alt="" width={32} height={32} />
+              <span>{t('appName')}</span>
+            </div>
+            {TABS.map((k) => (
+              <Link
+                key={k}
+                href={tabPath(k)}
+                // Signed out: only the sign-in (diary) and the public research tab work.
+                isDisabled={signedOut && k !== 'diary' && k !== 'research'}
+                className={`nav-item${k === 'ask' ? ' ask-nav' : ''}${k === 'settings' ? ' settings-nav' : ''}${tab === k && docs === null ? ' on' : ''}`}
+                aria-current={tab === k && docs === null ? 'page' : undefined}
+              >
+                <Icon name={icons[k]} />
+                <span>{labels[k]}</span>
+              </Link>
+            ))}
+          </nav>
+          <main className="main">
+            <ErrorBoundary key={docs === null ? tab : 'docs'}>
+              {docs !== null ? (
                 <Suspense fallback={pageLoader}>
-                  {tab === 'diary' && <Diary date={date} setDate={setDate} goSettings={() => setTab('settings')} />}
-                  {tab === 'weight' && <WeightPage />}
-                  {tab === 'stats' && (
-                    <Stats
-                      openDay={(d) => {
-                        setDate(d)
-                        setTab('diary')
-                      }}
-                    />
-                  )}
-                  {tab === 'research' && <Research pmid={study} />}
-                  {tab === 'settings' && <SettingsPage />}
-                  {tab === 'ask' && <Ask goSettings={() => setTab('settings')} />}
+                  <Docs path={docs} />
                 </Suspense>
-              </DiaryGate>
-            )}
-          </ErrorBoundary>
-        </main>
-        <Toaster />
-      </div>
+              ) : (
+                <DiaryGate openSignedOut={tab === 'research'}>
+                  <Suspense fallback={pageLoader}>
+                    {tab === 'diary' && <Diary date={date} setDate={setDate} goSettings={() => setTab('settings')} />}
+                    {tab === 'weight' && <WeightPage />}
+                    {tab === 'stats' && (
+                      <Stats
+                        openDay={(d) => {
+                          setDate(d)
+                          setTab('diary')
+                        }}
+                      />
+                    )}
+                    {tab === 'research' && <Research pmid={study} />}
+                    {tab === 'settings' && <SettingsPage />}
+                    {tab === 'ask' && <Ask goSettings={() => setTab('settings')} />}
+                  </Suspense>
+                </DiaryGate>
+              )}
+            </ErrorBoundary>
+          </main>
+          <Toaster />
+        </div>
+      </RouterProvider>
     </I18nProvider>
   )
 }

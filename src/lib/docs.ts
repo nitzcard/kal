@@ -1,4 +1,5 @@
 import { Marked } from 'marked'
+import { docName } from './route'
 
 /** Every Markdown file of the project (not dependencies, tool settings or build output), loaded when opened. */
 const files = import.meta.glob<string>(['/**/*.md', '!/node_modules/**', '!/.claude/**', '!/dist/**'], {
@@ -12,6 +13,12 @@ export const docPaths = Object.keys(files)
   .toSorted((a, b) => Number(a.includes('/')) - Number(b.includes('/')) || a.localeCompare(b))
 
 export const loadDoc = (path: string): Promise<string> | null => files[`/${path}`]?.() ?? null
+
+/** The file a viewer address names (`SOURCES` → `docs/SOURCES.md`), or undefined. */
+export const docFile = (name: string) => docPaths.find((p) => docName(p) === name)
+
+/** The viewer's address of a file. */
+export const docHref = (file: string) => `/docs/${encodeURI(docName(file))}`
 
 /** A link inside `from` to another file, as a project path ('docs/a.md' + '../README.md#x' → 'README.md#x'). */
 function resolveDoc(from: string, href: string) {
@@ -30,9 +37,7 @@ export function renderDoc(markdown: string, from: string): string {
           return `<a href="${href}"${t} target="_blank" rel="noreferrer">${text}</a>`
         const target = resolveDoc(from, href)
         const [file] = target.split('#')
-        if (file && file in Object.fromEntries(docPaths.map((p) => [p, 1]))) {
-          return `<a href="#/docs/${encodeURI(file)}"${t}>${text}</a>`
-        }
+        if (file && docPaths.includes(file)) return `<a href="${docHref(file)}"${t}>${text}</a>`
         return text
       },
     },

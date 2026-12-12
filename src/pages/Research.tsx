@@ -174,7 +174,7 @@ export default function Research({ pmid = null }: { pmid?: string | null }) {
       )}
 
       {pmid && (
-        <Link className="small" href="#/research">
+        <Link className="small" href="/research">
           {t('researchShowAll')}
         </Link>
       )}

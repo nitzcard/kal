@@ -1,0 +1,74 @@
+import { oneOf } from './guards'
+
+export type Tab = 'diary' | 'weight' | 'stats' | 'research' | 'settings' | 'ask'
+// Settings is always last; on wide screens it sits at the bottom of the side bar.
+export const TABS: Tab[] = ['diary', 'weight', 'stats', 'research', 'ask', 'settings']
+
+/**
+ * Where the app is: a page, plus one study (`/research/<pmid>`) or the hidden docs viewer (`/docs`, `/docs/<name>`).
+ * Plain paths (the History API). The Worker answers every path that isn't a file with the app (wrangler.jsonc
+ * `not_found_handling`), so a reload or a shared link opens the same page.
+ */
+export interface Route {
+  tab: Tab
+  study: string | null
+  docs: string | null
+}
+
+export function parseRoute(pathname: string): Route {
+  const study = /^\/research\/(\d+)\/?$/.exec(pathname)?.[1] ?? null
+  if (study) return { tab: 'research', study, docs: null }
+  const docs = /^\/docs(?:\/(.*))?$/.exec(pathname)
+  if (docs) {
+    let name = docs[1] ?? ''
+    try {
+      name = decodeURIComponent(name)
+    } catch {
+      // malformed percent-encoding: the viewer shows its list
+    }
+    return { tab: 'diary', study: null, docs: name.replace(/\/$/, '') }
+  }
+  return { tab: oneOf(TABS, pathname.replace(/^\/|\/$/g, '')) ?? 'diary', study: null, docs: null }
+}
+
+/** The path of a page: the diary is the home page. */
+export const tabPath = (tab: Tab) => (tab === 'diary' ? '/' : `/${tab}`)
+
+/** A docs file's name in the address: `docs/SOURCES.md` → `SOURCES`, `README.md` → `README`. */
+export const docName = (file: string) => file.replace(/^docs\//, '').replace(/\.md$/i, '')
+
+/**
+ * The app used to route on the hash (`/#/settings`). An old link or bookmark of that kind, as the path it means now;
+ * null when the hash is not an old route.
+ */
+export function pathFromOldHash(hash: string): string | null {
+  const m = /^#\/(.*)$/.exec(hash)
+  if (!m) return null
+  const rest = m[1] ?? ''
+  const doc = /^docs\/(.+)$/.exec(rest)
+  if (doc?.[1]) return `/docs/${encodeURI(docName(safeDecode(doc[1])))}`
+  return `/${rest}`.replace(/^\/diary\/?$/, '/')
+}
+
+const safeDecode = (s: string) => {
+  try {
+    return decodeURIComponent(s)
+  } catch {
+    return s
+  }
+}
+
+/** Opens a path inside the app without reloading it; App listens for `popstate`. */
+export function navigate(path: string) {
+  if (path === location.pathname + location.search + location.hash) return
+  history.pushState(null, '', path)
+  window.dispatchEvent(new PopStateEvent('popstate'))
+}
+
+/** Turns an old `#/…` address into its path, in place (no new history entry). True when it did. */
+export function upgradeOldHash(): boolean {
+  const path = pathFromOldHash(location.hash)
+  if (path === null) return false
+  history.replaceState(null, '', path)
+  return true
+}

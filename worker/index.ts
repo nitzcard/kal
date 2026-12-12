@@ -219,7 +219,7 @@ export async function handleApi(req: Request, env: Env): Promise<Response> {
 
 /**
  * `/research/<pmid>`: the app's own page, with that study's title and conclusion in its head so a chat app can show
- * a preview of the link. The app then moves to `#/research/<pmid>`. A study that is gone gets the plain page.
+ * a preview of the link. A study that is gone gets the plain page.
  */
 async function studyPage(req: Request, env: Env, pmid: string): Promise<Response> {
   const shell = await env.ASSETS.fetch(new Request(new URL('/', req.url), { headers: req.headers }))

@@ -52,15 +52,15 @@ beforeEach(() => {
     },
   )
   localStorage.clear()
-  location.hash = ''
+  history.replaceState(null, '', '/')
   useStore.setState({ entries: [], weights: [], profile: null, status: 'loading', user: null })
 })
 afterEach(cleanup)
 
-async function open(hash: string, lang: 'en' | 'he') {
+async function open(path: string, lang: 'en' | 'he') {
   fakeServer({ entries, weights, profile })
   useStore.getState().setSettings({ lang })
-  location.hash = hash
+  history.replaceState(null, '', path)
   render(<App />)
   await vi.waitFor(() => expect(useStore.getState().status).toBe('ready'))
   await act(() => vi.dynamicImportSettled())
@@ -69,7 +69,7 @@ async function open(hash: string, lang: 'en' | 'he') {
 
 describe.each(['en', 'he'] as const)('axe, %s', (lang) => {
   it.each(['diary', 'weight', 'stats', 'research', 'settings', 'ask'])('%s page', async (page) => {
-    await open(`#/${page}`, lang)
+    await open(`/${page}`, lang)
     expect(await violations()).toEqual([])
   })
 
@@ -82,7 +82,7 @@ describe.each(['en', 'he'] as const)('axe, %s', (lang) => {
   })
 
   it('add-food sheet, every tab', async () => {
-    await open('#/diary', lang)
+    await open('/diary', lang)
     fireEvent.click(screen.getByRole('button', { name: lang === 'en' ? 'Add food' : 'הוספת מזון' }))
     for (const tab of await screen.findAllByRole('tab')) {
       fireEvent.click(tab)
@@ -95,21 +95,21 @@ describe('axe, popups and secondary states', () => {
   const click = (name: string | RegExp) => fireEvent.click(screen.getAllByRole('button', { name })[0]!)
 
   it('diary calendar', async () => {
-    await open('#/diary', 'en')
+    await open('/diary', 'en')
     click(/choose a date/)
     await screen.findByRole('grid')
     expect(await violations()).toEqual([])
   })
 
   it('weight calendar', async () => {
-    await open('#/weight', 'en')
+    await open('/weight', 'en')
     click(/Calendar/)
     await screen.findByRole('grid')
     expect(await violations()).toEqual([])
   })
 
   it('edit-entry sheet and its open dropdown', async () => {
-    await open('#/diary', 'en')
+    await open('/diary', 'en')
     click(/Salmon/)
     expect(await violations()).toEqual([])
     click(/Meal/)
@@ -118,7 +118,7 @@ describe('axe, popups and secondary states', () => {
   })
 
   it('online search results and the portion picker', async () => {
-    await open('#/diary', 'en')
+    await open('/diary', 'en')
     const api = globalThis.fetch
     vi.stubGlobal('fetch', (url: string, init?: RequestInit) =>
       url.includes('openfoodfacts')
@@ -141,7 +141,7 @@ describe('axe, popups and secondary states', () => {
   })
 
   it('toast and confirm dialog', async () => {
-    await open('#/diary', 'en')
+    await open('/diary', 'en')
     click(/Salmon/)
     click('Delete')
     await screen.findByRole('button', { name: 'Undo' })
@@ -165,7 +165,7 @@ describe('axe, popups and secondary states', () => {
 
 describe('page changes', () => {
   it('move focus to the new page title, lazy pages included', async () => {
-    await open('#/diary', 'en')
+    await open('/diary', 'en')
     for (const name of ['Settings', 'Weight']) {
       fireEvent.click(screen.getByRole('link', { name }))
       await vi.waitFor(() => expect(document.activeElement).toBe(screen.getByRole('heading', { level: 1, name })))
