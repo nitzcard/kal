@@ -887,6 +887,9 @@ textarea:focus {
 :root[data-keyboard] :is(.add-meal, .add-done) {
   display: none;
 }
+:root[data-keyboard] .added-list {
+  max-height: calc(1.5 * 40px);
+}
 :root[data-keyboard] .add-food:has([role='tabpanel']:not([data-inert]) .food-list),
 :root[data-keyboard] .add-food:has([role='tabpanel']:not([data-inert]) .food-list) :has(.food-list) {
   min-height: auto;
