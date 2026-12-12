@@ -4,6 +4,11 @@
  * focuses one on load with no keyboard up), so it also needs the visible area to have shrunk well below the tallest
  * it has been at this width: the keyboard shrinks it on Android (with interactive-widget=resizes-content) and iOS.
  *
+ * It closes only once the visible area grows back, not when the text field loses focus. A tap on a search result moves
+ * focus off the field before the tap's click arrives; dropping the mark then would bring back the meal chips and Finish
+ * under the finger, so the click would land on something else and the tap would do nothing. The real keyboard closes
+ * a moment later, and so does the mark.
+ *
  * While it is open, `--vvh` and `--vv-top` on <html> give the height of the area above the keyboard and where it starts
  * on the page, so the page can fill exactly that area. Android already shrinks the page; iOS keeps it full height under
  * the keyboard and pans it, so without these the bottom of the page would sit behind the keyboard.
@@ -14,8 +19,9 @@ const TEXT_INPUT =
 /** The visible area is at most this share of its full height while a keyboard is open. */
 const SHRUNK = 0.8
 
-export function isKeyboardOpen(height: number, fullHeight: number, typing: boolean) {
-  return typing && height < fullHeight * SHRUNK
+/** Opens with a focused text field and a much shorter screen; once open, stays open until the screen grows back. */
+export function isKeyboardOpen(height: number, fullHeight: number, typing: boolean, wasOpen = false) {
+  return (typing || wasOpen) && height < fullHeight * SHRUNK
 }
 
 export function watchKeyboard(win: Window = window) {
@@ -23,16 +29,18 @@ export function watchKeyboard(win: Window = window) {
   const doc = win.document
   let width = 0
   let full = 0
+  let open = false
   const update = () => {
     const height = win.visualViewport?.height ?? win.innerHeight
     if (win.innerWidth !== width) {
       // A turned phone starts over; the keyboard doesn't change the width.
       width = win.innerWidth
       full = 0
+      open = false
     }
     full = Math.max(full, height)
     const typing = doc.activeElement?.matches(TEXT_INPUT) ?? false
-    const open = isKeyboardOpen(height, full, typing)
+    open = isKeyboardOpen(height, full, typing, open)
     const root = doc.documentElement
     root.toggleAttribute('data-keyboard', open)
     if (open) {

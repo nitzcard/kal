@@ -1,5 +1,5 @@
 import type { Locator, Page } from '@playwright/test'
-import { addHummus, ANSWER, expect, HUMMUS, t, test } from './fixtures'
+import { addHummus, ANSWER, expect, HUMMUS, openAddFood, t, test } from './fixtures'
 
 /*
  * A phone's keyboard opening, as Android does it (interactive-widget=resizes-content): the page shrinks to the area
@@ -84,4 +84,26 @@ test('Thoughts for the day: the page fills the area above the keyboard, no nav g
   // Scrolled to the end, the last row sits just above the keyboard, not a nav's height above it.
   await app.evaluate((el) => el.scrollTo(0, el.scrollHeight))
   expect(height - (await bottomOf(box))).toBeLessThanOrEqual(40)
+})
+
+test('Add food: tapping a search result with the keyboard open picks it, and the food is saved', async ({
+  signedIn: page,
+}) => {
+  const sheet = await openAddFood(page)
+  const search = sheet.getByRole('searchbox')
+  await search.fill('חומוס')
+  await openKeyboard(page, search)
+  const result = sheet.getByRole('button', { name: new RegExp(HUMMUS.name) }).first()
+  await result.scrollIntoViewIfNeeded()
+  await search.focus()
+  // A real finger: the tap moves focus off the search box before its click arrives. The layout must hold still.
+  const box = (await result.boundingBox())!
+  await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2)
+  await sheet.getByRole('button', { name: t('add'), exact: true }).click()
+  await expect(sheet.getByRole('button', { name: `${t('editEntry')}: ${HUMMUS.name}` })).toBeVisible()
+  await sheet.getByRole('button', { name: t('close') }).click()
+  const row = page.getByRole('main').getByRole('button', { name: new RegExp(`^${HUMMUS.name}`) })
+  await expect(row).toBeVisible()
+  await page.reload()
+  await expect(row).toBeVisible()
 })
