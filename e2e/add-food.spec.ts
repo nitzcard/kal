@@ -3,7 +3,10 @@ import { addHummus, EGGS, expect, HUMMUS, openAddFood, t, test } from './fixture
 test('search a food, add it, and see it in the diary', async ({ signedIn: page }) => {
   const sheet = await addHummus(page)
   await expect(sheet.getByRole('status').filter({ hasText: HUMMUS.name })).toBeVisible()
-  await sheet.getByRole('button', { name: t('close') }).click()
+  await sheet
+    .getByRole('button', { name: t('close') })
+    .first()
+    .click()
 
   const main = page.getByRole('main')
   await expect(main.getByRole('button', { name: new RegExp(`^${HUMMUS.name}`) })).toBeVisible()
@@ -27,13 +30,19 @@ test('edit and remove an added food from its chip', async ({ signedIn: page }) =
 
   await sheet.getByRole('button', { name: t('removeFood', { name: HUMMUS.name }), exact: true }).click()
   await expect(row).toBeHidden()
-  await sheet.getByRole('button', { name: t('close') }).click()
+  await sheet
+    .getByRole('button', { name: t('close') })
+    .first()
+    .click()
   await expect(page.getByRole('main').getByRole('button', { name: new RegExp(`^${HUMMUS.name}`) })).toBeHidden()
 })
 
-test('Finish closes the sheet and keeps what was added', async ({ signedIn: page }) => {
+test('Close at the bottom closes the sheet and keeps what was added', async ({ signedIn: page }) => {
   const sheet = await addHummus(page)
-  await sheet.getByRole('button', { name: t('done'), exact: true }).click()
+  await sheet
+    .getByRole('button', { name: t('close'), exact: true })
+    .last()
+    .click()
   await expect(sheet).toBeHidden()
   await expect(page.getByRole('main').getByRole('button', { name: new RegExp(`^${HUMMUS.name}`) })).toBeVisible()
 })
@@ -59,7 +68,7 @@ test('the barcode button is on the search tab and opens the scanner', async ({ s
 test('an empty Open Food Facts answer shows no section', async ({ signedIn: page }) => {
   const sheet = await openAddFood(page)
   await sheet.getByRole('searchbox').fill('חומוס')
-  await expect(sheet.getByRole('button', { name: new RegExp(HUMMUS.name) })).toBeVisible()
+  await expect(sheet.getByRole('button', { name: new RegExp(`^${HUMMUS.name}`) })).toBeVisible()
   await expect(sheet.getByRole('heading', { name: t('tzameret') })).toBeVisible()
   await expect(sheet.getByText(t('searching', { src: t('online') }))).toBeHidden({ timeout: 10_000 })
   await expect(sheet.getByRole('heading', { name: t('online') })).toBeHidden()

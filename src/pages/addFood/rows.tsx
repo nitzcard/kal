@@ -7,7 +7,8 @@ import { gramsIn, type HistoryFood } from '../../lib/history'
 import type { SavedFood } from '../../types'
 import { Icon } from '../../components/ui'
 import { Button } from '../../components/Button'
-import { AddedContext, byWeight, type NewFood, type Per100 } from './food'
+import { portionsTzameret } from '../../lib/tzameret'
+import { AddedContext, byWeight, lastGrams, quickPortion, type NewFood, type Per100 } from './food'
 
 /** "×2" on a food's row once it was added more than once while the sheet is open. */
 export function AddedCount({ n }: { n?: number }) {
@@ -26,25 +27,37 @@ function RemoveOne({ name, n }: { name: string; n?: number }) {
   )
 }
 
+/** A tap logs the food at once (quickPortion); the pencil opens the gram picker first. */
 export function ResultList({
   title,
   rows,
   counts,
   onPick,
+  onAdd,
 }: {
   title?: string
   rows: Per100[]
   counts: ReadonlyMap<string, number>
   onPick: (r: Per100) => void
+  onAdd: (i: NewFood) => void
 }) {
-  const { t, n } = useT()
+  const { t, n, lang } = useT()
+  /** A Tzameret food waits for its named portions (a tub, a pita), as the gram picker would start on one. */
+  const quickAdd = async (r: Per100) => {
+    const entries = useStore.getState().entries
+    const portions =
+      r.tzCode && !r.portions?.length && !lastGrams(entries, r.name)
+        ? await portionsTzameret(r.tzCode, lang).catch(() => [])
+        : r.portions
+    onAdd(quickPortion(r, entries, n, t('g'), portions))
+  }
   return (
     <div>
       {title && <h3 className="list-title">{title}</h3>}
       <ul className="results">
         {rows.map((r) => (
           <li key={r.key} className="saved-row">
-            <Button className="entry" onPress={() => onPick(r)}>
+            <Button className="entry" onPress={() => void quickAdd(r)}>
               <span className="entry-main">
                 <span className="entry-name">{r.name}</span>
                 <span className="muted small">
@@ -55,6 +68,9 @@ export function ResultList({
               <AddedCount n={counts.get(r.name)} />
             </Button>
             <RemoveOne name={r.name} n={counts.get(r.name)} />
+            <Button className="icon-btn small" aria-label={`${t('setAmount')}: ${r.name}`} onPress={() => onPick(r)}>
+              <Icon name="pencil" size={16} />
+            </Button>
           </li>
         ))}
       </ul>
@@ -62,7 +78,7 @@ export function ResultList({
   )
 }
 
-/** Saved foods. One with a known weight opens the gram picker; one without is added as it was saved. */
+/** Saved foods. A tap adds one as it was saved; one with a known weight also has a pencil for the gram picker. */
 export function MyFoods({
   rows,
   counts,
@@ -79,9 +95,8 @@ export function MyFoods({
   const deleteFood = useStore((s) => s.deleteFood)
 
   const press = (f: SavedFood) => {
-    const { id, name, amount, grams, kcal, protein, carbs, fat, fiber = 0 } = f
-    if (!grams) return onAdd({ name, amount, kcal, protein, carbs, fat, fiber, source: 'ai' })
-    onPick(byWeight(id, name, f, grams, 'ai'))
+    const { name, amount, kcal, protein, carbs, fat, fiber = 0 } = f
+    onAdd({ name, amount, kcal, protein, carbs, fat, fiber, source: 'ai' })
   }
 
   const remove = (f: SavedFood) => {
@@ -106,6 +121,15 @@ export function MyFoods({
               <AddedCount n={counts.get(f.name)} />
             </Button>
             <RemoveOne name={f.name} n={counts.get(f.name)} />
+            {f.grams && (
+              <Button
+                className="icon-btn small"
+                aria-label={`${t('setAmount')}: ${f.name}`}
+                onPress={() => onPick(byWeight(f.id, f.name, f, f.grams!, 'ai'))}
+              >
+                <Icon name="pencil" size={16} />
+              </Button>
+            )}
             <Button className="icon-btn small" aria-label={`${t('unsaveFood')}: ${f.name}`} onPress={() => remove(f)}>
               <Icon name="trash" size={16} />
             </Button>

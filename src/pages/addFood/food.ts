@@ -59,3 +59,30 @@ export function lastGrams(entries: FoodEntry[], name: string) {
   const newest = entries.filter((e) => e.name === name).toSorted((a, b) => b.createdAt - a.createdAt)[0]
   return gramsIn(newest?.amount)
 }
+
+/** How a portion reads: "2 pita (120 g)" when the grams are a whole number of the named portion, else "120 g". */
+export function portionAmount(grams: number, portion: TzPortion | null, n: (v: number) => string, g: string) {
+  const count = portion ? Math.round((grams / portion.grams) * 100) / 100 : 0
+  return portion && count >= 1 && Number.isInteger(count)
+    ? `${n(count)} ${portion.label} (${n(grams)} ${g})`
+    : `${n(grams)} ${g}`
+}
+
+/** One tap on a search result logs it at once: the weight eaten last time, else its usual portion, else its serving. */
+export function quickPortion(
+  food: Per100,
+  entries: FoodEntry[],
+  n: (v: number) => string,
+  g: string,
+  portions = food.portions ?? [],
+): NewFood {
+  const last = lastGrams(entries, food.name)
+  const portion = startPortion(portions, last)
+  const grams = last ?? portion?.grams ?? food.serving
+  return {
+    ...scaleMacros(food, grams / 100),
+    name: food.name,
+    amount: portionAmount(grams, portion, n, g),
+    source: food.source,
+  }
+}

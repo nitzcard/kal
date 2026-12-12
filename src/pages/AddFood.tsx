@@ -25,7 +25,7 @@ export default function AddFood({
 }: {
   date: string
   initialMeal: Meal
-  /** Closes the sheet: the Finish button at the bottom. */
+  /** Closes the sheet: the Close button at the bottom. */
   onDone?: () => void
 }) {
   const { t, n } = useT()
@@ -189,7 +189,7 @@ export default function AddFood({
         />
         {onDone && (
           <Button className="btn primary block add-done" onPress={onDone}>
-            {t('done')}
+            {t('close')}
           </Button>
         )}
       </div>

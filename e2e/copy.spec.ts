@@ -5,7 +5,10 @@ const food = (page: Page) => page.getByRole('main').getByRole('button', { name: 
 
 test('copy one food from its Edit entry sheet into another meal', async ({ signedIn: page }) => {
   const sheet = await addHummus(page)
-  await sheet.getByRole('button', { name: t('close') }).click()
+  await sheet
+    .getByRole('button', { name: t('close') })
+    .first()
+    .click()
   await expect(food(page)).toHaveCount(1)
 
   await food(page).click()
@@ -23,7 +26,10 @@ test('copy one food from its Edit entry sheet into another meal', async ({ signe
 test('copy a whole day to today', async ({ signedIn: page }) => {
   await page.getByRole('button', { name: t('prevDay') }).click()
   const sheet = await addHummus(page)
-  await sheet.getByRole('button', { name: t('close') }).click()
+  await sheet
+    .getByRole('button', { name: t('close') })
+    .first()
+    .click()
 
   await page.getByRole('button', { name: t('copyDay') }).click()
   const copy = page.getByRole('dialog', { name: t('copyDay') })

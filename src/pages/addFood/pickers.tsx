@@ -8,7 +8,7 @@ import { NumberField } from '../../components/Field'
 import { Button } from '../../components/Button'
 import { Chips } from '../../components/Chips'
 import { scaleMacros } from '../../lib/macros'
-import { lastGrams, startPortion, type NewFood, type Per100 } from './food'
+import { lastGrams, portionAmount, startPortion, type NewFood, type Per100 } from './food'
 
 /** A page value given per serving with no weight: choose how many servings were eaten. */
 export function ServingPicker({
@@ -155,9 +155,7 @@ export function PortionPicker({
           onAdd({
             ...m,
             name: food.name,
-            amount: unit
-              ? `${n(count)} ${unit.label} (${n(Number(grams))} ${t('g')})`
-              : `${n(Number(grams))} ${t('g')}`,
+            amount: portionAmount(Number(grams), unit, n, t('g')),
             source: food.source,
           })
         }

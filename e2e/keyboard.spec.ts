@@ -37,7 +37,10 @@ test('Ask about the day: the input rests on the keyboard, no padding under it', 
 
 test('Edit entry: the sheet gets the whole area above the keyboard', async ({ signedIn: page }) => {
   const add = await addHummus(page)
-  await add.getByRole('button', { name: t('close') }).click()
+  await add
+    .getByRole('button', { name: t('close') })
+    .first()
+    .click()
   await page
     .getByRole('main')
     .getByRole('button', { name: new RegExp(`^${HUMMUS.name}`) })

@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { useStore } from '../store'
 import { toastQueue } from '../lib/toast'
@@ -161,7 +161,7 @@ describe('Diary meals', () => {
     fireEvent.change(box, { target: { value: 'hummus' } })
     await act(() => vi.advanceTimersByTimeAsync(2000))
     expect(screen.getByRole('heading', { name: 'Ministry of Health' })).toBeTruthy()
-    expect(screen.getByRole('button', { name: /Salad, humus, homemade/ })).toBeTruthy()
+    expect(screen.getByRole('button', { name: /^Salad, humus, homemade/ })).toBeTruthy()
     expect(offCalls()).toBe(2)
     fireEvent.change(box, { target: { value: 'zzqx' } })
     await act(() => vi.advanceTimersByTimeAsync(2000))
@@ -190,9 +190,39 @@ describe('Diary meals', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Add to lunch' }))
     fireEvent.click(await screen.findByRole('tab', { name: 'Search' }))
     fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'humus' } })
-    fireEvent.click(await screen.findByRole('button', { name: /Salad, humus, homemade/ }, { timeout: 3000 }))
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Set amount: Salad, humus, homemade' }, { timeout: 3000 }),
+    )
     expect((await screen.findByRole('radio', { name: 'tbsp · 38 g' })).getAttribute('aria-checked')).toBe('true')
     fireEvent.click(screen.getByRole('button', { name: 'Add' }))
+    const added = useStore.getState().entries.at(-1)
+    expect(added?.amount).toBe('1 tbsp (38 g)')
+    expect(added?.kcal).toBeCloseTo(76)
+    spy.mockRestore()
+  })
+
+  it('one tap logs a Tzameret food on its usual portion', async () => {
+    const href = (u: unknown) => (typeof u === 'string' ? u : u instanceof URL ? u.href : '')
+    const spy = vi.spyOn(globalThis, 'fetch').mockImplementation(async (url) =>
+      Response.json(
+        href(url).includes('filters=')
+          ? {
+              result: {
+                records: [
+                  { mida: '300', mishkal: '38' },
+                  { mida: '700', mishkal: '1' },
+                ],
+              },
+            }
+          : { result: { records: [{ Code: 1640, english_name: 'Salad, humus, homemade', food_energy: 200 }] } },
+      ),
+    )
+    renderDiary(todayKey())
+    fireEvent.click(screen.getByRole('button', { name: 'Add to lunch' }))
+    fireEvent.click(await screen.findByRole('tab', { name: 'Search' }))
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'humus' } })
+    fireEvent.click(await screen.findByRole('button', { name: /^Salad, humus, homemade/ }, { timeout: 3000 }))
+    await waitFor(() => expect(useStore.getState().entries.at(-1)?.name).toBe('Salad, humus, homemade'))
     const added = useStore.getState().entries.at(-1)
     expect(added?.amount).toBe('1 tbsp (38 g)')
     expect(added?.kcal).toBeCloseTo(76)
