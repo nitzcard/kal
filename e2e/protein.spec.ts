@@ -16,11 +16,11 @@ test('protein shows g per kg of body weight, marked once it reaches 1.6', async 
     })
   expect((await add('a', 100)).status()).toBe(204)
   await page.reload()
-  await expect(bar.locator('.per-kg')).toHaveText('1.3×')
+  await expect(bar.locator('.per-kg')).toHaveText('×1.3')
   await expect(bar.locator('.per-kg')).not.toHaveClass(/met/)
 
   expect((await add('b', 36)).status()).toBe(204)
   await page.reload()
-  await expect(bar.locator('.per-kg.met')).toHaveText('1.7×')
+  await expect(bar.locator('.per-kg.met')).toHaveText('×1.7')
   if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/${info.project.name}.png` })
 })

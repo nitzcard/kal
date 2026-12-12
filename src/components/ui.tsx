@@ -180,7 +180,9 @@ export function MacroBar({
           {perKg && (
             <>
               {' · '}
-              <bdi className={perKg.met ? 'per-kg met' : 'per-kg'}>{n(perKg.value, 1)}×</bdi>
+              <bdi dir="ltr" className={perKg.met ? 'per-kg met' : 'per-kg'}>
+                ×{n(perKg.value, 1)}
+              </bdi>
             </>
           )}
         </span>

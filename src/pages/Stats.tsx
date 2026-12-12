@@ -223,7 +223,7 @@ export default function Stats({ openDay }: { openDay: (d: string) => void }) {
             {avgPerKg !== null && (
               <small className={meetsProteinMin(avgPerKg, targetsNow.proteinPerKg) ? 'per-kg met' : 'per-kg'}>
                 {' · '}
-                <bdi>{n(avgPerKg, 1)}×</bdi>
+                <bdi dir="ltr">×{n(avgPerKg, 1)}</bdi>
               </small>
             )}
           </strong>

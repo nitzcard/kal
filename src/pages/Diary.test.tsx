@@ -124,12 +124,12 @@ describe('Diary meals', () => {
     useStore.setState({ weights: [{ date: today, kg: 50 }], entries: [entry(today, { id: 'a', protein: 70 })] })
     renderDiary(today)
     const perKg = document.querySelector('.macro .per-kg')
-    expect(perKg?.textContent).toBe('1.4×')
+    expect(perKg?.textContent).toBe('×1.4')
     expect(perKg?.classList.contains('met')).toBe(false)
     act(() => {
       useStore.setState({ entries: [entry(today, { id: 'a', protein: 70 }), entry(today, { id: 'b', protein: 10 })] })
     })
-    expect(document.querySelector('.macro .per-kg.met')?.textContent).toBe('1.6×')
+    expect(document.querySelector('.macro .per-kg.met')?.textContent).toBe('×1.6')
   })
 
   it('shows no protein per kg without a weigh-in', () => {

@@ -14,5 +14,5 @@ export function proteinPerKg(grams: number, weightKg: number | null | undefined)
   return weightKg && weightKg > 0 ? round1(grams / weightKg) : null
 }
 
-/** Whether that g/kg meets the minimum. Compared at one decimal, as shown, so "1.6×" never reads as below 1.6. */
+/** Whether that g/kg meets the minimum. Compared at one decimal, as shown, so "×1.6" never reads as below 1.6. */
 export const meetsProteinMin = (perKg: number | null, min: number) => perKg !== null && perKg >= round1(min)
