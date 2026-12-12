@@ -892,9 +892,6 @@ textarea:focus {
 :root[data-keyboard] :is(.add-meal, .add-done) {
   display: none;
 }
-:root[data-keyboard] .added-list {
-  max-height: calc(1.5 * 40px);
-}
 :root[data-keyboard] .add-food:has([role='tabpanel']:not([data-inert]) .food-list),
 :root[data-keyboard] .add-food:has([role='tabpanel']:not([data-inert]) .food-list) :has(.food-list) {
   min-height: auto;
@@ -908,69 +905,81 @@ textarea:focus {
   position: sticky;
   top: 0;
   z-index: 1;
-  padding: 2px 4px;
   background: var(--surface);
-  border: 1px solid var(--track);
-  border-radius: var(--radius);
-  box-shadow: 0 4px 16px rgb(0 0 0 / 0.15);
 }
-/* Foods added while the sheet is open: one compact row each. Tap to edit, × to take it back. */
+/* Foods added while the sheet is open: one line of small chips that scrolls sideways, so it never grows taller.
+   Tap a chip to edit it (the pencil says so), its × takes it back. */
 .added-list {
   list-style: none;
   margin: 0;
-  padding: 0;
-  max-height: calc(3.5 * 40px);
-  overflow-y: auto;
+  padding: 2px 0;
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
 }
-.added-row {
+.added-list::-webkit-scrollbar {
+  display: none;
+}
+.added-chip {
+  flex: none;
   display: flex;
   align-items: center;
-}
-.added-row + .added-row {
-  border-top: 1px solid var(--track);
+  max-width: 70%;
+  border: 1px solid var(--track);
+  border-radius: 999px;
+  background: var(--surface-2);
 }
 .added-item {
   flex: 1;
   min-width: 0;
   display: flex;
   align-items: center;
-  gap: 8px;
-  min-height: 40px;
-  padding: 0 8px;
+  gap: 5px;
+  height: 32px;
+  padding-inline: 10px 4px;
   border: 0;
-  border-radius: var(--radius-sm);
+  border-radius: 999px;
   background: none;
-  text-align: start;
+  color: inherit;
+  font: inherit;
+  font-size: 0.9em;
   cursor: pointer;
 }
 .added-item[data-hovered] {
-  background: var(--surface-2);
+  background: var(--track);
 }
 .added-name {
-  flex: 0 1 auto;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
   font-weight: 600;
 }
-/* On a narrow phone name and amount both shrink, each by its length. */
-.added-amount {
-  flex: 0 1 auto;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
 .added-kcal {
   flex: none;
-  margin-inline-start: auto;
+  color: var(--accent);
   font-weight: 700;
 }
 .added-item > svg {
   flex: none;
-  align-self: center;
   color: var(--muted);
+}
+.added-remove {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+}
+.added-remove[data-hovered] {
+  color: var(--text);
 }
 .tab-body {
   display: flex;

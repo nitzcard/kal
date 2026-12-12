@@ -14,7 +14,7 @@ test('search a food, add it, and see it in the diary', async ({ signedIn: page }
   await expect(page.getByRole('main').getByRole('button', { name: new RegExp(`^${HUMMUS.name}`) })).toBeVisible()
 })
 
-test('edit and remove an added food from its row', async ({ signedIn: page }) => {
+test('edit and remove an added food from its chip', async ({ signedIn: page }) => {
   const sheet = await addHummus(page)
   const row = sheet.getByRole('button', { name: `${t('editEntry')}: ${HUMMUS.name}` })
 
@@ -64,4 +64,18 @@ test('an empty Open Food Facts answer shows no section', async ({ signedIn: page
   await expect(sheet.getByText(t('searching', { src: t('online') }))).toBeHidden({ timeout: 10_000 })
   await expect(sheet.getByRole('heading', { name: t('online') })).toBeHidden()
   await expect(sheet.getByText(t('noResults'))).toBeHidden()
+})
+
+test('added foods stay on one short line of chips', async ({ signedIn: page }) => {
+  const sheet = await addHummus(page)
+  const chips = sheet.getByRole('button', { name: `${t('editEntry')}: ${HUMMUS.name}` })
+  // Tapping the food's history row adds the same portion again.
+  const again = sheet.getByRole('button', { name: new RegExp(`^${HUMMUS.name} .*·`) })
+  for (let i = 2; i <= 4; i++) {
+    await again.click()
+    await expect(chips).toHaveCount(i)
+  }
+  const list = sheet.locator('.added-list')
+  expect((await list.boundingBox())!.height).toBeLessThanOrEqual(40)
+  await expect(chips.first()).toBeInViewport({ ratio: 1 })
 })

@@ -96,20 +96,20 @@ export default function AddFood({
       </span>
       {mine.length > 0 && (
         <ul className="added-list">
-          {mine.map((e) => (
-            <li key={e.id} className="added-row">
+          {/* Newest first, so what was just added is always in sight without scrolling the strip. */}
+          {mine.toReversed().map((e) => (
+            <li key={e.id} className="added-chip">
               <Button className="added-item" aria-label={`${t('editEntry')}: ${e.name}`} onPress={() => setEditing(e)}>
+                <Icon name="pencil" size={12} />
                 <span className="added-name">{e.name}</span>
-                {e.amount && <span className="muted small added-amount">{e.amount}</span>}
                 <span className="added-kcal num">{n(e.kcal)}</span>
-                <Icon name="pencil" size={14} />
               </Button>
               <Button
-                className="icon-btn small"
+                className="added-remove"
                 aria-label={t('removeFood', { name: e.name })}
                 onPress={() => removeAdded(e.id)}
               >
-                <Icon name="close" size={16} />
+                <Icon name="close" size={12} />
               </Button>
             </li>
           ))}

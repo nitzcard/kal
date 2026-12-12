@@ -23,6 +23,7 @@ Nothing red reaches `main`. Run `npm install` first in a fresh clone: it install
 - UI strings live in `src/lib/i18n.ts`, in both languages
 - Always keep the docs current: when behaviour changes, or a doc turns out to be wrong, update `README.md` and any other affected `.md` in the same task
 - It is a phone screen used with one thumb: keep rows compact, don't add hint text or spacing the screen can do without
+- Vertical space is very important, most of all while the keyboard is open or an input is focused: keep layouts compact, never squeeze results or key data, and prefer dense controls (chips, icons) over full-width rows
 - One-handed use: popups (sheets, calendars) open from the bottom of the screen, where the thumb reaches, never as a bubble near the top. Use `Sheet`, or the `pop-bottom` class on a `Popover`. Exceptions: a select opens right at its button (the list drops under it, or above when there is no room), and the (i) explanation is a modal in the middle of the screen (`InfoTip`)
 - Everything a person presses, picks or types into is react-aria-components, through the wrappers in `src/components/`
 
