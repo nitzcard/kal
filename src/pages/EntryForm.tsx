@@ -26,7 +26,7 @@ export default function EntryForm({
   initial?: Partial<EntryDraft>
   onSave: (d: EntryDraft) => void
   onDelete?: () => void
-  /** Shown as a copy button beside delete: copy this entry to another meal or day. */
+  /** Shown as a copy button beside delete: copy this entry to today, same meal, at once. */
   onCopy?: () => void
   /** Shown as "+1" beside delete: log one more of this entry in the same meal and day. */
   onDuplicate?: () => void
@@ -134,7 +134,7 @@ export function EditEntryForm({
   entry: FoodEntry
   onSave: (patch: EntryDraft & { meal: Meal }) => void
   onDelete: () => void
-  /** Copies it to another day or meal. */
+  /** Copies it to today, same meal (only offered on past days). */
   onCopy?: () => void
   /** Logs one more of it, in the same meal. */
   onDuplicate?: () => void

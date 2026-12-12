@@ -185,14 +185,15 @@ export function MacroLines({ m }: { m: { protein: number; carbs: number; fat: nu
     ['💪', 'protein', m.protein],
     ['🌾', 'carbs', m.carbs],
     ['🥑', 'fat', m.fat],
-    ['🌿', 'fiber', m.fiber ?? 0],
+    // Fiber the source doesn't list reads "?" instead of a misleading 0.
+    ['🌿', 'fiber', m.fiber],
   ] as const
   return (
     <span className="macro-lines muted small">
       {rows.map(([emoji, key, v]) => (
         <span key={key}>
           <span aria-hidden="true">{emoji}</span>
-          <span className="sr-only">{t(key)}</span> <bdi>{n(v)}</bdi>
+          <span className="sr-only">{t(key)}</span> <bdi>{v === undefined ? '?' : n(v)}</bdi>
         </span>
       ))}
     </span>

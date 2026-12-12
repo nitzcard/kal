@@ -9,7 +9,6 @@ import { Sheet } from '../components/Sheet'
 import { loadAddFood } from '../lib/lazyParts'
 import { defaultMeal } from '../lib/meal'
 import { EditEntryForm } from './EntryForm'
-import { CopyForm } from './CopyForm'
 import { copyEntries } from '../lib/copy'
 import { toast } from '../lib/toast'
 import { Button } from '../components/Button'
@@ -45,8 +44,6 @@ export default function Diary({
   const [adding, setAdding] = useState<Meal | null>(null)
   const [editing, setEditing] = useState<FoodEntry | null>(null)
   const [asking, setAsking] = useState(false)
-  // What the copy sheet copies: one food (from its Edit entry sheet), or the whole day ('day').
-  const [copying, setCopying] = useState<FoodEntry | 'day' | null>(null)
   // Direction of the last user-initiated day change: 1 = forward (newer day), -1 = back.
   const [dir, setDir] = useState<1 | -1>(1)
 
@@ -75,23 +72,14 @@ export default function Diary({
     d === today ? t('today') : d === addDays(today, -1) ? t('yesterday') : formatLong(d, lang)
   const dayLabel = labelOf(date)
   const mealLabel = (meal: Meal) => (lang === 'en' ? t(meal).toLowerCase() : t(meal))
-  const copySource = copying === null ? [] : copying === 'day' ? dayEntries : [copying]
-
-  const copyTo = (to: string, meal?: Meal) => {
-    const copies = copyEntries(copySource, to, meal)
-    setCopying(null)
+  /** Copies foods of a past day straight to today, each into its own meal: no picker, Undo in the toast. */
+  const copyToToday = (list: readonly FoodEntry[]) => {
+    const copies = copyEntries(list, today)
     addEntries(copies)
-    const where = labelOf(to)
-    toast(
-      t('copiedFoods', {
-        n: copies.length,
-        d: lang === 'en' && to >= addDays(today, -1) ? where.toLowerCase() : where,
-      }),
-      {
-        label: t('undo'),
-        run: () => copies.forEach((c) => deleteEntry(c.id)),
-      },
-    )
+    toast(t('copiedFoods', { n: copies.length }), {
+      label: t('undo'),
+      run: () => copies.forEach((c) => deleteEntry(c.id)),
+    })
   }
 
   const removeEntry = (entry: FoodEntry) => {
@@ -187,8 +175,9 @@ export default function Diary({
             onEdit={setEditing}
           />
         ))}
-        {dayEntries.length > 0 && (
-          <Button className="btn soft block" onPress={() => setCopying('day')}>
+        {/* Today has nothing to copy to: +1 in a food's Edit entry logs it again. */}
+        {dayEntries.length > 0 && date !== today && (
+          <Button className="btn soft block" onPress={() => copyToToday(dayEntries)}>
             <Icon name="copy" size={18} />
             {t('copyDay')}
           </Button>
@@ -216,16 +205,6 @@ export default function Diary({
         data={() => dayReport(useStore.getState(), date)}
       />
 
-      <Sheet
-        open={copying !== null}
-        onClose={() => setCopying(null)}
-        title={copying === 'day' ? t('copyDay') : t('copyFood', { name: copying?.name ?? '' })}
-      >
-        {copying && (
-          <CopyForm count={copySource.length} meal={copying === 'day' ? undefined : copying.meal} onCopy={copyTo} />
-        )}
-      </Sheet>
-
       <Sheet open={editing !== null} onClose={() => setEditing(null)} title={t('editEntry')}>
         {editing && (
           <EditEntryForm
@@ -238,10 +217,14 @@ export default function Diary({
               removeEntry(editing)
               setEditing(null)
             }}
-            onCopy={() => {
-              setCopying(editing)
-              setEditing(null)
-            }}
+            onCopy={
+              date === today
+                ? undefined
+                : () => {
+                    copyToToday([editing])
+                    setEditing(null)
+                  }
+            }
             onDuplicate={() => {
               const copy = copyEntries([editing], editing.date)
               addEntries(copy)

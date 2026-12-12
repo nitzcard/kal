@@ -146,7 +146,7 @@ export function PortionPicker({
         <div>
           <strong className="big num">{n(m.kcal)}</strong> <span className="muted">{t('kcal')}</span>
         </div>
-        <MacroLines m={m} />
+        <MacroLines m={food.fiber === undefined ? { ...m, fiber: undefined } : m} />
       </div>
       <Button
         className="btn primary block"

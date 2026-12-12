@@ -40,6 +40,8 @@ describe('mapProduct', () => {
 
   it('rejects products without a name or energy', () => {
     expect(mapProduct({ product_name: 'X', nutriments: {} }, 'en')).toBeNull()
+    // No fiber listed stays unknown instead of a real 0.
+    expect(mapProduct({ product_name: 'X', nutriments: { 'energy-kcal_100g': 100 } }, 'en')?.fiber).toBeUndefined()
     expect(mapProduct({ nutriments: { 'energy-kcal_100g': 100 } }, 'en')).toBeNull()
     expect(mapProduct(null, 'en')).toBeNull()
   })

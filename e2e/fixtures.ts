@@ -96,6 +96,8 @@ export async function addHummus(page: Page) {
   const sheet = await openAddFood(page)
   await sheet.getByRole('searchbox').fill('חומוס')
   await sheet.getByRole('button', { name: new RegExp(`^${HUMMUS.name}`) }).click()
+  // A search result opens the amount step first; Add logs it.
+  await sheet.getByRole('button', { name: t('add'), exact: true }).click()
   await expect(sheet.getByRole('button', { name: t('editEntry') + ': ' + HUMMUS.name })).toBeVisible()
   return sheet
 }

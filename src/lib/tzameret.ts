@@ -12,7 +12,8 @@ export interface TzFood {
   protein: number
   carbs: number
   fat: number
-  fiber: number
+  /** Missing when Tzameret lists no fiber for the food (some brand products), so it isn't shown as a real 0. */
+  fiber?: number
 }
 
 const API = 'https://data.gov.il/api/3/action/datastore_search'
@@ -38,6 +39,8 @@ const num = (v: unknown) => {
   return Number.isFinite(n) ? n : 0
 }
 const str = (v: unknown) => (typeof v === 'string' ? v.trim() : '')
+/** A value the record leaves empty (null or ""), as opposed to a real 0. */
+const given = (v: unknown) => (v === null || v === undefined || v === '' ? undefined : num(v))
 
 /** Map a raw (untrusted) record; null when it lacks a name or energy. */
 export function mapFood(r: unknown, lang: string): TzFood | null {
@@ -54,7 +57,7 @@ export function mapFood(r: unknown, lang: string): TzFood | null {
     protein: num(r.protein),
     carbs: num(r.carbohydrates),
     fat: num(r.total_fat),
-    fiber: num(r.total_dietary_fiber),
+    fiber: given(r.total_dietary_fiber),
   }
 }
 

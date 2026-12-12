@@ -62,7 +62,7 @@ export function LinkResult({
               ? t('resultsFound', { n: 1 })
               : t('linkNoValues')}
       </p>
-      {row && !asServing && <ResultList rows={[row]} counts={counts} onPick={onPick} onAdd={onAdd} />}
+      {row && !asServing && <ResultList rows={[row]} counts={counts} onPick={onPick} />}
       {row && asServing && counting && (
         <ServingPicker
           name={row.name}

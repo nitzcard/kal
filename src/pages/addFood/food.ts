@@ -67,22 +67,3 @@ export function portionAmount(grams: number, portion: TzPortion | null, n: (v: n
     ? `${n(count)} ${portion.label} (${n(grams)} ${g})`
     : `${n(grams)} ${g}`
 }
-
-/** One tap on a search result logs it at once: the weight eaten last time, else its usual portion, else its serving. */
-export function quickPortion(
-  food: Per100,
-  entries: FoodEntry[],
-  n: (v: number) => string,
-  g: string,
-  portions = food.portions ?? [],
-): NewFood {
-  const last = lastGrams(entries, food.name)
-  const portion = startPortion(portions, last)
-  const grams = last ?? portion?.grams ?? food.serving
-  return {
-    ...scaleMacros(food, grams / 100),
-    name: food.name,
-    amount: portionAmount(grams, portion, n, g),
-    source: food.source,
-  }
-}

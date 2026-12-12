@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { useStore } from '../store'
 import { toastQueue } from '../lib/toast'
@@ -183,38 +183,7 @@ describe('Diary meals', () => {
     vi.useRealTimers()
   })
 
-  it('offers Tzameret portions and logs the chosen one', async () => {
-    const href = (u: unknown) => (typeof u === 'string' ? u : u instanceof URL ? u.href : '')
-    const spy = vi.spyOn(globalThis, 'fetch').mockImplementation(async (url) =>
-      Response.json(
-        href(url).includes('filters=')
-          ? {
-              result: {
-                records: [
-                  { mida: '300', mishkal: '38' },
-                  { mida: '700', mishkal: '1' },
-                ],
-              },
-            }
-          : { result: { records: [{ Code: 1640, english_name: 'Salad, humus, homemade', food_energy: 200 }] } },
-      ),
-    )
-    renderDiary(todayKey())
-    fireEvent.click(screen.getByRole('button', { name: 'Add to lunch' }))
-    fireEvent.click(await screen.findByRole('tab', { name: 'Search' }))
-    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'humus' } })
-    fireEvent.click(
-      await screen.findByRole('button', { name: 'Set amount: Salad, humus, homemade' }, { timeout: 3000 }),
-    )
-    expect((await screen.findByRole('radio', { name: 'tbsp · 38 g' })).getAttribute('aria-checked')).toBe('true')
-    fireEvent.click(screen.getByRole('button', { name: 'Add' }))
-    const added = useStore.getState().entries.at(-1)
-    expect(added?.amount).toBe('1 tbsp (38 g)')
-    expect(added?.kcal).toBeCloseTo(76)
-    spy.mockRestore()
-  })
-
-  it('one tap logs a Tzameret food on its usual portion', async () => {
+  it('opens the amount step for a Tzameret result on its usual portion, and logs it only on Add', async () => {
     const href = (u: unknown) => (typeof u === 'string' ? u : u instanceof URL ? u.href : '')
     const spy = vi.spyOn(globalThis, 'fetch').mockImplementation(async (url) =>
       Response.json(
@@ -235,7 +204,11 @@ describe('Diary meals', () => {
     fireEvent.click(await screen.findByRole('tab', { name: 'Search' }))
     fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'humus' } })
     fireEvent.click(await screen.findByRole('button', { name: /^Salad, humus, homemade/ }, { timeout: 3000 }))
-    await waitFor(() => expect(useStore.getState().entries.at(-1)?.name).toBe('Salad, humus, homemade'))
+    expect((await screen.findByRole('radio', { name: 'tbsp · 38 g' })).getAttribute('aria-checked')).toBe('true')
+    expect(useStore.getState().entries).toHaveLength(0)
+    // Tzameret lists no fiber for it: "?", not a made-up 0.
+    expect(screen.getByText('Fiber').parentElement?.textContent).toContain('?')
+    fireEvent.click(screen.getByRole('button', { name: 'Add' }))
     const added = useStore.getState().entries.at(-1)
     expect(added?.amount).toBe('1 tbsp (38 g)')
     expect(added?.kcal).toBeCloseTo(76)
@@ -254,7 +227,7 @@ describe('Diary meals', () => {
     toastQueue.visibleToasts[0]?.content.action?.run()
     expect(useStore.getState().entries).toEqual([original])
   })
-  it('copies one food from its Edit entry sheet to today, into the meal picked, and undoes it', () => {
+  it('copies one food from its Edit entry sheet straight to today, same meal, and undoes it', () => {
     const today = todayKey()
     const yesterday = addDays(today, -1)
     useStore.setState({
@@ -264,29 +237,26 @@ describe('Diary meals', () => {
     // Meals have no copy button of their own any more.
     expect(screen.queryByRole('button', { name: /^Copy (breakfast|dinner)$/ })).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: /Oats/ }))
-    fireEvent.click(screen.getByRole('button', { name: 'Copy' }))
-    expect(screen.getByRole('dialog', { name: 'Copy Oats' })).toBeTruthy()
-    fireEvent.click(screen.getByRole('button', { name: /^Breakfast/ }))
-    fireEvent.click(screen.getByRole('option', { name: 'Lunch' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Copy 1 food' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Copy to today' }))
+    // No picker: it is copied at once.
+    expect(screen.queryByRole('dialog')).toBeNull()
     const copied = useStore.getState().entries.filter((e) => e.date === today)
-    expect(copied.map((e) => [e.name, e.meal])).toEqual([['Oats', 'lunch']])
+    expect(copied.map((e) => [e.name, e.meal])).toEqual([['Oats', 'breakfast']])
     expect(useStore.getState().entries).toHaveLength(3)
     expect(toastQueue.visibleToasts[0]?.content.text).toBe('Copied 1 food to today')
     toastQueue.visibleToasts[0]?.content.action?.run()
     expect(useStore.getState().entries.filter((e) => e.date === today)).toHaveLength(0)
   })
 
-  it('copies a whole day to today, each food in its own meal', () => {
+  it('copies a whole day straight to today, each food in its own meal', () => {
     const today = todayKey()
     const day = addDays(today, -4)
     useStore.setState({
       entries: [entry(day, { name: 'Oats', meal: 'breakfast' }), entry(day, { name: 'Salmon' })],
     })
     renderDiary(day)
-    fireEvent.click(screen.getByRole('button', { name: 'Copy day' }))
-    expect(screen.queryByRole('button', { name: /^Dinner/ })).toBeNull()
-    fireEvent.click(screen.getByRole('button', { name: 'Copy 2 foods' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Copy day to today' }))
+    expect(screen.queryByRole('dialog')).toBeNull()
     expect(
       useStore
         .getState()
@@ -298,9 +268,19 @@ describe('Diary meals', () => {
     ])
   })
 
+  it('offers no copy on today itself, where +1 logs a food again', () => {
+    const today = todayKey()
+    useStore.setState({ entries: [entry(today, { name: 'Oats' })] })
+    renderDiary(today)
+    expect(screen.queryByRole('button', { name: 'Copy day to today' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: /Oats/ }))
+    expect(screen.queryByRole('button', { name: 'Copy to today' })).toBeNull()
+    expect(screen.getByRole('button', { name: 'Add one more to this meal' })).toBeTruthy()
+  })
+
   it('hides Copy day on an empty day', () => {
-    renderDiary(todayKey())
-    expect(screen.queryByRole('button', { name: 'Copy day' })).toBeNull()
+    renderDiary(addDays(todayKey(), -1))
+    expect(screen.queryByRole('button', { name: 'Copy day to today' })).toBeNull()
   })
 })
 

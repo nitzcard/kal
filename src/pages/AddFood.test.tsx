@@ -57,6 +57,9 @@ describe('Built-in units', () => {
     fireEvent.click(screen.getByRole('tab', { name: 'Search' }))
     fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'egg whole' } })
     fireEvent.click(screen.getByRole('button', { name: /^Egg, whole \(large\)/ }))
+    // Picking a search result opens the amount step; nothing is logged until Add.
+    expect(useStore.getState().entries).toEqual([])
+    fireEvent.click(screen.getByRole('button', { name: 'Add' }))
     expect(useStore.getState().entries).toMatchObject([{ amount: '1 egg (55 g)', kcal: 79 }])
   })
 })
@@ -68,6 +71,7 @@ describe('Default amount', () => {
     fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'cottage' } })
     // The history row comes first; the built-in food is the last match.
     fireEvent.click(screen.getAllByRole('button', { name: /^Cottage cheese 5%/ }).at(-1)!)
+    fireEvent.click(screen.getByRole('button', { name: 'Add' }))
   }
 
   it('starts a packaged food on its package weight', () => {
@@ -162,7 +166,7 @@ describe('Food by link', () => {
     )
     render(<AddFood date="2026-12-05" initialMeal="lunch" />)
     fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'https://shop.example/hummus' } })
-    fireEvent.click(await screen.findByRole('button', { name: 'Set amount: Hummus' }))
+    fireEvent.click(await screen.findByRole('button', { name: /^Hummus/ }))
     fireEvent.change(screen.getByRole('textbox', { name: 'Grams' }), { target: { value: '50' } })
     fireEvent.click(screen.getByRole('button', { name: 'Add' }))
     expect(useStore.getState().entries).toMatchObject([{ name: 'Hummus', amount: '50 g', kcal: 140, protein: 4 }])

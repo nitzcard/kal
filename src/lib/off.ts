@@ -12,7 +12,8 @@ export interface OffProduct {
   protein: number
   carbs: number
   fat: number
-  fiber: number
+  /** Missing when the product lists no fiber, so it isn't shown as a real 0. */
+  fiber?: number
   serving?: number
 }
 
@@ -59,7 +60,10 @@ export function mapProduct(p: unknown, lang: string): OffProduct | null {
     protein: num(nm['proteins_100g']),
     carbs: num(nm['carbohydrates_100g']),
     fat: num(nm['fat_100g']),
-    fiber: num(nm['fiber_100g']),
+    fiber:
+      nm['fiber_100g'] === undefined || nm['fiber_100g'] === null || nm['fiber_100g'] === ''
+        ? undefined
+        : num(nm['fiber_100g']),
     serving: serving > 0 ? serving : undefined,
   }
 }

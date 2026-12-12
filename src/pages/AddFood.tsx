@@ -198,7 +198,7 @@ export default function AddFood({
           ]}
         />
         {onDone && (
-          <Button className="btn primary block add-done" onPress={onDone}>
+          <Button className="btn soft block add-done" onPress={onDone}>
             {t('close')}
           </Button>
         )}

@@ -89,7 +89,7 @@ test('Thoughts for the day: the page fills the area above the keyboard, no nav g
   expect(height - (await bottomOf(box))).toBeLessThanOrEqual(40)
 })
 
-test('Add food: tapping a search result with the keyboard open adds it, and the food is saved', async ({
+test('Add food: tapping a search result with the keyboard open opens its amount step, Add saves it', async ({
   signedIn: page,
 }) => {
   const sheet = await openAddFood(page)
@@ -102,6 +102,11 @@ test('Add food: tapping a search result with the keyboard open adds it, and the 
   // A real finger: the tap moves focus off the search box before its click arrives. The layout must hold still.
   const box = (await result.boundingBox())!
   await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2)
+  const add = sheet.getByRole('button', { name: t('add'), exact: true })
+  await expect(add).toBeVisible()
+  // Nothing is logged until Add.
+  await expect(sheet.getByRole('button', { name: `${t('editEntry')}: ${HUMMUS.name}` })).toBeHidden()
+  await add.click()
   await expect(sheet.getByRole('button', { name: `${t('editEntry')}: ${HUMMUS.name}` })).toBeVisible()
   await sheet
     .getByRole('button', { name: t('close') })

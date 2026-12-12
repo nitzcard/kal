@@ -23,8 +23,9 @@ describe('mapFood', () => {
       protein: 7.9,
       carbs: 14.3,
       fat: 19,
-      fiber: 0,
+      fiber: undefined,
     })
+    expect(mapFood({ ...raw, total_dietary_fiber: 0 }, 'en')?.fiber).toBe(0)
     expect(mapFood(raw, 'he')?.name).toBe('סלט חומוס ביתי')
   })
 

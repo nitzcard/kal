@@ -140,12 +140,6 @@ export function SearchTab({
     return () => clearTimeout(timer)
   }, [pending])
 
-  /** Logs a food and clears the search for the next one. */
-  const addNow = (i: NewFood) => {
-    onAdd(i)
-    reset('')
-  }
-
   if (counted)
     return (
       <ServingPicker
@@ -261,12 +255,8 @@ export function SearchTab({
             }}
           />
         )}
-        {local.length > 0 && (
-          <ResultList title={t('builtIn')} rows={local} counts={counts} onPick={setPicked} onAdd={addNow} />
-        )}
-        {tzRows.length > 0 && (
-          <ResultList title={t('tzameret')} rows={tzRows} counts={counts} onPick={setPicked} onAdd={addNow} />
-        )}
+        {local.length > 0 && <ResultList title={t('builtIn')} rows={local} counts={counts} onPick={setPicked} />}
+        {tzRows.length > 0 && <ResultList title={t('tzameret')} rows={tzRows} counts={counts} onPick={setPicked} />}
         {tzFailed && <p className="muted small">{t('tzameretFailed')}</p>}
         {/* An empty Open Food Facts answer hides the section: the other sources already show what was found. */}
         {(busy || error || onlineRows.length > 0) && (
@@ -287,9 +277,7 @@ export function SearchTab({
                 {error}
               </p>
             )}
-            {onlineRows.length > 0 && (
-              <ResultList rows={onlineRows} counts={counts} onPick={setPicked} onAdd={addNow} />
-            )}
+            {onlineRows.length > 0 && <ResultList rows={onlineRows} counts={counts} onPick={setPicked} />}
           </div>
         )}
         {auto &&
