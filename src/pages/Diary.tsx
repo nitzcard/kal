@@ -242,6 +242,15 @@ export default function Diary({
               setCopying(editing)
               setEditing(null)
             }}
+            onDuplicate={() => {
+              const copy = copyEntries([editing], editing.date)
+              addEntries(copy)
+              setEditing(null)
+              toast(t('addedOneMore', { name: editing.name }), {
+                label: t('undo'),
+                run: () => copy.forEach((c) => deleteEntry(c.id)),
+              })
+            }}
           />
         )}
       </Sheet>

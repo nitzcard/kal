@@ -1,9 +1,10 @@
 import { useT } from '../../lib/i18n'
+import { groupSame } from '../../lib/group'
 import type { FoodEntry, Meal } from '../../types'
 import { Icon, MacroLines } from '../../components/ui'
 import { Button } from '../../components/Button'
 
-/** One meal of the day: its head adds food, its rows open the entry. */
+/** One meal of the day: its head adds food, its rows open the entry. The same food twice is one row, "Egg ×2". */
 export function MealCard({
   meal,
   label,
@@ -37,15 +38,16 @@ export function MealCard({
       </h2>
       {entries.length > 0 && (
         <ul className="entries">
-          {entries.map((e) => (
+          {groupSame(entries).map(({ entry: e, count, total }) => (
             <li key={e.id}>
               <Button className="entry" onPress={() => onEdit(e)}>
                 <span className="entry-main">
                   <span className="entry-name">{e.name}</span>
                   {e.amount && <span className="muted small">{e.amount}</span>}
-                  <MacroLines m={e} />
+                  <MacroLines m={total} />
                 </span>
-                <span className="entry-kcal num">{n(e.kcal)}</span>
+                {count > 1 && <span className="added-count num">×{count}</span>}
+                <span className="entry-kcal num">{n(total.kcal)}</span>
               </Button>
             </li>
           ))}

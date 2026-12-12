@@ -20,6 +20,7 @@ export default function EntryForm({
   onSave,
   onDelete,
   onCopy,
+  onDuplicate,
   children,
 }: {
   initial?: Partial<EntryDraft>
@@ -27,6 +28,8 @@ export default function EntryForm({
   onDelete?: () => void
   /** Shown as a copy button beside delete: copy this entry to another meal or day. */
   onCopy?: () => void
+  /** Shown as "+1" beside delete: log one more of this entry in the same meal and day. */
+  onDuplicate?: () => void
   children?: ReactNode
 }) {
   const { t } = useT()
@@ -88,6 +91,13 @@ export default function EntryForm({
             <Icon name="trash" size={18} />
           </Button>
         )}
+        {onDuplicate && (
+          <Button className="btn soft" aria-label={t('addOneMore')} onPress={onDuplicate}>
+            <span className="num" dir="ltr">
+              +1
+            </span>
+          </Button>
+        )}
         {onCopy && (
           <Button className="btn soft" aria-label={t('copy')} onPress={onCopy}>
             <Icon name="copy" size={18} />
@@ -119,15 +129,25 @@ export function EditEntryForm({
   onSave,
   onDelete,
   onCopy,
+  onDuplicate,
 }: {
   entry: FoodEntry
   onSave: (patch: EntryDraft & { meal: Meal }) => void
   onDelete: () => void
+  /** Copies it to another day or meal. */
   onCopy?: () => void
+  /** Logs one more of it, in the same meal. */
+  onDuplicate?: () => void
 }) {
   const [meal, setMeal] = useState<Meal>(entry.meal)
   return (
-    <EntryForm initial={entry} onSave={(d) => onSave({ ...d, meal })} onDelete={onDelete} onCopy={onCopy}>
+    <EntryForm
+      initial={entry}
+      onSave={(d) => onSave({ ...d, meal })}
+      onDelete={onDelete}
+      onCopy={onCopy}
+      onDuplicate={onDuplicate}
+    >
       <MealSelect value={meal} onChange={setMeal} />
     </EntryForm>
   )

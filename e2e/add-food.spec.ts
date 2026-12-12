@@ -75,15 +75,16 @@ test('an empty Open Food Facts answer shows no section', async ({ signedIn: page
   await expect(sheet.getByText(t('noResults'))).toBeHidden()
 })
 
-test('added foods stay on one short line of chips', async ({ signedIn: page }) => {
+test('the same food added again is one chip with ×N, on one short line', async ({ signedIn: page }) => {
   const sheet = await addHummus(page)
   const chips = sheet.getByRole('button', { name: `${t('editEntry')}: ${HUMMUS.name}` })
   // Tapping the food's history row adds the same portion again.
   const again = sheet.getByRole('button', { name: new RegExp(`^${HUMMUS.name} .*·`) })
   for (let i = 2; i <= 4; i++) {
     await again.click()
-    await expect(chips).toHaveCount(i)
+    await expect(chips).toContainText(`×${i}`)
   }
+  await expect(chips).toHaveCount(1)
   const list = sheet.locator('.added-list')
   expect((await list.boundingBox())!.height).toBeLessThanOrEqual(40)
   await expect(chips.first()).toBeInViewport({ ratio: 1 })
@@ -101,4 +102,24 @@ test('a long food name in history never makes the list wider than the sheet', as
   const list = sheet.locator('.food-list')
   expect(await list.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0)
   await expect(sheet.getByRole('button', { name: t('removeFromHistory') }).first()).toBeInViewport({ ratio: 1 })
+})
+
+test('+1 in Edit entry logs one more: one chip and one diary row with ×2', async ({ signedIn: page }) => {
+  const sheet = await addHummus(page)
+  const chip = sheet.getByRole('button', { name: `${t('editEntry')}: ${HUMMUS.name}` })
+  await chip.click()
+  await page
+    .getByRole('dialog', { name: t('editEntry') })
+    .getByRole('button', { name: t('addOneMore') })
+    .click()
+  await expect(chip).toHaveCount(1)
+  await expect(chip).toContainText('×2')
+  await sheet
+    .getByRole('button', { name: t('close') })
+    .first()
+    .click()
+  const row = page.getByRole('main').getByRole('button', { name: new RegExp(`^${HUMMUS.name}`) })
+  await expect(row).toHaveCount(1)
+  await expect(row).toContainText('×2')
+  await expect(row).toContainText('500')
 })

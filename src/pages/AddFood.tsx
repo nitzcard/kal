@@ -1,6 +1,8 @@
 import { useCallback, useMemo, useState } from 'react'
 import { useStore } from '../store'
 import { uid } from '../lib/uid'
+import { groupSame } from '../lib/group'
+import { copyEntries } from '../lib/copy'
 import { useT } from '../lib/i18n'
 import { round1 } from '../lib/macros'
 import { MEALS, type FoodEntry, type Meal } from '../types'
@@ -96,23 +98,31 @@ export default function AddFood({
       </span>
       {mine.length > 0 && (
         <ul className="added-list">
-          {/* Newest first, so what was just added is always in sight without scrolling the strip. */}
-          {mine.toReversed().map((e) => (
-            <li key={e.id} className="added-chip">
-              <Button className="added-item" aria-label={`${t('editEntry')}: ${e.name}`} onPress={() => setEditing(e)}>
-                <Icon name="pencil" size={12} />
-                <span className="added-name">{e.name}</span>
-                <span className="added-kcal num">{n(e.kcal)}</span>
-              </Button>
-              <Button
-                className="added-remove"
-                aria-label={t('removeFood', { name: e.name })}
-                onPress={() => removeAdded(e.id)}
-              >
-                <Icon name="close" size={12} />
-              </Button>
-            </li>
-          ))}
+          {/* Newest first, so what was just added is always in sight without scrolling the strip. The same food twice
+              is one chip, "Egg ×2": × takes back one copy. */}
+          {groupSame(mine)
+            .toSorted((a, b) => b.entry.createdAt - a.entry.createdAt)
+            .map(({ entry: e, count, total }) => (
+              <li key={e.id} className="added-chip">
+                <Button
+                  className="added-item"
+                  aria-label={`${t('editEntry')}: ${e.name}`}
+                  onPress={() => setEditing(e)}
+                >
+                  <Icon name="pencil" size={12} />
+                  <span className="added-name">{e.name}</span>
+                  {count > 1 && <span className="added-times num">×{count}</span>}
+                  <span className="added-kcal num">{n(total.kcal)}</span>
+                </Button>
+                <Button
+                  className="added-remove"
+                  aria-label={t(count > 1 ? 'removeOne' : 'removeFood', { name: e.name })}
+                  onPress={() => removeAdded(e.id)}
+                >
+                  <Icon name="close" size={12} />
+                </Button>
+              </li>
+            ))}
         </ul>
       )}
     </div>
@@ -204,6 +214,12 @@ export default function AddFood({
             }}
             onDelete={() => {
               removeAdded(editing.id)
+              setEditing(null)
+            }}
+            onDuplicate={() => {
+              const copy = copyEntries([editing], editing.date)
+              addEntries(copy)
+              setAdded((a) => [...a, ...copy])
               setEditing(null)
             }}
           />

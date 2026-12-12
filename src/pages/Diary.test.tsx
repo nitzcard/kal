@@ -106,6 +106,19 @@ const entry = (date: string, over: Partial<FoodEntry> = {}): FoodEntry => ({
 describe('Diary meals', () => {
   beforeEach(() => toastQueue.clear())
 
+  it('shows the same food twice as one row with ×2, and +1 in its sheet logs one more', () => {
+    const today = todayKey()
+    useStore.setState({ entries: [entry(today, { id: 'a' }), entry(today, { id: 'b', createdAt: 9 })] })
+    renderDiary(today)
+    const row = screen.getByRole('button', { name: /^Salmon/ })
+    expect(row.textContent).toContain('×2')
+    expect(row.textContent).toContain('1,000')
+    fireEvent.click(row)
+    fireEvent.click(screen.getByRole('button', { name: 'Add one more to this meal' }))
+    expect(useStore.getState().entries.filter((e) => e.meal === 'dinner')).toHaveLength(3)
+    expect(screen.getByRole('button', { name: /^Salmon/ }).textContent).toContain('×3')
+  })
+
   it('opens the add sheet from an empty meal row', () => {
     renderDiary(todayKey())
     fireEvent.click(screen.getByRole('button', { name: 'Add to lunch' }))
