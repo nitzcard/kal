@@ -65,6 +65,8 @@ export default function Diary({
     () => entries.filter((e) => e.date === date).toSorted((a, b) => a.createdAt - b.createdAt),
     [entries, date],
   )
+  // Days with food, marked in the calendar.
+  const loggedDays = useMemo(() => new Set(entries.map((e) => e.date)), [entries])
   const totals = sumMacros(dayEntries)
   const targets = useMemo(() => computeTargets(profile, entries, weights, date), [profile, entries, weights, date])
 
@@ -103,9 +105,13 @@ export default function Diary({
             value={date}
             max={today}
             onChange={goTo}
+            marked={loggedDays}
           >
             <span key={date} className="date-text">
               {dayLabel}
+            </span>
+            <span className="date-cal">
+              <Icon name="calendar" size={18} />
             </span>
           </DateButton>
           {/* Second line always shows the full date; the back-to-today chip joins it on past days. */}

@@ -20,7 +20,13 @@ import { Icon } from './ui'
 import s from './DatePicker.module.css'
 
 /** Month grid; arrow keys move by day and week, mirrored in RTL. Dates are 'YYYY-MM-DD' keys. */
-function MonthCalendar(props: { value?: string; max: string; onChange?: (v: string) => void }) {
+/** `marked` days (e.g. days with food) get a dot under the number. */
+function MonthCalendar(props: {
+  value?: string
+  max: string
+  onChange?: (v: string) => void
+  marked?: ReadonlySet<string>
+}) {
   const { t } = useT()
   const controlled = props.onChange
     ? {
@@ -42,7 +48,18 @@ function MonthCalendar(props: { value?: string; max: string; onChange?: (v: stri
           <Icon name="next" size={18} />
         </Button>
       </div>
-      <CalendarGrid className={s.grid}>{(date) => <CalendarCell date={date} className={s.cell} />}</CalendarGrid>
+      <CalendarGrid className={s.grid}>
+        {(date) => (
+          <CalendarCell date={date} className={s.cell}>
+            {({ formattedDate }) => (
+              <>
+                {formattedDate}
+                {props.marked?.has(date.toString()) && <span className={s.dot} data-testid="day-dot" />}
+              </>
+            )}
+          </CalendarCell>
+        )}
+      </CalendarGrid>
     </Calendar>
   )
 }
@@ -74,7 +91,7 @@ export function DateField({
           {(segment) => <DateSegment segment={segment} className={s.segment} />}
         </DateInput>
         <Button className="icon-btn small">
-          <Icon name="diary" size={18} />
+          <Icon name="calendar" size={18} />
         </Button>
       </Group>
       <Popover className={`${s.popover} pop-bottom`}>
@@ -94,6 +111,7 @@ export function DateButton({
   onChange,
   className,
   children,
+  marked,
 }: {
   label: string
   value: string
@@ -101,6 +119,7 @@ export function DateButton({
   onChange: (v: string) => void
   className?: string
   children: ReactNode
+  marked?: ReadonlySet<string>
 }) {
   const [open, setOpen] = useState(false)
   return (
@@ -113,6 +132,7 @@ export function DateButton({
         <MonthCalendar
           value={value}
           max={max}
+          marked={marked}
           onChange={(v) => {
             setOpen(false)
             onChange(v)

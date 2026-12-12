@@ -62,6 +62,19 @@ describe('Diary day navigation', () => {
     vi.useRealTimers()
   })
 
+  it('marks the days that have food in the calendar', () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date(2026, 5, 15, 12) })
+    useStore.setState({ entries: [entry('2026-06-03'), entry('2026-06-03'), entry('2026-06-10')] })
+    renderDiary('2026-06-14')
+    fireEvent.click(screen.getByRole('button', { name: /choose a date/ }))
+    const cell = (d: number) => screen.getByRole('button', { name: new RegExp(`June ${d}, 2026`) })
+    expect(screen.getAllByTestId('day-dot')).toHaveLength(2)
+    expect(cell(3).querySelector('[data-testid="day-dot"]')).not.toBeNull()
+    expect(cell(10).querySelector('[data-testid="day-dot"]')).not.toBeNull()
+    expect(cell(14).querySelector('[data-testid="day-dot"]')).toBeNull()
+    vi.useRealTimers()
+  })
+
   it('steps a day when swiping horizontally, and ignores vertical scrolls', () => {
     const today = todayKey()
     const setDate = renderDiary(addDays(today, -2))

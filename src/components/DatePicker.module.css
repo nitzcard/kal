@@ -51,6 +51,7 @@
   color: var(--muted);
 }
 .cell {
+  position: relative;
   display: grid;
   place-items: center;
   width: 36px;
@@ -58,6 +59,19 @@
   border-radius: var(--radius-sm);
   cursor: pointer;
   outline: none;
+}
+.dot {
+  position: absolute;
+  bottom: 3px;
+  left: 50%;
+  width: 5px;
+  height: 5px;
+  margin-left: -2.5px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+.cell[data-selected] .dot {
+  background: var(--accent-text);
 }
 .cell[data-hovered] {
   background: var(--surface-2);
