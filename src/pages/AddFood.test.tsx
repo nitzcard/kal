@@ -195,6 +195,19 @@ describe('History amount', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Add' }))
     expect(useStore.getState().entries.find((e) => e.id !== 'a')?.kcal).toBe(130)
   })
+
+  it('shows the amount as its own page without meals or tabs, and Back returns to the same search', () => {
+    const old = { date: '2026-12-04', meal: 'lunch', source: 'db', protein: 0, carbs: 0, fat: 0 } as const
+    useStore.setState({ entries: [{ ...old, id: 'a', name: 'Rice', amount: '200 g', kcal: 260, createdAt: 1 }] })
+    render(<AddFood date="2026-12-05" initialMeal="lunch" />)
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'Ri' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Set amount: Rice' }))
+    expect(screen.queryByRole('tab')).toBeNull()
+    expect(screen.queryByRole('searchbox')).toBeNull()
+    expect(screen.getByRole('heading', { name: 'Rice' })).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Back to search' }))
+    expect(screen.getByRole<HTMLInputElement>('searchbox').value).toBe('Ri')
+  })
 })
 
 describe('gramsIn', () => {

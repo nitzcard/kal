@@ -15,7 +15,9 @@ import EntryForm, { EditEntryForm } from './EntryForm'
 import { AiTab } from './addFood/AiTab'
 import { SearchTab } from './addFood/SearchTab'
 import { AddedContext } from './addFood/food'
-import type { NewFood } from './addFood/food'
+import type { NewFood, Per100 } from './addFood/food'
+import { PortionPicker, ServingPicker } from './addFood/pickers'
+import type { HistoryFood } from '../lib/history'
 
 type Mode = 'search' | 'ai' | 'manual'
 
@@ -50,6 +52,10 @@ export default function AddFood({
     for (const e of mine) m.set(e.name, (m.get(e.name) ?? 0) + 1)
     return m
   }, [mine])
+  /** The amount page: a picked search result (grams) or a history food without a weight (servings). */
+  const [step, setStep] = useState<{ food: Per100 } | { counted: HistoryFood } | null>(null)
+  /** Bumped after the amount page adds, so Search starts over with an empty box. */
+  const [searchKey, setSearchKey] = useState(0)
   /** Page text handed to Describe when a link had no values the app could read. */
   const [aiText, setAiText] = useState('')
 
@@ -128,9 +134,30 @@ export default function AddFood({
     </div>
   )
 
+  const added1 = (i: NewFood) => {
+    add([i])
+    setStep(null)
+    setSearchKey((k) => k + 1)
+  }
+  const back = () => setStep(null)
+
   return (
     <AddedContext.Provider value={removeOne}>
-      <div className="add-food">
+      {/* The amount page takes the whole sheet: meals, tabs and the added chips step aside. Search stays mounted under
+          it, so Back returns to the same results. */}
+      {step &&
+        ('food' in step ? (
+          <PortionPicker food={step.food} onBack={back} onAdd={added1} />
+        ) : (
+          <ServingPicker
+            name={step.counted.name}
+            values={step.counted}
+            unit={step.counted.amount}
+            onBack={back}
+            onAdd={(i) => added1({ ...i, source: step.counted.source })}
+          />
+        ))}
+      <div className="add-food" hidden={step !== null}>
         <div className="add-meal">
           <Chips
             label={t('meal')}
@@ -152,9 +179,12 @@ export default function AddFood({
               label: t('tabSearch'),
               content: (
                 <SearchTab
+                  key={searchKey}
                   meal={meal}
                   counts={counts}
                   onAdd={(i) => add([i])}
+                  onPick={(food) => setStep({ food })}
+                  onCount={(counted) => setStep({ counted })}
                   onDescribe={(text) => {
                     setAiText(text)
                     setAiCount((c) => c + 1)

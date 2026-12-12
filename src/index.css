@@ -907,6 +907,27 @@ textarea:focus {
   min-height: 0;
 }
 /* Close (at the bottom) closes the sheet. It sits at the bottom of the sheet, under the thumb, and comes after a long form instead of covering it. */
+/* Hidden under the amount page; beats the :has() rule below that lays Search out. */
+.add-food[hidden] {
+  display: none !important;
+}
+/* The amount page (a search result's grams, a history food's servings): its own page in the sheet, back arrow first. */
+.amount-head {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-inline-start: -8px;
+}
+.amount-title {
+  min-width: 0;
+}
+.amount-title h3 {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.amount-title p {
+  margin: 0;
+}
 .add-done {
   flex: none;
   margin-top: auto;

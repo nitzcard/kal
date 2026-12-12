@@ -123,3 +123,22 @@ test('+1 in Edit entry logs one more: one chip and one diary row with ×2', asyn
   await expect(row).toContainText('×2')
   await expect(row).toContainText('500')
 })
+
+test('a search result opens the amount as its own page; back returns to the results', async ({
+  signedIn: page,
+}, info) => {
+  const sheet = await openAddFood(page)
+  await sheet.getByRole('searchbox').fill('חומוס')
+  await sheet
+    .getByRole('button', { name: new RegExp(`^${HUMMUS.name}`) })
+    .first()
+    .click()
+  await expect(sheet.getByRole('heading', { name: HUMMUS.name })).toBeVisible()
+  await expect(sheet.getByRole('tab')).toHaveCount(0)
+  await expect(sheet.getByRole('radiogroup', { name: t('meal') })).toBeHidden()
+  await expect(sheet.getByRole('button', { name: t('add'), exact: true })).toBeInViewport({ ratio: 1 })
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/${info.project.name}-amount.png` })
+  await sheet.getByRole('button', { name: t('backToSearch') }).click()
+  await expect(sheet.getByRole('searchbox')).toHaveValue('חומוס')
+  await expect(sheet.getByRole('button', { name: new RegExp(`^${HUMMUS.name}`) }).first()).toBeVisible()
+})

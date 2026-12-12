@@ -10,6 +10,22 @@ import { Chips } from '../../components/Chips'
 import { scaleMacros } from '../../lib/macros'
 import { lastGrams, portionAmount, startPortion, type NewFood, type Per100 } from './food'
 
+/** The amount page's top line: back to the search, and the food's name (with brand or barcode under it). */
+function PageHead({ name, note, onBack }: { name: string; note?: string; onBack: () => void }) {
+  const { t } = useT()
+  return (
+    <div className="amount-head">
+      <Button className="icon-btn" aria-label={t('backToSearch')} onPress={onBack}>
+        <Icon name="prev" />
+      </Button>
+      <div className="amount-title">
+        <h3>{name}</h3>
+        {note && <p className="muted small">{note}</p>}
+      </div>
+    </div>
+  )
+}
+
 /** A page value given per serving with no weight: choose how many servings were eaten. */
 export function ServingPicker({
   name,
@@ -31,10 +47,7 @@ export function ServingPicker({
   const m = scaleMacros(values, f)
   return (
     <div className="tab-body">
-      <Button className="link" onPress={onBack}>
-        <Icon name="prev" size={16} /> {t('tabSearch')}
-      </Button>
-      <h3>{name}</h3>
+      <PageHead name={name} onBack={onBack} />
       <Chips
         label={t('servings')}
         value={count === '' ? null : `s${count}`}
@@ -116,13 +129,7 @@ export function PortionPicker({
   const m = scaleMacros(food, f)
   return (
     <div className="tab-body">
-      <Button className="link" onPress={onBack}>
-        <Icon name="prev" size={16} /> {t('tabSearch')}
-      </Button>
-      <h3>{food.name}</h3>
-      {(food.brand || food.barcode) && (
-        <p className="muted">{[food.brand, food.barcode].filter(Boolean).join(' · ')}</p>
-      )}
+      <PageHead name={food.name} note={[food.brand, food.barcode].filter(Boolean).join(' · ')} onBack={onBack} />
       <Chips
         label={t('grams')}
         value={unit ? `p${portions.indexOf(unit)}` : grams === '' ? null : `g${grams}`}
