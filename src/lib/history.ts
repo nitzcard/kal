@@ -29,6 +29,6 @@ export function foodHistory(entries: FoodEntry[], meal: Meal, hidden: HiddenHist
 
 /** The weight in an amount ("250 g", "1 tub (250 g)", "30 גרם, כרוטב"), if it has one: the last number followed by a gram unit. */
 export function gramsIn(amount?: string) {
-  const found = [...(amount ?? '').matchAll(/(\d[\d.,]*) ?(?:grams?|g|ג׳|גרם)(?![\p{L}])/gu)].at(-1)?.[1]
+  const found = [...(amount ?? '').matchAll(/(\d[\d.,]*) ?(?:grams?|g|ג['׳’]|גרם)(?![\p{L}])/gu)].at(-1)?.[1]
   return Number(found?.replaceAll(',', '')) || undefined
 }

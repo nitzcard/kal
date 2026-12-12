@@ -33,4 +33,17 @@ describe('groupSame', () => {
       ['c', 1],
     ])
   })
+
+  it('folds the same weight however the portion was written', () => {
+    const pepper = { name: 'פלפל אדום, טרי', kcal: 13 }
+    const groups = groupSame([
+      egg('a', 1, { ...pepper, amount: "1 יחידה קטנה (43 ג')" }),
+      egg('b', 2, { ...pepper, amount: '43 ג׳' }),
+      egg('c', 3, { ...pepper, amount: '50 ג׳' }),
+    ])
+    expect(groups.map((g) => [g.entry.id, g.count])).toEqual([
+      ['b', 2],
+      ['c', 1],
+    ])
+  })
 })
