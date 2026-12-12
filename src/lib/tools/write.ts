@@ -1,6 +1,6 @@
 /** Tools that change the diary: food entries, weigh-ins and the profile, checked with the app's own schemas. */
 import { z } from 'zod/mini'
-import { dateKey, foodEntrySchema, mealSchema, profileSchema } from '../../schema'
+import { dateKey, foodEntrySchema, mealSchema, NOTE_MAX, profileSchema } from '../../schema'
 import { uid } from '../uid'
 import { tool, DATE, optDate, type Tool } from './core'
 
@@ -142,6 +142,24 @@ export const WRITE_TOOLS: readonly Tool[] = [
       if (!c.diary.weights.some((w) => w.date === a.date)) throw new Error(`No weigh-in on ${a.date}`)
       await c.ops.deleteWeight(a.date)
       return { deleted: a.date }
+    },
+  }),
+  tool({
+    name: 'set_day_thoughts',
+    title: 'Write the Thoughts for the day',
+    description: `Saves the person’s Thoughts for the day for a date: free text about the day (how hungry they felt, how they coped, how it went), up to ${NOTE_MAX} characters. It replaces that day’s text, so to add to it, read it with get_day and send the whole new text. Empty text removes it.`,
+    inputSchema: {
+      type: 'object',
+      properties: { date: DATE, text: { type: 'string', maxLength: NOTE_MAX } },
+      required: ['date', 'text'],
+      additionalProperties: false,
+    },
+    args: z.object({ date: dateKey, text: z.string().check(z.maxLength(NOTE_MAX)) }),
+    write: { destructive: true, idempotent: true },
+    run: async (c, a) => {
+      const text = a.text.trim()
+      await c.ops.putNote(a.date, text)
+      return text ? { date: a.date, text } : { deleted: a.date }
     },
   }),
   tool({

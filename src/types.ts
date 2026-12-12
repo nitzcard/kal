@@ -38,6 +38,12 @@ export interface WeightEntry {
   kg: number
 }
 
+/** Thoughts for the day: free text about one day (how hungry, how it went), at most one per date. */
+export interface DayNote {
+  date: string
+  text: string
+}
+
 export type Sex = 'male' | 'female'
 export type Activity = 'sedentary' | 'light' | 'moderate' | 'active' | 'very'
 export type Goal = 'lose' | 'maintain' | 'gain'
@@ -96,4 +102,6 @@ export interface DataSnapshot {
   profile: Profile | null
   /** Left out when there are none; an import without it keeps the saved foods. */
   foods?: SavedFood[]
+  /** Thoughts for the day. Left out by older backups; an import without it keeps the notes. */
+  notes?: DayNote[]
 }

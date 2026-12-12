@@ -63,8 +63,8 @@ export function fakeServer(seed: Partial<DataSnapshot> = {}): FakeServer {
       }
       if (method === 'POST' && path === '/api/logout') return noContent()
       if (method === 'GET' && path === '/api/diary') {
-        const { entries, weights, profile, user, settings } = server
-        return Response.json(structuredClone({ user, entries, weights, profile, settings }))
+        const { entries, weights, profile, user, settings, notes } = server
+        return Response.json(structuredClone({ user, entries, weights, profile, settings, notes }))
       }
       if (method === 'GET' && path === '/api/research')
         return Response.json({
@@ -84,6 +84,14 @@ export function fakeServer(seed: Partial<DataSnapshot> = {}): FakeServer {
       if (path.startsWith('/api/weights/')) {
         server.weights = server.weights.filter((w) => w.date !== param)
         if (method === 'PUT') server.weights = [...server.weights, { date: param, kg: body.kg }]
+        return noContent()
+      }
+      if (method === 'PUT' && path.startsWith('/api/notes/')) {
+        const text = String(body.text).trim()
+        server.notes = [
+          ...(server.notes ?? []).filter((n) => n.date !== param),
+          ...(text ? [{ date: param, text }] : []),
+        ]
         return noContent()
       }
       if (method === 'PUT' && path === '/api/settings') {

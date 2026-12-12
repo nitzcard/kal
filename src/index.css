@@ -791,6 +791,21 @@ textarea:focus {
   font-size: 1.1rem;
   font-weight: 700;
 }
+
+/* Thoughts for the day: the label reads as the card's title; the box grows with the text. */
+.thoughts {
+  padding: 14px 18px;
+}
+.thoughts .field > label {
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: var(--text);
+}
+.thoughts textarea {
+  field-sizing: content;
+  min-height: calc(3lh + 20px);
+  max-height: 60dvh;
+}
 .meal-head .muted {
   font-size: 0.85rem;
   font-weight: 500;

@@ -3,8 +3,9 @@
  * way out, so one bad row can never break loading the diary.
  */
 import { z } from 'zod/mini'
-import type { DataSnapshot, FoodEntry, Profile, SavedFood } from '../src/types'
+import type { DataSnapshot, DayNote, FoodEntry, Profile, SavedFood } from '../src/types'
 import {
+  dayNoteSchema,
   foodEntrySchema,
   parseRows,
   profileSchema,
@@ -32,12 +33,13 @@ export async function loadDiary(
   db: D1Database,
   user: string,
 ): Promise<DataSnapshot & { settings?: z.infer<typeof syncedSettingsSchema> }> {
-  const [entries, weights, profile, foods, settings] = await db.batch([
+  const [entries, weights, profile, foods, settings, notes] = await db.batch([
     db.prepare("SELECT data FROM entries WHERE user_id = ?1 ORDER BY date, data ->> '$.createdAt'").bind(user),
     db.prepare('SELECT date, kg FROM weights WHERE user_id = ?1 ORDER BY date').bind(user),
     db.prepare('SELECT data FROM profiles WHERE user_id = ?1').bind(user),
     db.prepare("SELECT data FROM foods WHERE user_id = ?1 ORDER BY data ->> '$.createdAt' DESC").bind(user),
     db.prepare('SELECT data FROM settings WHERE user_id = ?1').bind(user),
+    db.prepare('SELECT date, text FROM notes WHERE user_id = ?1 ORDER BY date').bind(user),
   ])
   const saved = parseRows(entryRow, foods?.results)
     .rows.map((r) => parseJson(savedFoodSchema, r.data))
@@ -45,8 +47,10 @@ export async function loadDiary(
   const savedSettings = parseRows(entryRow, settings?.results).rows.map((r) =>
     parseJson(syncedSettingsSchema, r.data),
   )[0]
+  const dayNotes = parseRows(dayNoteSchema, notes?.results).rows
   return {
     ...(saved.length > 0 ? { foods: saved } : {}),
+    ...(dayNotes.length > 0 ? { notes: dayNotes } : {}),
     entries: parseRows(entryRow, entries?.results)
       .rows.map((r) => parseJson(foodEntrySchema, r.data))
       .filter((e) => e !== null),
@@ -104,6 +108,17 @@ const upsertWeights = (db: D1Database, user: string, weights: { date: string; kg
       .bind(user, JSON.stringify(rows)),
   )
 
+const upsertNotes = (db: D1Database, user: string, notes: DayNote[]) =>
+  chunks(notes).map((rows) =>
+    db
+      .prepare(
+        `INSERT INTO notes (user_id, date, text)
+         SELECT ?1, j.value ->> 'date', j.value ->> 'text' FROM json_each(?2) AS j WHERE true
+         ON CONFLICT (user_id, date) DO UPDATE SET text = excluded.text`,
+      )
+      .bind(user, JSON.stringify(rows)),
+  )
+
 const upsertProfile = (db: D1Database, user: string, profile: Profile) =>
   db
     .prepare(
@@ -135,6 +150,13 @@ export async function deleteWeight(db: D1Database, user: string, date: string) {
   await db.prepare('DELETE FROM weights WHERE user_id = ?1 AND date = ?2').bind(user, date).run()
 }
 
+/** Save a day's thoughts; empty text deletes them. */
+export async function putNote(db: D1Database, user: string, date: string, text: string) {
+  const trimmed = text.trim()
+  if (trimmed === '') await db.prepare('DELETE FROM notes WHERE user_id = ?1 AND date = ?2').bind(user, date).run()
+  else await db.batch(upsertNotes(db, user, [{ date, text: trimmed }]))
+}
+
 export async function putProfile(db: D1Database, user: string, profile: Profile) {
   await upsertProfile(db, user, profile).run()
 }
@@ -150,11 +172,13 @@ export async function importDiary(db: D1Database, user: string, d: DataSnapshot,
       stmts.push(db.prepare(`DELETE FROM ${table} WHERE user_id = ?1`).bind(user))
     }
     if (d.foods) stmts.push(db.prepare('DELETE FROM foods WHERE user_id = ?1').bind(user))
+    if (d.notes) stmts.push(db.prepare('DELETE FROM notes WHERE user_id = ?1').bind(user))
   }
   stmts.push(
     ...upsertEntries(db, user, d.entries),
     ...upsertWeights(db, user, d.weights),
     ...upsertFoods(db, user, d.foods ?? []),
+    ...upsertNotes(db, user, d.notes ?? []),
   )
   if (d.profile) {
     stmts.push(

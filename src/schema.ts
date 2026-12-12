@@ -5,7 +5,7 @@
  * two in lockstep at compile time.
  */
 import { z } from 'zod/mini'
-import type { FoodEntry, Profile, SavedFood, Settings, WeightEntry } from './types.ts'
+import type { DayNote, FoodEntry, Profile, SavedFood, Settings, WeightEntry } from './types.ts'
 
 const DATE_KEY = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/
 
@@ -51,6 +51,14 @@ export const weightEntrySchema = z.object({
   date: dateKey,
   kg: num(20, 400),
 }) satisfies z.ZodMiniType<WeightEntry>
+
+/** Most characters in one day's thoughts. */
+export const NOTE_MAX = 10_000
+
+export const dayNoteSchema = z.object({
+  date: dateKey,
+  text: z.string().check(z.trim(), z.minLength(1), z.maxLength(NOTE_MAX)),
+}) satisfies z.ZodMiniType<DayNote>
 
 export const profileSchema = z.object({
   sex: z.enum(['male', 'female']),
@@ -148,6 +156,11 @@ export function dedupeWeights(ws: WeightEntry[]): WeightEntry[] {
   return [...new Map(ws.map((w) => [w.date, w])).values()]
 }
 
+/** One note per day: the last row for a date wins. */
+export function dedupeNotes(ns: DayNote[]): DayNote[] {
+  return [...new Map(ns.map((n) => [n.date, n])).values()]
+}
+
 export function dedupeEntries(es: FoodEntry[]): FoodEntry[] {
   return [...new Map(es.map((e) => [e.id, e])).values()]
 }
@@ -162,6 +175,7 @@ export interface Backup {
   weights: WeightEntry[]
   profile: Profile | null
   foods?: SavedFood[]
+  notes?: DayNote[]
   dropped: number
 }
 
@@ -172,6 +186,7 @@ export function parseBackup(raw: unknown): Backup {
       weights: z.array(z.unknown()),
       profile: z.optional(z.unknown()),
       foods: z.optional(z.unknown()),
+      notes: z.optional(z.unknown()),
     })
     .parse(raw)
   const e = parseRows(foodEntrySchema, shell.entries)
@@ -181,11 +196,13 @@ export function parseBackup(raw: unknown): Backup {
     throw new Error('No valid rows in backup')
   }
   const foods = shell.foods === undefined ? undefined : parseRows(savedFoodSchema, shell.foods)
+  const notes = shell.notes === undefined ? undefined : parseRows(dayNoteSchema, shell.notes)
   return {
     entries: dedupeEntries(e.rows),
     weights: dedupeWeights(w.rows),
     profile: p,
     ...(foods ? { foods: foods.rows } : {}),
-    dropped: e.dropped + w.dropped + (foods?.dropped ?? 0),
+    ...(notes ? { notes: dedupeNotes(notes.rows) } : {}),
+    dropped: e.dropped + w.dropped + (foods?.dropped ?? 0) + (notes?.dropped ?? 0),
   }
 }

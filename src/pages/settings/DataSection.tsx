@@ -19,6 +19,7 @@ function exportData() {
     weights: s.weights,
     profile: s.profile,
     foods: s.foods,
+    notes: s.notes,
   }
   const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' })
   const a = document.createElement('a')

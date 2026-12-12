@@ -105,6 +105,17 @@ describe('MCP write tools', () => {
     }>()
     expect(diary.entries).toMatchObject([{ name: 'Hummus', kcal: 300 }])
     expect(diary.weights).toMatchObject([{ kg: 80.5 }])
+
+    await call(env, made.token, 'set_day_thoughts', { date: '2026-12-01', text: 'Less hungry, coped fine' })
+    expect(await (await api('GET', '/api/diary')).json()).toMatchObject({
+      notes: [{ date: '2026-12-01', text: 'Less hungry, coped fine' }],
+    })
+    const period = await (
+      await call(env, made.token, 'get_period', { from: '2026-11-01', to: '2026-12-31' })
+    ).json<{ result: { content: { text: string }[] } }>()
+    expect(JSON.parse(period.result.content[0]!.text)).toMatchObject({
+      thoughtsForTheDay: [{ date: '2026-12-01', text: 'Less hungry, coped fine' }],
+    })
   })
 
   it('edit and delete what is already in the diary', async () => {

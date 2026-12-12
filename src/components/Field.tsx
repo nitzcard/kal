@@ -25,6 +25,7 @@ export function TextField({
   ltr = false,
   className,
   onKeyDown,
+  onFocusChange,
 }: {
   label: string
   value: string
@@ -44,6 +45,7 @@ export function TextField({
   ltr?: boolean
   className?: string
   onKeyDown?: (e: KeyboardEvent) => void
+  onFocusChange?: (focused: boolean) => void
 }) {
   // Usernames and passwords are always left-to-right too.
   const dir = ltr || (type && type !== 'text') ? 'ltr' : value ? 'auto' : undefined
@@ -58,6 +60,7 @@ export function TextField({
       type={type === 'username' ? 'text' : type}
       autoComplete={autoComplete}
       onKeyDown={onKeyDown}
+      onFocusChange={onFocusChange}
     >
       <Label className={hideLabel ? 'sr-only' : undefined}>{label}</Label>
       {rows ? (

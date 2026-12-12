@@ -10,7 +10,7 @@ export const READ_TOOLS: readonly Tool[] = [
     name: 'get_day',
     title: 'One day of the diary',
     description:
-      'Everything eaten on one day, by meal (each food has an id), with calories, protein, carbs, fat and fiber; the day’s totals against the person’s targets (calories, minimum protein and fiber); their profile and goal; and the average of the 7 days before. Without a date: today, or the latest day in the diary.',
+      'Everything eaten on one day, by meal (each food has an id), with calories, protein, carbs, fat and fiber; the day’s totals against the person’s targets (calories, minimum protein and fiber); their profile and goal; the average of the 7 days before; and their Thoughts for the day (free text they wrote about the day, e.g. how hungry they felt; null when none). Without a date: today, or the latest day in the diary.',
     inputSchema: { type: 'object', properties: { date: DATE }, additionalProperties: false },
     args: z.object({ date: optDate }),
     run: (c, a) => dayReport(c.diary, a.date ?? lastDay(c)),
@@ -19,7 +19,7 @@ export const READ_TOOLS: readonly Tool[] = [
     name: 'get_period',
     title: 'A period of the diary',
     description:
-      'Daily totals against the calorie target for a period of at most 3650 days (weekly averages above 120 logged days), the daily average, average calories per meal, days over target, the weight trend and the foods that gave the most calories. Defaults: the 30 days ending today (or on the latest day in the diary).',
+      'Daily totals against the calorie target for a period of at most 3650 days (weekly averages above 120 logged days), the daily average, average calories per meal, days over target, the weight trend, the foods that gave the most calories, and every Thoughts for the day note in the period (date and the person’s free text about that day: hunger, coping, how it went), oldest first. Defaults: the 30 days ending today (or on the latest day in the diary).',
     inputSchema: {
       type: 'object',
       properties: {

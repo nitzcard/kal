@@ -22,6 +22,7 @@ import { sumMacros } from '../lib/macros'
 import { useDaySwipe, SWIPE_MIN } from './diary/useDaySwipe'
 import { DaySummary } from './diary/DaySummary'
 import { MealCard } from './diary/MealCard'
+import { DayThoughts } from './diary/DayThoughts'
 
 const AddFood = lazy(loadAddFood)
 
@@ -194,6 +195,7 @@ export default function Diary({
             {t('copyDay')}
           </Button>
         )}
+        <DayThoughts date={date} />
       </div>
 
       <Button className="fab" onPress={() => setAdding(defaultMeal())} aria-label={t('addFood')}>

@@ -22,7 +22,15 @@ const profile: Profile = { sex: 'male', birthYear: 1990, heightCm: 180, activity
 beforeEach(async () => {
   await savesSettled()
   localStorage.clear()
-  useStore.setState({ entries: [], weights: [], profile: null, status: 'loading', user: null, saveErrors: 0 })
+  useStore.setState({
+    entries: [],
+    weights: [],
+    notes: [],
+    profile: null,
+    status: 'loading',
+    user: null,
+    saveErrors: 0,
+  })
 })
 
 describe('sanitizePersisted', () => {
@@ -176,6 +184,23 @@ describe('saving to the server', () => {
       weights: [{ date: '2026-06-02', kg: 71 }],
       profile,
     })
+  })
+
+  it('saves the thoughts for a day, skips unchanged text and removes empty text', async () => {
+    const server = fakeServer({ notes: [{ date: '2026-06-01', text: 'Hungry' }] })
+    await useStore.getState().load()
+    expect(useStore.getState().notes).toEqual([{ date: '2026-06-01', text: 'Hungry' }])
+    const s = useStore.getState()
+    s.setNote('2026-06-02', '  Less hungry, coped  ')
+    s.setNote('2026-06-02', 'Less hungry, coped')
+    s.setNote('2026-06-01', '')
+    await savesSettled()
+    expect(server.calls.filter((c) => c.includes('/api/notes/'))).toEqual([
+      'PUT /api/notes/2026-06-02',
+      'PUT /api/notes/2026-06-01',
+    ])
+    expect(server.notes).toEqual([{ date: '2026-06-02', text: 'Less hungry, coped' }])
+    expect(useStore.getState().notes).toEqual([{ date: '2026-06-02', text: 'Less hungry, coped' }])
   })
 
   it('sends a large add in chunks the server accepts', async () => {

@@ -39,7 +39,15 @@ const profile: Profile = {
 }
 
 function setup() {
-  const diary: Diary = { entries: [e('e1')], weights: [{ date: '2026-12-01', kg: 80 }], profile }
+  const diary: Diary = {
+    entries: [e('e1')],
+    weights: [{ date: '2026-12-01', kg: 80 }],
+    profile,
+    notes: [
+      { date: '2026-11-20', text: 'Very hungry, coped' },
+      { date: '2026-12-01', text: 'Not hungry at all' },
+    ],
+  }
   const log: string[] = []
   const ops: Ops = {
     putEntry: (x) => void log.push(`put ${x.id} ${x.kcal} ${x.meal}`),
@@ -47,6 +55,7 @@ function setup() {
     putWeight: (d, kg) => void log.push(`weight ${d} ${kg}`),
     deleteWeight: (d) => void log.push(`unweigh ${d}`),
     putProfile: (p) => void log.push(`profile ${p.goal} ${p.rate}`),
+    putNote: (d, text) => void log.push(`note ${d} ${text}`),
   }
   const run = (name: string, args: unknown) =>
     ALL_TOOLS.find((t) => t.name === name)!.call({ diary, ops, today: '2026-12-02' }, args)
@@ -62,6 +71,7 @@ describe('tools', () => {
       'delete_food',
       'log_weight',
       'delete_weight',
+      'set_day_thoughts',
       'update_profile',
     ])
   })
@@ -71,6 +81,34 @@ describe('tools', () => {
     const day = await run('get_day', { date: '2026-12-01' })
     expect(day).toMatchObject({ ok: true, data: { meals: { lunch: [{ id: 'e1', name: 'Rice' }] } } })
     expect(await run('get_day', {})).toMatchObject({ ok: true, data: { date: '2026-12-02' } })
+  })
+
+  it('reads the Thoughts for the day of a day and of a period, and writes them', async () => {
+    const { run, log } = setup()
+    expect(await run('get_day', { date: '2026-12-01' })).toMatchObject({
+      data: { thoughtsForTheDay: 'Not hungry at all' },
+    })
+    expect(await run('get_day', { date: '2026-11-30' })).toMatchObject({ data: { thoughtsForTheDay: null } })
+    expect(await run('get_period', { from: '2026-11-01', to: '2026-12-01' })).toMatchObject({
+      data: {
+        thoughtsForTheDay: [
+          { date: '2026-11-20', text: 'Very hungry, coped' },
+          { date: '2026-12-01', text: 'Not hungry at all' },
+        ],
+      },
+    })
+    expect(await run('get_period', { from: '2026-11-25', to: '2026-12-01' })).toMatchObject({
+      data: { thoughtsForTheDay: [{ date: '2026-12-01', text: 'Not hungry at all' }] },
+    })
+    expect(await run('set_day_thoughts', { date: '2026-12-02', text: ' רעב בערב ' })).toMatchObject({
+      ok: true,
+      data: { date: '2026-12-02', text: 'רעב בערב' },
+    })
+    expect(await run('set_day_thoughts', { date: '2026-12-01', text: '' })).toMatchObject({
+      data: { deleted: '2026-12-01' },
+    })
+    expect(await run('set_day_thoughts', { date: '2026-12-01', text: 'x'.repeat(10_001) })).toMatchObject({ ok: false })
+    expect(log).toEqual(['note 2026-12-02 רעב בערב', 'note 2026-12-01 '])
   })
 
   it('edits, moves and deletes by id, keeping what was not given', async () => {

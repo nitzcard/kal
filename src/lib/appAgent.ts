@@ -18,6 +18,7 @@ const ops: Ops = {
   putWeight: (date, kg) => useStore.getState().setWeight(date, kg),
   deleteWeight: (date) => useStore.getState().deleteWeight(date),
   putProfile: (p) => useStore.getState().setProfile(p),
+  putNote: (date, text) => useStore.getState().setNote(date, text),
 }
 
 export const appAgent: Pick<Agent, 'tools' | 'run'> = {
@@ -25,10 +26,10 @@ export const appAgent: Pick<Agent, 'tools' | 'run'> = {
   run: async (name, args) => {
     const tool = ALL_TOOLS.find((x) => x.name === name)
     if (!tool) return { text: `Unknown tool: ${name}`, isError: true }
-    const { entries, weights, profile } = useStore.getState()
+    const { entries, weights, profile, notes } = useStore.getState()
     const r = await tool.call(
       {
-        diary: { entries, weights, profile },
+        diary: { entries, weights, profile, notes },
         ops,
         today: todayKey(),
         research: async () => (await fetchResearch()).papers,

@@ -22,7 +22,9 @@ export function useDaySwipe(rtl: boolean, onStep: (forward: boolean) => void) {
   const onTouchStart = (e: TouchEvent) => {
     const touch = e.touches[0]
     const edge = touch && (touch.clientX < EDGE || touch.clientX > window.innerWidth - EDGE)
-    swipeStart.current = touch && !edge ? { x: touch.clientX, y: touch.clientY } : null
+    // A drag inside a text field selects text or moves the caret; it never changes the day.
+    const typing = e.target instanceof Element && e.target.closest('textarea, input') !== null
+    swipeStart.current = touch && !edge && !typing ? { x: touch.clientX, y: touch.clientY } : null
   }
   const onTouchMove = (e: TouchEvent) => {
     const start = swipeStart.current

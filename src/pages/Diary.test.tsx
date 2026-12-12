@@ -14,7 +14,7 @@ const dayBody = () => {
 
 beforeEach(() => {
   localStorage.clear()
-  useStore.setState({ entries: [], weights: [], profile: null })
+  useStore.setState({ entries: [], weights: [], notes: [], profile: null })
   useStore.getState().setSettings({ lang: 'en' })
 })
 afterEach(cleanup)
@@ -279,5 +279,33 @@ describe('Diary summary', () => {
     useStore.setState({ profile: { ...profile, goal: 'maintain' }, weights: [{ date: todayKey(), kg: 78 }] })
     renderDiary(todayKey())
     expect(screen.queryByText('TDEE')).toBeNull()
+  })
+})
+
+describe('Thoughts for the day', () => {
+  it('shows the day’s note and saves an edit once typing pauses', () => {
+    vi.useFakeTimers()
+    const today = todayKey()
+    useStore.setState({ notes: [{ date: today, text: 'Hungry' }] })
+    renderDiary(today)
+    const box = screen.getByRole('textbox', { name: 'Thoughts for the day' })
+    expect(box).toHaveProperty('value', 'Hungry')
+    fireEvent.change(box, { target: { value: 'Hungry, but coped' } })
+    expect(useStore.getState().notes).toEqual([{ date: today, text: 'Hungry' }])
+    act(() => {
+      vi.advanceTimersByTime(1000)
+    })
+    expect(useStore.getState().notes).toEqual([{ date: today, text: 'Hungry, but coped' }])
+    vi.useRealTimers()
+  })
+
+  it('saves what was typed when the day changes before the pause', () => {
+    const day = addDays(todayKey(), -1)
+    renderDiary(day)
+    fireEvent.change(screen.getByRole('textbox', { name: 'Thoughts for the day' }), {
+      target: { value: 'No hunger at all' },
+    })
+    cleanup()
+    expect(useStore.getState().notes).toEqual([{ date: day, text: 'No hunger at all' }])
   })
 })

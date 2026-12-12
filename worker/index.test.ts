@@ -221,6 +221,29 @@ describe('diary routes', () => {
     expect(await (await api('GET', '/api/diary')).json()).toMatchObject({ weights: [] })
   })
 
+  it('stores the thoughts for a day, and empty text removes them', async () => {
+    const api = await signedIn()
+    expect((await api('PUT', '/api/notes/2026-12-01', { text: 'Less hungry today' })).status).toBe(204)
+    expect(await (await api('GET', '/api/diary')).json()).toMatchObject({
+      notes: [{ date: '2026-12-01', text: 'Less hungry today' }],
+    })
+    expect((await api('PUT', '/api/notes/2026-12-01', { text: '' })).status).toBe(204)
+    expect(await (await api('GET', '/api/diary')).json()).not.toHaveProperty('notes')
+    expect((await api('PUT', '/api/notes/2026-13-01', { text: 'x' })).status).toBe(400)
+    expect((await api('PUT', '/api/notes/2026-12-01', { text: 'x'.repeat(10_001) })).status).toBe(400)
+  })
+
+  it('imports and replaces notes with a backup, and keeps them when the backup has none', async () => {
+    const api = await signedIn()
+    const diary = async () => (await api('GET', '/api/diary')).json()
+    await api('PUT', '/api/notes/2026-12-01', { text: 'old' })
+    const base = { entries: [], weights: [], profile: null, mode: 'replace' }
+    await api('POST', '/api/import', base)
+    expect(await diary()).toMatchObject({ notes: [{ date: '2026-12-01', text: 'old' }] })
+    await api('POST', '/api/import', { ...base, notes: [{ date: '2026-12-02', text: 'new' }] })
+    expect(await diary()).toMatchObject({ notes: [{ date: '2026-12-02', text: 'new' }] })
+  })
+
   it('keeps preferences, but never API keys', async () => {
     const api = await signedIn()
     const settings = { lang: 'he', theme: 'dark', provider: 'openai', models: { openai: 'm' } }

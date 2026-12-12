@@ -38,6 +38,20 @@ describe('diary storage', () => {
     ])
   })
 
+  it('keeps one note per day, sorted and trimmed; empty text deletes it', async () => {
+    const { d1 } = memoryD1()
+    await db.putNote(d1, 'a@x', '2026-12-02', 'Hungry all evening')
+    await db.putNote(d1, 'a@x', '2026-12-01', '  רעב פחות היום \n')
+    await db.putNote(d1, 'a@x', '2026-12-02', 'Hungry all evening, coped')
+    await db.putNote(d1, 'a@x', '2026-12-03', 'gone soon')
+    await db.putNote(d1, 'a@x', '2026-12-03', '  ')
+    await db.putNote(d1, 'b@x', '2026-12-01', 'someone else')
+    expect((await db.loadDiary(d1, 'a@x')).notes).toEqual([
+      { date: '2026-12-01', text: 'רעב פחות היום' },
+      { date: '2026-12-02', text: 'Hungry all evening, coped' },
+    ])
+  })
+
   it('stores the profile', async () => {
     const { d1 } = memoryD1()
     await db.putProfile(d1, 'a@x', profile)

@@ -8,6 +8,7 @@ import { z } from 'zod/mini'
 import {
   dateKey,
   foodEntrySchema,
+  NOTE_MAX,
   parseBackup,
   profileSchema,
   savedFoodSchema,
@@ -153,6 +154,14 @@ export async function handleApi(req: Request, env: Env): Promise<Response> {
       if (req.method === 'DELETE') await db.deleteWeight(env.DB, user, date.data)
       else
         await db.putWeight(env.DB, user, date.data, (await readBody(req, z.pick(weightEntrySchema, { kg: true }))).kg)
+      return noContent()
+    }
+
+    if (req.method === 'PUT' && pathname.startsWith('/api/notes/')) {
+      const date = dateKey.safeParse(param('/api/notes/'))
+      if (!date.success) throw new BadRequest()
+      const { text } = await readBody(req, z.object({ text: z.string().check(z.maxLength(NOTE_MAX)) }))
+      await db.putNote(env.DB, user, date.data, text)
       return noContent()
     }
 

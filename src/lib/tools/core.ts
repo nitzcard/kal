@@ -4,7 +4,7 @@ import { dateKey, type ResearchPaper } from '../../schema'
 import type { DataSnapshot, FoodEntry, Profile } from '../../types'
 import { HOME_TIME_ZONE, todayIn } from '../date'
 
-export type Diary = Pick<DataSnapshot, 'entries' | 'weights' | 'profile'>
+export type Diary = Pick<DataSnapshot, 'entries' | 'weights' | 'profile' | 'notes'>
 
 /** How a change is saved: the Worker writes to D1, the app writes to its store (which syncs). */
 export interface Ops {
@@ -14,6 +14,8 @@ export interface Ops {
   putWeight: (date: string, kg: number) => Promise<void> | void
   deleteWeight: (date: string) => Promise<void> | void
   putProfile: (p: Profile) => Promise<void> | void
+  /** Saves a day's thoughts; empty text removes them. */
+  putNote: (date: string, text: string) => Promise<void> | void
 }
 
 export interface ToolContext {

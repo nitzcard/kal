@@ -8,7 +8,7 @@ import { addDays, daysBetween, rangeKeys } from './date'
 import { round1, sumMacros } from './macros'
 import { ageFromBirthYear, computeTargets, totalsByDay, weightTrend } from './tdee'
 
-type Diary = Pick<DataSnapshot, 'entries' | 'weights' | 'profile'>
+type Diary = Pick<DataSnapshot, 'entries' | 'weights' | 'profile' | 'notes'>
 
 /** Above this many days a range is summarised per week, so the prompt stays small. */
 const MAX_DAILY_ROWS = 120
@@ -72,6 +72,7 @@ export function dayReport(d: Diary, date: string) {
     totals: macros(sumMacros(day)),
     meals: Object.fromEntries(MEALS.map((meal) => [meal, day.filter((e) => e.meal === meal).map(food)])),
     previous7Days: { loggedDays: before.length, dailyAverage: before.length ? average(before) : null },
+    thoughtsForTheDay: d.notes?.find((n) => n.date === date)?.text ?? null,
   }
 }
 
@@ -139,6 +140,9 @@ export function rangeReport(d: Diary, from: string, to: string) {
           }
         : null,
     topFoodsByCalories: topFoods,
+    thoughtsForTheDay: (d.notes ?? [])
+      .filter((n) => n.date >= from && n.date <= to)
+      .toSorted((a, b) => a.date.localeCompare(b.date)),
     ...(weekly ? { weeks: weekRows } : { days: rows }),
   }
 }

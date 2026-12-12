@@ -1,12 +1,14 @@
 import { create } from 'zustand'
 import { createJSONStorage, persist } from 'zustand/middleware'
-import type { DataSnapshot, FoodEntry, Profile, SavedFood, Settings, WeightEntry } from './types'
+import type { DataSnapshot, DayNote, FoodEntry, Profile, SavedFood, Settings } from './types'
 import { api, ApiError, signOut as signOutRequest } from './lib/api'
 import { isRecord } from './lib/guards'
 import { createSaveQueue, type SaveRequest } from './lib/saveQueue'
 import {
   BACKUP_APP,
+  dayNoteSchema,
   dedupeEntries,
+  dedupeNotes,
   dedupeWeights,
   foodEntrySchema,
   parseRows,
@@ -54,6 +56,7 @@ type DiaryStatus = 'loading' | 'ready' | 'signedOut' | 'unreachable' | 'error'
 
 interface State extends PersistedState, DataSnapshot {
   foods: SavedFood[]
+  notes: DayNote[]
   status: DiaryStatus
   /** The signed-in username. */
   user: string | null
@@ -71,19 +74,23 @@ interface State extends PersistedState, DataSnapshot {
   deleteFood: (id: string) => void
   setWeight: (date: string, kg: number) => void
   deleteWeight: (date: string) => void
+  /** Save a day's thoughts; empty text removes them. Call it when typing pauses, not on every key. */
+  setNote: (date: string, text: string) => void
   setProfile: (p: Profile) => void
   setSettings: (patch: Partial<Settings>) => void
   importData: (d: DataSnapshot) => void
   resetData: () => void
 }
 
-const byDate = (a: WeightEntry, b: WeightEntry) => a.date.localeCompare(b.date)
+const byDate = (a: { date: string }, b: { date: string }) => a.date.localeCompare(b.date)
 
 /**
  * Turn whatever is in storage (or comes from the server) into a valid diary and settings. Invalid rows are dropped
  * individually so a single corrupt record can't break the app or lose the rest.
  */
-export function sanitizePersisted(persisted: unknown): PersistedState & DataSnapshot & { foods: SavedFood[] } {
+export function sanitizePersisted(
+  persisted: unknown,
+): PersistedState & DataSnapshot & { foods: SavedFood[]; notes: DayNote[] } {
   const p = isRecord(persisted) ? persisted : {}
   const base = defaultSettings()
   const s = settingsPatchSchema.safeParse(p.settings)
@@ -94,6 +101,7 @@ export function sanitizePersisted(persisted: unknown): PersistedState & DataSnap
     weights: dedupeWeights(parseRows(weightEntrySchema, p.weights).rows).toSorted(byDate),
     profile: profile.success ? profile.data : null,
     foods: parseRows(savedFoodSchema, p.foods).rows,
+    notes: dedupeNotes(parseRows(dayNoteSchema, p.notes).rows).toSorted(byDate),
     settings: {
       ...base,
       ...sp,
@@ -166,6 +174,7 @@ export const useStore = create<State>()(
       entries: [],
       weights: [],
       foods: [],
+      notes: [],
       profile: null,
       settings: defaultSettings(),
       status: 'loading',
@@ -194,7 +203,7 @@ export const useStore = create<State>()(
             else await get().load()
             return
           }
-          const { entries, weights, profile, foods } = sanitizePersisted(body)
+          const { entries, weights, profile, foods, notes } = sanitizePersisted(body)
           const user = isRecord(body) && typeof body.user === 'string' ? body.user : null
           if (user !== null && saves.hasPendingFor(user)) {
             // Edits this account made offline, possibly before the app was closed: send them, then load again.
@@ -219,7 +228,7 @@ export const useStore = create<State>()(
               console.warn('Saving preferences failed', e),
             )
           }
-          set({ entries, weights, profile, foods, user, status: 'ready' })
+          set({ entries, weights, profile, foods, notes, user, status: 'ready' })
           // Drops any edits still waiting for another account.
           saves.resume()
         } catch (e) {
@@ -268,6 +277,14 @@ export const useStore = create<State>()(
         set((s) => ({ weights: s.weights.filter((w) => w.date !== date) }))
         save({ method: 'DELETE', path: `/api/weights/${date}` })
       },
+      setNote: (date, raw) => {
+        const text = raw.trim()
+        if (text === (get().notes.find((n) => n.date === date)?.text ?? '')) return
+        set((s) => ({
+          notes: [...s.notes.filter((n) => n.date !== date), ...(text ? [{ date, text }] : [])].toSorted(byDate),
+        }))
+        save({ method: 'PUT', path: `/api/notes/${date}`, body: { text } })
+      },
       setProfile: (profile) => {
         set({ profile })
         save({ method: 'PUT', path: '/api/profile', body: { profile } })
@@ -281,15 +298,21 @@ export const useStore = create<State>()(
       },
       importData: (d) => {
         const weights = d.weights.toSorted(byDate)
-        set({ entries: d.entries, weights, profile: d.profile, ...(d.foods ? { foods: d.foods } : {}) })
+        set({
+          entries: d.entries,
+          weights,
+          profile: d.profile,
+          ...(d.foods ? { foods: d.foods } : {}),
+          ...(d.notes ? { notes: d.notes } : {}),
+        })
         save({ method: 'POST', path: '/api/import', body: { app: BACKUP_APP, ...d, weights, mode: 'replace' } })
       },
       resetData: () => {
-        set({ entries: [], weights: [], foods: [], profile: null })
+        set({ entries: [], weights: [], foods: [], notes: [], profile: null })
         save({
           method: 'POST',
           path: '/api/import',
-          body: { entries: [], weights: [], foods: [], profile: null, mode: 'replace' },
+          body: { entries: [], weights: [], foods: [], notes: [], profile: null, mode: 'replace' },
         })
       },
       signOut: async () => {
@@ -300,7 +323,7 @@ export const useStore = create<State>()(
         } catch (e) {
           console.warn('Signing out failed', e)
         }
-        set({ entries: [], weights: [], foods: [], profile: null, user: null, status: 'signedOut' })
+        set({ entries: [], weights: [], foods: [], notes: [], profile: null, user: null, status: 'signedOut' })
       },
     }),
     {

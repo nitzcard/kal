@@ -74,6 +74,7 @@ async function callTool(env: { DB: D1Database }, { user, write }: Access, params
     putWeight: (date, kg) => db.putWeight(env.DB, user, date, kg),
     deleteWeight: (date) => db.deleteWeight(env.DB, user, date),
     putProfile: (p) => db.putProfile(env.DB, user, p),
+    putNote: (date, text) => db.putNote(env.DB, user, date, text),
   }
   const r = await tool.call(
     {
@@ -103,7 +104,7 @@ async function answer(env: { DB: D1Database }, access: Access, msg: unknown) {
         serverInfo: { name: 'kal', title: 'Kal calorie diary', version: '1.0.0' },
         instructions:
           (access.write
-            ? 'Access to one person’s calorie and macro diary from Kal: it can be read, and food, weigh-ins and the profile can be added, changed or deleted. Ask before changing anything the person did not clearly ask you to change. '
+            ? 'Access to one person’s calorie and macro diary from Kal: it can be read, and food, weigh-ins, the Thoughts for the day and the profile can be added, changed or deleted. Ask before changing anything the person did not clearly ask you to change. '
             : 'Read-only access to one person’s calorie and macro diary from Kal. ') +
           'It can also search the recent nutrition and training studies on Kal’s Research page. ' +
           'Dates are YYYY-MM-DD in their local time. Without a date, tools take today in Israel (Asia/Jerusalem); pass the date if the person is elsewhere. Food names may be Hebrew.',
