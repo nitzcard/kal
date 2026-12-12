@@ -1,13 +1,6 @@
-import {
-  DEFAULT_PROTEIN_PER_KG,
-  defaultFiber,
-  type Activity,
-  type FoodEntry,
-  type Macros,
-  type Profile,
-  type WeightEntry,
-} from '../types'
+import { defaultFiber, type Activity, type FoodEntry, type Macros, type Profile, type WeightEntry } from '../types'
 import { addDays, daysBetween, fromKey } from './date'
+import { proteinMinPerKg } from './protein'
 
 /** Energy in one kg of body-weight change (mixed fat / lean tissue). */
 export const KCAL_PER_KG = 7700
@@ -182,6 +175,10 @@ export interface Targets {
   kcal: number
   /** Minimum daily protein (g) */
   protein: number
+  /** Minimum daily protein in g per kg of body weight (src/lib/protein.ts) */
+  proteinPerKg: number
+  /** Trend body weight (kg) the targets use; undefined with no weigh-in */
+  weightKg?: number
   /** Minimum daily fiber (g). Carbs and fat are tracked but have no target. */
   fiber: number
   tdee: number
@@ -208,7 +205,9 @@ export function computeTargets(
       tdeeSource: 'default',
       adaptive,
       kcal: profile?.customCalories ?? Math.round(tdee),
-      protein: w ? w * (profile?.proteinPerKg || DEFAULT_PROTEIN_PER_KG) : 0,
+      protein: w ? w * proteinMinPerKg(profile) : 0,
+      proteinPerKg: proteinMinPerKg(profile),
+      weightKg: w,
       fiber: profile?.fiberMin || defaultFiber(profile?.customCalories ?? Math.round(tdee)),
       floored: false,
     }
@@ -231,7 +230,7 @@ export function computeTargets(
     floored = false
   }
   kcal = Math.round(kcal)
-  const protein = (profile.proteinPerKg || DEFAULT_PROTEIN_PER_KG) * w
+  const protein = proteinMinPerKg(profile) * w
   const fiber = profile.fiberMin || defaultFiber(kcal)
   return {
     tdee,
@@ -241,6 +240,8 @@ export function computeTargets(
     bmr: bmr(profile, w, endKey),
     kcal,
     protein,
+    proteinPerKg: proteinMinPerKg(profile),
+    weightKg: w,
     fiber,
     floored,
   }

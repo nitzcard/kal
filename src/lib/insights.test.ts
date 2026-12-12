@@ -32,7 +32,17 @@ const diary = {
 describe('dayReport', () => {
   it('lists the day by meal with totals and the week before', () => {
     const r = dayReport(diary, '2026-12-01')
-    expect(r.totals).toEqual({ kcal: 450, protein: 16, carbs: 88, fat: 2, fiber: 6 })
+    expect(r.totals).toEqual({
+      kcal: 450,
+      protein: 16,
+      carbs: 88,
+      fat: 2,
+      fiber: 6,
+      proteinGPerKg: 0.2,
+      proteinMinMet: false,
+    })
+    expect(r.targets).toMatchObject({ proteinMinGPerKg: 1.6 })
+    expect(r.targets.weightKg).toBeGreaterThan(71)
     expect(r.meals.breakfast).toEqual([{ id: 'e2', name: 'Eggs', kcal: 150, protein: 12, carbs: 44, fat: 1, fiber: 0 }])
     expect(r.meals.lunch?.map((f) => f.name)).toEqual(['Hummus'])
     expect(r.previous7Days).toMatchObject({ loggedDays: 1, dailyAverage: { kcal: 1800 } })
@@ -47,6 +57,13 @@ describe('rangeReport', () => {
     expect(r.topFoodsByCalories[0]).toMatchObject({ name: 'Pasta', times: 1 })
     expect('days' in r && r.days).toHaveLength(2)
     expect(r.weight).toMatchObject({ weighIns: 1 })
+    expect(r.dailyAverage).toMatchObject({ proteinGPerKg: expect.any(Number), proteinMinMet: false })
+  })
+
+  it('leaves protein per kg empty without a weigh-in', () => {
+    const r = dayReport({ ...diary, weights: [] }, '2026-12-01')
+    expect(r.totals).toMatchObject({ proteinGPerKg: null, proteinMinMet: null })
+    expect(r.targets.weightKg).toBeNull()
   })
 
   it('switches to weekly rows for long ranges', () => {

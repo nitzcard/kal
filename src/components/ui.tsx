@@ -151,11 +151,14 @@ export function MacroBar({
   value,
   target,
   color,
+  perKg,
 }: {
   label: string
   value: number
   target: number
   color: string
+  /** Protein only: g per kg of body weight, and whether it meets the minimum (src/lib/protein.ts). */
+  perKg?: { value: number; met: boolean }
 }) {
   const { t, n } = useT()
   return (
@@ -164,7 +167,7 @@ export function MacroBar({
       label={label}
       value={value}
       max={target || 1}
-      valueText={`${n(value)}/${n(target)} ${t('g')}`}
+      valueText={`${n(value)}/${n(target)} ${t('g')}${perKg ? ` · ${n(perKg.value, 1)} ${t('gPerKg')}` : ''}`}
       color={color}
     >
       <div className="macro-head">
@@ -174,6 +177,12 @@ export function MacroBar({
             {n(value)}/{n(target)}
           </bdi>{' '}
           {t('g')}
+          {perKg && (
+            <>
+              {' · '}
+              <bdi className={perKg.met ? 'per-kg met' : 'per-kg'}>{n(perKg.value, 1)}×</bdi>
+            </>
+          )}
         </span>
       </div>
     </Meter>

@@ -1,6 +1,7 @@
 import { useT } from '../../lib/i18n'
 import type { Macros } from '../../types'
 import type { Targets } from '../../lib/tdee'
+import { meetsProteinMin, proteinPerKg } from '../../lib/protein'
 import { Icon, MacroBar, Ring } from '../../components/ui'
 import { Button } from '../../components/Button'
 
@@ -16,6 +17,7 @@ export function DaySummary({
 }) {
   const { t, n } = useT()
   const remaining = targets.kcal - totals.kcal
+  const perKg = proteinPerKg(totals.protein, targets.weightKg)
   return (
     <section className="card summary">
       <Ring value={totals.kcal} max={targets.kcal}>
@@ -46,7 +48,13 @@ export function DaySummary({
         )}
       </div>
       <div className="macros">
-        <MacroBar label={t('proteinMinShort')} value={totals.protein} target={targets.protein} color="var(--teal)" />
+        <MacroBar
+          label={t('proteinMinShort')}
+          value={totals.protein}
+          target={targets.protein}
+          color="var(--teal)"
+          perKg={perKg === null ? undefined : { value: perKg, met: meetsProteinMin(perKg, targets.proteinPerKg) }}
+        />
         <MacroBar label={t('fiberMinShort')} value={totals.fiber} target={targets.fiber} color="var(--leaf)" />
         <div className="macro-plain">
           <span>{t('carbs')}</span>

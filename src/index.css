@@ -1312,6 +1312,12 @@ textarea:focus {
   font-size: 0.75rem;
   white-space: nowrap;
 }
+/* Protein g per kg of body weight: plain until it reaches the minimum, then the bar's teal and bold. */
+.macro-head .per-kg.met,
+.stat .per-kg.met {
+  color: var(--teal);
+  font-weight: 700;
+}
 
 /* Native controls ignore border-radius in WebKit until appearance is reset */
 input:not([type='checkbox']):not([type='file']),

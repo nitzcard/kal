@@ -119,6 +119,26 @@ const entry = (date: string, over: Partial<FoodEntry> = {}): FoodEntry => ({
 describe('Diary meals', () => {
   beforeEach(() => toastQueue.clear())
 
+  it('shows protein per kg of body weight next to protein, marked once it meets 1.6', () => {
+    const today = todayKey()
+    useStore.setState({ weights: [{ date: today, kg: 50 }], entries: [entry(today, { id: 'a', protein: 70 })] })
+    renderDiary(today)
+    const perKg = document.querySelector('.macro .per-kg')
+    expect(perKg?.textContent).toBe('1.4×')
+    expect(perKg?.classList.contains('met')).toBe(false)
+    act(() => {
+      useStore.setState({ entries: [entry(today, { id: 'a', protein: 70 }), entry(today, { id: 'b', protein: 10 })] })
+    })
+    expect(document.querySelector('.macro .per-kg.met')?.textContent).toBe('1.6×')
+  })
+
+  it('shows no protein per kg without a weigh-in', () => {
+    const today = todayKey()
+    useStore.setState({ entries: [entry(today, { id: 'a' })] })
+    renderDiary(today)
+    expect(document.querySelector('.per-kg')).toBeNull()
+  })
+
   it('shows the same food twice as one row with ×2, and +1 in its sheet logs one more', () => {
     const today = todayKey()
     useStore.setState({ entries: [entry(today, { id: 'a' }), entry(today, { id: 'b', createdAt: 9 })] })

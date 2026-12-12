@@ -6,6 +6,7 @@ import type { DataSnapshot, FoodEntry, Macros, Profile } from '../types'
 import { MEALS } from '../types'
 import { addDays, daysBetween, rangeKeys } from './date'
 import { round1, sumMacros } from './macros'
+import { meetsProteinMin, proteinPerKg } from './protein'
 import { ageFromBirthYear, computeTargets, totalsByDay, weightTrend } from './tdee'
 
 type Diary = Pick<DataSnapshot, 'entries' | 'weights' | 'profile' | 'notes'>
@@ -46,13 +47,21 @@ function aboutMe(profile: Profile | null, d: Diary, at: string) {
 function targetsAt(d: Diary, at: string, daily?: Map<string, Macros>) {
   const t = computeTargets(d.profile, d.entries, d.weights, at, daily)
   return {
+    weightKg: t.weightKg ? round1(t.weightKg) : null,
     kcal: t.kcal,
     proteinMinG: r0(t.protein),
+    proteinMinGPerKg: t.proteinPerKg,
     fiberMinG: r0(t.fiber),
     tdee: r0(t.tdee),
     tdeeSource: t.tdeeSource,
     measuredTdee: t.adaptive ? r0(t.adaptive.tdee) : null,
   }
+}
+
+/** Protein in g per kg of the body weight the targets use, and whether that meets the minimum. */
+function proteinVsWeight(protein: number, t: ReturnType<typeof targetsAt>) {
+  const perKg = proteinPerKg(protein, t.weightKg)
+  return { proteinGPerKg: perKg, proteinMinMet: perKg === null ? null : meetsProteinMin(perKg, t.proteinMinGPerKg) }
 }
 
 const food = (e: FoodEntry) => ({ id: e.id, name: e.name, ...(e.amount ? { amount: e.amount } : {}), ...macros(e) })
@@ -65,11 +74,13 @@ export function dayReport(d: Diary, date: string) {
     const m = daily.get(k)
     return m && m.kcal > 0 ? [m] : []
   })
+  const targets = targetsAt(d, date, daily)
+  const totals = macros(sumMacros(day))
   return {
     date,
     me: aboutMe(d.profile, d, date),
-    targets: targetsAt(d, date, daily),
-    totals: macros(sumMacros(day)),
+    targets,
+    totals: { ...totals, ...proteinVsWeight(totals.protein, targets) },
     meals: Object.fromEntries(MEALS.map((meal) => [meal, day.filter((e) => e.meal === meal).map(food)])),
     previous7Days: { loggedDays: before.length, dailyAverage: before.length ? average(before) : null },
     thoughtsForTheDay: d.notes?.find((n) => n.date === date)?.text ?? null,
@@ -120,14 +131,16 @@ export function rangeReport(d: Diary, from: string, to: string) {
     ]),
   )
 
+  const targetsNow = targetsAt(d, to, daily)
+  const dailyAverage = logged.length ? average(logged.map((k) => daily.get(k)!)) : null
   return {
     from,
     to,
     me: aboutMe(d.profile, d, to),
-    targetsNow: targetsAt(d, to, daily),
+    targetsNow,
     daysInRange: keys.length,
     loggedDays: logged.length,
-    dailyAverage: logged.length ? average(logged.map((k) => daily.get(k)!)) : null,
+    dailyAverage: dailyAverage && { ...dailyAverage, ...proteinVsWeight(dailyAverage.protein, targetsNow) },
     averageKcalByMeal: byMeal,
     daysOverTarget: rows.filter((r) => r.kcal > r.target).length,
     weight:

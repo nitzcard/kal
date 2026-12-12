@@ -22,6 +22,7 @@ import { PageTitle } from '../components/PageTitle'
 import { CaloriesChart, TdeeChart, WeightChart } from '../components/Charts'
 import { AskSheet } from '../components/AskSheet'
 import { rangeReport } from '../lib/insights'
+import { meetsProteinMin, proteinPerKg } from '../lib/protein'
 import { Icon } from '../components/ui'
 
 type Range = '7' | '30' | '90' | '365' | 'all'
@@ -66,6 +67,8 @@ export default function Stats({ openDay }: { openDay: (d: string) => void }) {
   const logged = keys.filter((k) => (daily.get(k)?.kcal ?? 0) > 0)
   const avg = (f: 'kcal' | 'protein' | 'fiber') =>
     logged.length ? logged.reduce((s, k) => s + (daily.get(k)?.[f] ?? 0), 0) / logged.length : 0
+
+  const avgPerKg = proteinPerKg(avg('protein'), targetsNow.weightKg)
 
   const streak = useMemo(() => {
     let k = (daily.get(today)?.kcal ?? 0) > 0 ? today : addDays(today, -1)
@@ -217,6 +220,12 @@ export default function Stats({ openDay }: { openDay: (d: string) => void }) {
           <span className="muted">{t('avgProtein')}</span>
           <strong className="num">
             {n(avg('protein'))} <small>{t('g')}</small>
+            {avgPerKg !== null && (
+              <small className={meetsProteinMin(avgPerKg, targetsNow.proteinPerKg) ? 'per-kg met' : 'per-kg'}>
+                {' · '}
+                <bdi>{n(avgPerKg, 1)}×</bdi>
+              </small>
+            )}
           </strong>
         </div>
         <div className="stat">
