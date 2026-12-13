@@ -140,8 +140,10 @@ async function summarize(c: Candidate): Promise<ResearchCard | null> {
       })
       if (res.ok) {
         const data = aiSchema.safeParse(await res.json())
-        const summary = data.success ? parseCard(data.data.choices[0]?.message.content ?? '') : null
+        const content = data.success ? (data.data.choices[0]?.message.content ?? '') : ''
+        const summary = parseCard(content)
         if (summary) return summary
+        log(`  AI answer not usable (attempt ${attempt + 1}): ${content.slice(0, 120).replaceAll('\n', ' ')}`)
       } else if (res.status !== 429 && res.status !== 402 && res.status < 500) {
         return null
       }

@@ -102,7 +102,14 @@ export const researchDesigns = ['meta', 'review', 'rct'] as const
 
 const text = (max: number) => z.string().check(z.trim(), z.minLength(1), z.maxLength(max))
 
-const cardText = z.object({ title: text(200), summary: text(700), conclusion: text(500), why: text(400) })
+/** Longest each part of a card's text may be. */
+export const CARD_LIMITS = { title: 200, summary: 700, conclusion: 500, why: 400 } as const
+const cardText = z.object({
+  title: text(CARD_LIMITS.title),
+  summary: text(CARD_LIMITS.summary),
+  conclusion: text(CARD_LIMITS.conclusion),
+  why: text(CARD_LIMITS.why),
+})
 
 /** The AI's plain-language card for a study: title, short description, conclusion and a quality rating with its reason. */
 export const researchCardSchema = z.object({

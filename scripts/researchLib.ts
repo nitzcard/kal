@@ -4,6 +4,7 @@
  * it is all unit-tested (researchLib.test.ts).
  */
 import {
+  CARD_LIMITS,
   researchCardSchema,
   researchPaperSchema,
   type ResearchCard,
@@ -248,6 +249,29 @@ export const summaryUser = (c: Candidate) =>
   `Title: ${c.title}\nDesign: ${c.design}${c.n ? `\nPeople: ${c.n}` : ''}${c.studies ? `\nStudies pooled: ${c.studies}` : ''}` +
   `\nJournal: ${c.journal}\n\nAbstract:\n${c.abstract.slice(0, 6000)}`
 
+/**
+ * The AI sometimes writes a part longer than the page keeps (Hebrew runs long on a big review), which used to throw
+ * the whole card away and leave the study bare. Too-long parts are cut at a word with … instead.
+ */
+export function clipCard(raw: unknown): unknown {
+  if (!raw || typeof raw !== 'object') return raw
+  const out: Record<string, unknown> = { ...raw }
+  for (const lang of ['en', 'he']) {
+    const part = out[lang]
+    if (!part || typeof part !== 'object') continue
+    const clipped: Record<string, unknown> = { ...part }
+    for (const [key, max] of Object.entries(CARD_LIMITS)) {
+      const v = clipped[key]
+      if (typeof v !== 'string' || v.trim().length <= max) continue
+      const cut = v.trim().slice(0, max - 1)
+      const space = cut.lastIndexOf(' ')
+      clipped[key] = `${(space > max / 2 ? cut.slice(0, space) : cut).trimEnd()}…`
+    }
+    out[lang] = clipped
+  }
+  return out
+}
+
 /** Read the AI's JSON answer; null when it is not usable (bad JSON, wrong shape, or no Hebrew in the Hebrew part). */
 export function parseCard(content: string): ResearchCard | null {
   const json = /\{[\s\S]*\}/.exec(content)?.[0]
@@ -258,7 +282,7 @@ export function parseCard(content: string): ResearchCard | null {
   } catch {
     return null
   }
-  const r = researchCardSchema.safeParse(raw)
+  const r = researchCardSchema.safeParse(clipCard(raw))
   if (!r.success) return null
   const { he } = r.data
   return /[\u0590-\u05ff]/.test(he.title + he.summary + he.conclusion + he.why) ? r.data : null

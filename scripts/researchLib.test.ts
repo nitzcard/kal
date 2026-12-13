@@ -228,6 +228,15 @@ describe('storing', () => {
     expect(cardSql(toPaper(c, { ...CARD, quality: 'low' })!)).toBe("DELETE FROM research WHERE pmid = '7';\n")
   })
 
+  it('keeps a card whose parts are too long by cutting them, instead of dropping the study', () => {
+    const part = (conclusion: string) => ({ title: 'T', summary: 'S', conclusion, why: 'W' })
+    const long = 'מילה '.repeat(200)
+    const card = parseCard(JSON.stringify({ quality: 'high', en: part('ok'), he: part(long) }))!
+    expect(card.he.conclusion.length).toBeLessThanOrEqual(500)
+    expect(card.he.conclusion.endsWith('…')).toBe(true)
+    expect(card.en.conclusion).toBe('ok')
+  })
+
   it('does not keep a study the AI rated low', () => {
     const text = { title: 'T', summary: 'S', conclusion: 'C', why: 'W' }
     const card = (quality: 'low' | 'medium' | 'high') => ({ quality, en: text, he: text })
