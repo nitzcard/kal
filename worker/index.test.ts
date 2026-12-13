@@ -267,6 +267,20 @@ describe('diary routes', () => {
     ])
   })
 
+  it('starts the Feedback workflow after storing feedback, when GitHub is set up', async () => {
+    const { env } = await server()
+    const { cookie } = await signIn(env)
+    const calls: string[] = []
+    vi.stubGlobal('fetch', async (url: string) => {
+      calls.push(url)
+      return new Response(null, { status: 204 })
+    })
+    const on: Env = { ...env, GITHUB_TOKEN: 't', GITHUB_REPO: 'me/kal' }
+    expect((await call(on, 'POST', '/api/feedback', { message: 'hi' }, { Cookie: cookie })).status).toBe(204)
+    expect(calls).toEqual(['https://api.github.com/repos/me/kal/actions/workflows/feedback.yml/dispatches'])
+    vi.unstubAllGlobals()
+  })
+
   it('imports a backup, replacing or merging', async () => {
     const api = await signedIn()
     const diary = async () => (await api('GET', '/api/diary')).json()

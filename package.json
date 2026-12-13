@@ -20,7 +20,8 @@
     "prepare": "vp config",
     "db:migrate:local": "wrangler d1 migrations apply kal --local",
     "user": "vpx scripts/user.ts",
-    "feedback": "wrangler d1 execute kal --remote --command \"SELECT created_at, user_id, message FROM feedback ORDER BY id DESC LIMIT 50\"",
+    "feedback": "wrangler d1 execute kal --remote --command \"SELECT created_at, user_id, issue, message FROM feedback ORDER BY id DESC LIMIT 50\"",
+    "feedback:issues": "vpx scripts/feedback.ts",
     "research": "vpx scripts/research.ts",
     "db:migrate": "wrangler d1 migrations apply kal --remote"
   },

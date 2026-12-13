@@ -84,7 +84,9 @@ Check it with `claude mcp list`. Keep it out of the repo (no `--scope project`):
 
 ## Feedback
 
-**Settings → Send feedback** opens a bottom sheet to write a request or note (up to 2000 characters). It goes to `POST /api/feedback` and is stored with the username and time in the `feedback` table. Read the latest 50 with `npm run feedback` (needs `npx wrangler login`; add `--local`-style changes by editing the script if you want the dev database).
+**Settings → Send feedback** opens a bottom sheet to write a request or note (up to 2000 characters). It goes to `POST /api/feedback` and is stored with the username and time in the `feedback` table.
+
+Each message then becomes a **GitHub issue** (label `feedback`): the worker starts `.github/workflows/feedback.yml` right after storing it (needs the worker secret `GITHUB_TOKEN`, the same one the research refresh uses), and that workflow also runs once a day for anything the start missed. It runs `scripts/feedback.ts`, which files every row whose `issue` column is still empty and writes the issue number back, so nothing is filed twice. Read the latest 50 straight from D1 with `npm run feedback` (needs `npx wrangler login`).
 
 ## Docs inside the app
 
@@ -208,3 +210,4 @@ Run it yourself with `npm run research -- --dry-run` (print only), `--local` (lo
 - `src/pages/settings/` — the Settings page's parts: profile form, data (export/import/erase), feedback
 - `src/pages/addFood/` — the Add food sheet's parts: Search and Describe tabs, result rows, portion pickers, pasted links, history; pure helpers in `food.ts`
 - `scripts/research.ts` / `scripts/researchLib.ts` — the daily research job (network and storing / pure filtering, parsing and SQL, unit-tested)
+- `scripts/feedback.ts` / `scripts/feedbackLib.ts` — files feedback as GitHub issues (D1 and GitHub / issue title and body, unit-tested)
