@@ -272,6 +272,21 @@ export function clipCard(raw: unknown): unknown {
   return out
 }
 
+/** Why an AI answer can't be used, for the job's log. */
+export function cardProblem(content: string): string {
+  const json = /\{[\s\S]*\}/.exec(content)?.[0]
+  if (!json) return 'no JSON in the answer'
+  let raw: unknown
+  try {
+    raw = JSON.parse(json)
+  } catch {
+    return 'the JSON does not parse'
+  }
+  const r = researchCardSchema.safeParse(clipCard(raw))
+  if (!r.success) return r.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('; ')
+  return 'no Hebrew in the Hebrew part'
+}
+
 /** Read the AI's JSON answer; null when it is not usable (bad JSON, wrong shape, or no Hebrew in the Hebrew part). */
 export function parseCard(content: string): ResearchCard | null {
   const json = /\{[\s\S]*\}/.exec(content)?.[0]

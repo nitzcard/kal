@@ -25,6 +25,7 @@ import {
   evaluate,
   goodEnough,
   finishedSql,
+  cardProblem,
   cardSql,
   insertSql,
   parseArticles,
@@ -143,7 +144,7 @@ async function summarize(c: Candidate): Promise<ResearchCard | null> {
         const content = data.success ? (data.data.choices[0]?.message.content ?? '') : ''
         const summary = parseCard(content)
         if (summary) return summary
-        log(`  AI answer not usable (attempt ${attempt + 1}): ${content.slice(0, 120).replaceAll('\n', ' ')}`)
+        log(`  AI answer not usable (attempt ${attempt + 1}): ${cardProblem(content)}`)
       } else if (res.status !== 429 && res.status !== 402 && res.status < 500) {
         return null
       }
