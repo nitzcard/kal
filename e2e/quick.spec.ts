@@ -9,9 +9,9 @@ test('dark mode in one tap from the top corner', async ({ signedIn: page }) => {
 })
 
 test('feedback from the top corner, with a screenshot of the screen under it', async ({ signedIn: page }) => {
-  let sent: Record<string, unknown> | null = null
+  let sent: unknown = null
   await page.route('**/api/feedback', async (route) => {
-    sent = route.request().postDataJSON() as Record<string, unknown>
+    sent = route.request().postDataJSON()
     await route.fulfill({ status: 201, json: { issue: 1 } })
   })
   await page.goto('/stats')
@@ -24,7 +24,7 @@ test('feedback from the top corner, with a screenshot of the screen under it', a
   await expect(sheet).toBeHidden()
   await expect(page.getByText(t('feedbackThanks'))).toBeVisible()
   expect(sent).toMatchObject({ message: 'the chart is cut', page: '/stats' })
-  expect(String(sent!['screenshot'])).toMatch(/^data:image\/jpeg;base64,/)
+  expect(sent).toMatchObject({ screenshot: expect.stringMatching(/^data:image\/jpeg;base64,/) })
 })
 
 test('the diary stays on the day it showed after a reload', async ({ signedIn: page }) => {
