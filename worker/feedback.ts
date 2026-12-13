@@ -1,7 +1,8 @@
 // Settings → Send feedback (and the speech bubble at the top of each page): each message opens a GitHub issue
 // (label `feedback`) right away, with the worker's GITHUB_TOKEN. The text is not kept anywhere else. A screenshot is
 // kept in D1 (`feedback_shots`), because GitHub's API can't host a picture: the issue shows it from
-// /api/feedback-image/<key>, a long random key.
+// /api/feedback-image/<key>, a long random key,
+// until the issue is closed (.github/workflows/feedback-cleanup.yml deletes it then).
 import { hex } from './auth'
 
 /** Longest issue title; the whole message is in the body. */
