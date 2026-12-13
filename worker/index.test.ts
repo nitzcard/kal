@@ -256,28 +256,43 @@ describe('diary routes', () => {
     expect((await api('PUT', '/api/settings', { settings: { lang: 'fr' } })).status).toBe(400)
   })
 
-  it('stores feedback with the username, and refuses an empty one', async () => {
+  it('opens a GitHub issue for feedback, with the screenshot served from its own link', async () => {
     const { env, sqlite } = await server()
     const { cookie } = await signIn(env)
-    const send = (message: string) => call(env, 'POST', '/api/feedback', { message }, { Cookie: cookie })
-    expect((await send('  add a barcode scanner ')).status).toBe(204)
-    expect((await send('   ')).status).toBe(400)
-    expect(sqlite.prepare('SELECT user_id, message FROM feedback').all()).toEqual([
-      { user_id: 'me', message: 'add a barcode scanner' },
-    ])
-  })
+    const send = (e: Env, body: object) => call(e, 'POST', '/api/feedback', body, { Cookie: cookie })
+    expect((await send(env, { message: 'hi' })).status).toBe(501)
 
-  it('starts the Feedback workflow after storing feedback, when GitHub is set up', async () => {
-    const { env } = await server()
-    const { cookie } = await signIn(env)
-    const calls: string[] = []
-    vi.stubGlobal('fetch', async (url: string) => {
-      calls.push(url)
-      return new Response(null, { status: 204 })
+    const issues: { url: string; body: { title: string; body: string; labels: string[] } }[] = []
+    vi.stubGlobal('fetch', async (url: string, init: RequestInit) => {
+      issues.push({ url, body: JSON.parse(typeof init.body === 'string' ? init.body : '') })
+      return Response.json({ number: 9 }, { status: 201 })
     })
     const on: Env = { ...env, GITHUB_TOKEN: 't', GITHUB_REPO: 'me/kal' }
-    expect((await call(on, 'POST', '/api/feedback', { message: 'hi' }, { Cookie: cookie })).status).toBe(204)
-    expect(calls).toEqual(['https://api.github.com/repos/me/kal/actions/workflows/feedback.yml/dispatches'])
+    expect((await send(on, { message: '   ' })).status).toBe(400)
+    expect((await send(on, { message: 'x', screenshot: 'data:text/html;base64,AAAA' })).status).toBe(400)
+    const png = 'iVBORw0KGgo='
+    const res = await send(on, {
+      message: ' add a barcode scanner\nplease ',
+      screenshot: `data:image/png;base64,${png}`,
+    })
+    expect(res.status).toBe(201)
+    expect(await res.json()).toEqual({ issue: 9 })
+    expect(issues[0]!.url).toBe('https://api.github.com/repos/me/kal/issues')
+    expect(issues[0]!.body.title).toBe('add a barcode scanner')
+    expect(issues[0]!.body.labels).toEqual(['feedback'])
+    const link = /\((https?:\/\/[^)]+\/api\/feedback-image\/[0-9a-f]{32})\)/.exec(issues[0]!.body.body)![1]!
+    expect(issues[0]!.body.body).toContain('**me**')
+
+    // Anyone with the link sees the picture; a made-up key finds nothing.
+    const image = await call(env, 'GET', new URL(link).pathname)
+    expect(image.headers.get('Content-Type')).toBe('image/png')
+    expect(new Uint8Array(await image.arrayBuffer())).toEqual(Uint8Array.from(atob(png), (c) => c.charCodeAt(0)))
+    expect((await call(env, 'GET', `/api/feedback-image/${'0'.repeat(32)}`)).status).toBe(404)
+
+    // GitHub refusing: an error for the form, and no picture left behind.
+    vi.stubGlobal('fetch', async () => new Response('no', { status: 403 }))
+    expect((await send(on, { message: 'x', screenshot: `data:image/png;base64,${png}` })).status).toBe(502)
+    expect(sqlite.prepare('SELECT COUNT(*) AS n FROM feedback_shots').get()).toEqual({ n: 1 })
     vi.unstubAllGlobals()
   })
 

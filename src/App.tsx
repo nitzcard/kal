@@ -5,6 +5,7 @@ import { useT } from './lib/i18n'
 import { todayKey } from './lib/date'
 import { navigate, parseRoute, TABS, tabPath, upgradeOldHash, type Tab } from './lib/route'
 import { focusPageTitle } from './lib/screenFocus'
+import { keepShownDay, restoreShownDay } from './lib/shownDay'
 import { Icon } from './components/ui'
 import { ErrorBoundary } from './components/ErrorBoundary'
 import { Toaster } from './components/Toast'
@@ -35,7 +36,8 @@ export default function App() {
     return parseRoute(location.pathname)
   })
   const { tab, docs, study } = route
-  const [date, setDate] = useState(todayKey)
+  const [date, setDate] = useState(() => restoreShownDay())
+  useEffect(() => keepShownDay(date), [date])
 
   // An installed app can stay open for days: when it comes back after midnight,
   // move the diary from "yesterday" to the new today.

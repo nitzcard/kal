@@ -6,6 +6,11 @@
   height: 28px;
   cursor: pointer;
 }
+.labelled {
+  width: auto;
+  display: inline-flex;
+  gap: 8px;
+}
 .box {
   display: grid;
   place-items: center;

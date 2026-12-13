@@ -426,6 +426,14 @@ p {
   height: 34px;
   color: var(--muted);
 }
+/* A row's main extra action (the pencil): a filled circle, easy to see and hit with a thumb. */
+.icon-btn.circle {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--surface-2);
+  color: var(--accent);
+}
 .date-nav .icon-btn {
   background: var(--surface);
   border: 1px solid var(--border);
@@ -1745,4 +1753,46 @@ textarea::placeholder {
 }
 .row > .page-title ~ .ask-star {
   margin-inline-start: auto;
+}
+
+/* Feedback: the screenshot checkbox, with a small preview of what will be sent at its end. */
+.shot-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 28px;
+}
+.shot {
+  height: 64px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+}
+
+/* Light/dark and feedback, in the top corner of every page (src/components/QuickActions.tsx). */
+.quick {
+  display: flex;
+  margin-inline-start: auto;
+  flex: none;
+}
+/* Right after the page's own end button (Stats' Insights, Ask's gear), the two sit with it. */
+.row > .page-title ~ .ask-star + .quick,
+.row > .page-title ~ .icon-btn:not(.small) + .quick {
+  margin-inline-start: 0;
+}
+.quick .quick-btn {
+  width: 36px;
+  height: 36px;
+  color: var(--muted);
+}
+/* On the diary, beside the next-day arrow: one above the other, the height of the arrow row. */
+.quick.stacked {
+  flex-direction: column;
+  margin: 0;
+}
+.date-nav .quick.stacked .quick-btn {
+  width: 30px;
+  height: 28px;
+  background: none;
+  border: 0;
 }

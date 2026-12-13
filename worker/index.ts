@@ -23,11 +23,21 @@ import { authenticate, login, logout, register } from './auth'
 import * as db from './db'
 import { createToken, handleMcp, revokeToken, tokenStatus } from './mcp'
 import { BadRequest, json, noContent, readBody } from './http'
+import {
+  FEEDBACK_MAX,
+  issueBody,
+  issueTitle,
+  MAX_SCREENSHOT,
+  newShotKey,
+  openIssue,
+  parseShot,
+  SHOT_KEY,
+} from './feedback'
 
 export interface Env {
   DB: D1Database
   ASSETS: Fetcher
-  /** A GitHub token that may start workflows (`wrangler secret put GITHUB_TOKEN`); without it, research refresh is off and feedback waits for the daily Feedback run. */
+  /** A GitHub token that may start workflows and open issues (`wrangler secret put GITHUB_TOKEN`); without it, research refresh and feedback are off. */
   GITHUB_TOKEN?: string
   /** `owner/name` of the repository whose research workflow the refresh starts (wrangler.jsonc `vars`). */
   GITHUB_REPO?: string
@@ -100,6 +110,16 @@ export async function handleApi(req: Request, env: Env): Promise<Response> {
         runsUrl,
         canRefresh: !!env.GITHUB_TOKEN,
       } satisfies ResearchResponse)
+    }
+    // A feedback screenshot, shown in its GitHub issue: no sign-in, the long random key is the access.
+    if (req.method === 'GET' && pathname.startsWith('/api/feedback-image/')) {
+      const key = pathname.slice('/api/feedback-image/'.length)
+      const shot = SHOT_KEY.test(key) ? await db.loadShot(env.DB, key) : null
+      if (!shot) return json({ error: 'not found' }, 404)
+      const bytes = Uint8Array.from(atob(shot.data), (c) => c.charCodeAt(0))
+      return new Response(bytes, {
+        headers: { 'Content-Type': shot.type, 'Cache-Control': 'public, max-age=31536000, immutable' },
+      })
     }
     const user = await authenticate(req, env.DB)
     if (!user) return json({ error: 'unauthorized' }, 401)
@@ -188,14 +208,38 @@ export async function handleApi(req: Request, env: Env): Promise<Response> {
     }
 
     if (route === 'POST /api/feedback') {
-      const { message } = await readBody(
+      const body = await readBody(
         req,
-        z.object({ message: z.string().check(z.trim(), z.minLength(1), z.maxLength(db.FEEDBACK_MAX)) }),
+        z.object({
+          message: z.string().check(z.trim(), z.minLength(1), z.maxLength(FEEDBACK_MAX)),
+          screenshot: z.optional(z.string().check(z.maxLength(MAX_SCREENSHOT))),
+          page: z.optional(z.string().check(z.maxLength(200))),
+          browser: z.optional(z.string().check(z.maxLength(400))),
+        }),
       )
-      await db.addFeedback(env.DB, user, message)
-      // The Feedback workflow turns it into a GitHub issue now; its daily run catches any this start misses.
-      if (env.GITHUB_TOKEN && env.GITHUB_REPO) await startWorkflow(env, 'feedback.yml')
-      return noContent()
+      if (!env.GITHUB_TOKEN || !env.GITHUB_REPO) return json({ error: 'not configured' }, 501)
+      const shot = body.screenshot === undefined ? null : parseShot(body.screenshot)
+      if (body.screenshot !== undefined && !shot) throw new BadRequest()
+      const key = shot ? newShotKey() : null
+      if (shot && key) await db.addShot(env.DB, key, shot.type, shot.data)
+      const issue = await openIssue(
+        env.GITHUB_TOKEN,
+        env.GITHUB_REPO,
+        issueTitle(body.message),
+        issueBody({
+          message: body.message,
+          user,
+          at: new Date().toISOString(),
+          page: body.page,
+          browser: body.browser,
+          shotUrl: key ? `${url.origin}/api/feedback-image/${key}` : undefined,
+        }),
+      )
+      if (issue === null) {
+        if (key) await db.deleteShot(env.DB, key)
+        return json({ error: 'github refused' }, 502)
+      }
+      return json({ issue }, 201)
     }
 
     if (route === 'POST /api/import') {

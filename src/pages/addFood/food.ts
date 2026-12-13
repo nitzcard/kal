@@ -1,4 +1,3 @@
-import { createContext } from 'react'
 import { MAX_PACKAGE_G } from '../../lib/guards'
 import { gramsIn } from '../../lib/history'
 import { scaleMacros } from '../../lib/macros'
@@ -27,9 +26,6 @@ export type NewFood = Macros & { name: string; amount?: string; source: FoodSour
 export function byWeight(key: string, name: string, m: Macros, grams: number, source: FoodSource): Per100 {
   return { key, name, ...scaleMacros(m, 100 / grams), serving: grams, source }
 }
-
-/** Removes the latest copy of a food added to the open meal while the sheet is open. */
-export const AddedContext = createContext<(name: string) => void>(() => {})
 
 /** The page's food as a search result, per 100 g; a serving of known weight is scaled to it. */
 export function pageRow(page: PageFood, url: string): Per100 | null {

@@ -180,7 +180,7 @@ describe('Diary meals', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Add to lunch' }))
     fireEvent.click(await screen.findByRole('button', { name: /^Salmon/ }))
     expect(useStore.getState().entries).toHaveLength(2)
-    fireEvent.click(screen.getAllByRole('button', { name: /Remove one Salmon/ })[0]!)
+    fireEvent.click(screen.getByRole('button', { name: 'Remove Salmon' }))
     expect(useStore.getState().entries).toHaveLength(1)
   })
 

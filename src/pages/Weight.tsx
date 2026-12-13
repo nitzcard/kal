@@ -1,4 +1,5 @@
 import { goalWeight } from '../types'
+import { QuickActions } from '../components/QuickActions'
 import { useMemo, useState } from 'react'
 import { useStore } from '../store'
 import { weightEntrySchema } from '../schema'
@@ -39,7 +40,10 @@ export default function WeightPage() {
 
   return (
     <div className="page">
-      <PageTitle>{t('weightTitle')}</PageTitle>
+      <div className="row">
+        <PageTitle>{t('weightTitle')}</PageTitle>
+        <QuickActions />
+      </div>
 
       <Form
         className="card form"

@@ -27,6 +27,9 @@ export type IconName =
   | 'copy'
   | 'barcode'
   | 'calendar'
+  | 'sun'
+  | 'moon'
+  | 'feedback'
 
 const PATHS: Record<IconName, ReactNode> = {
   diary: <path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3V4Zm0 13a3 3 0 0 1 3-3h11M9 8h6" />,
@@ -57,6 +60,14 @@ const PATHS: Record<IconName, ReactNode> = {
   check: <path d="m5 12.5 4.5 4.5L19 7.5" />,
   barcode: <path d="M4 7V4h3M17 4h3v3M20 17v3h-3M7 20H4v-3M8 8v8M11 8v8M14 8v8M17 8v8" />,
   calendar: <path d="M4 6h16v14H4V6Zm0 5h16M8 3v4M16 3v4" />,
+  sun: (
+    <>
+      <circle cx="12" cy="12" r="4" />
+      <path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" />
+    </>
+  ),
+  moon: <path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z" />,
+  feedback: <path d="M4 5h16v11H9l-5 4V5Zm4 4.5h8M8 12.5h5" />,
   copy: <path d="M9 9h11v11H9V9Zm-4 6H4V4h11v1" />,
   share: <path d="M12 15V4m0 0L8 8m4-4 4 4M5 13v6h14v-6" />,
   bookmark: <path d="M6 4h12v17l-6-4-6 4Z" />,

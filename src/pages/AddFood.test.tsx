@@ -122,7 +122,7 @@ describe('Adding the same food again', () => {
     expect(egg().textContent).toContain('×2')
   })
 
-  it("keeps each meal's added foods apart and removes one from its row", () => {
+  it("keeps each meal's added foods apart and removes one from its chip", () => {
     const old = { date: '2026-12-04', meal: 'lunch', source: 'db', protein: 0, carbs: 0, fat: 0 } as const
     useStore.setState({ entries: [{ ...old, id: 'a', name: 'Egg', amount: '1 egg', kcal: 79, createdAt: 1 }] })
     render(<AddFood date="2026-12-05" initialMeal="lunch" />)
@@ -130,9 +130,9 @@ describe('Adding the same food again', () => {
     expect(screen.getByText('✓ Added Egg')).toBeTruthy()
     fireEvent.click(screen.getByRole('radio', { name: 'Dinner' }))
     expect(screen.queryByText('✓ Added Egg')).toBeNull()
-    expect(screen.queryByRole('button', { name: 'Remove one Egg' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Remove Egg' })).toBeNull()
     fireEvent.click(screen.getByRole('radio', { name: 'Lunch' }))
-    fireEvent.click(screen.getAllByRole('button', { name: 'Remove one Egg' })[0]!)
+    fireEvent.click(screen.getByRole('button', { name: 'Remove Egg' }))
     expect(useStore.getState().entries).toHaveLength(1)
   })
 })

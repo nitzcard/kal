@@ -1,4 +1,5 @@
 import { lazy, Suspense, useMemo, useState } from 'react'
+import { QuickActions } from '../components/QuickActions'
 import { useStore } from '../store'
 import { useT } from '../lib/i18n'
 import { addDays, formatLong, todayKey } from '../lib/date'
@@ -133,6 +134,7 @@ export default function Diary({
         >
           <Icon name="next" />
         </Button>
+        <QuickActions stacked />
       </header>
 
       {!profile && (

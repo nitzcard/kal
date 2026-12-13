@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useStore } from '../store'
 import { uid } from '../lib/uid'
 import { groupSame } from '../lib/group'
@@ -14,7 +14,6 @@ import { Sheet } from '../components/Sheet'
 import EntryForm, { EditEntryForm } from './EntryForm'
 import { AiTab } from './addFood/AiTab'
 import { SearchTab } from './addFood/SearchTab'
-import { AddedContext } from './addFood/food'
 import type { NewFood, Per100 } from './addFood/food'
 import { PortionPicker, ServingPicker } from './addFood/pickers'
 import type { HistoryFood } from '../lib/history'
@@ -59,16 +58,6 @@ export default function AddFood({
   /** Page text handed to Describe when a link had no values the app could read. */
   const [aiText, setAiText] = useState('')
 
-  /** Removes the latest added copy of one food from this meal. */
-  const removeOne = useCallback(
-    (name: string) => {
-      const e = mine.findLast((x) => x.name === name)
-      if (!e) return
-      deleteEntry(e.id)
-      setAdded((a) => a.filter((x) => x.id !== e.id))
-    },
-    [mine, deleteEntry],
-  )
   const removeAdded = (id: string) => {
     deleteEntry(id)
     setAdded((a) => a.filter((x) => x.id !== id))
@@ -142,7 +131,7 @@ export default function AddFood({
   const back = () => setStep(null)
 
   return (
-    <AddedContext.Provider value={removeOne}>
+    <>
       {/* The amount page takes the whole sheet: meals, tabs and the added chips step aside. Search stays mounted under
           it, so Back returns to the same results. */}
       {step &&
@@ -255,6 +244,6 @@ export default function AddFood({
           />
         )}
       </Sheet>
-    </AddedContext.Provider>
+    </>
   )
 }

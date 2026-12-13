@@ -252,12 +252,20 @@ export async function markResearchRequested(db: D1Database, at: string) {
     .run()
 }
 
-/** Most characters one feedback message may have. */
-export const FEEDBACK_MAX = 2000
-
-export async function addFeedback(db: D1Database, user: string, message: string) {
+export async function addShot(db: D1Database, key: string, type: string, data: string) {
   await db
-    .prepare('INSERT INTO feedback (user_id, message, created_at) VALUES (?1, ?2, ?3)')
-    .bind(user, message, new Date().toISOString())
+    .prepare('INSERT INTO feedback_shots (key, type, data, created_at) VALUES (?1, ?2, ?3, ?4)')
+    .bind(key, type, data, new Date().toISOString())
     .run()
+}
+
+export async function deleteShot(db: D1Database, key: string) {
+  await db.prepare('DELETE FROM feedback_shots WHERE key = ?1').bind(key).run()
+}
+
+export async function loadShot(db: D1Database, key: string) {
+  return db
+    .prepare('SELECT type, data FROM feedback_shots WHERE key = ?1')
+    .bind(key)
+    .first<{ type: string; data: string }>()
 }

@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { QuickActions } from '../components/QuickActions'
 import { useStore } from '../store'
 import { useT } from '../lib/i18n'
 import { formatDateTime } from '../lib/date'
@@ -25,7 +26,10 @@ export default function SettingsPage() {
 
   return (
     <div className="page">
-      <PageTitle>{t('settingsTitle')}</PageTitle>
+      <div className="row">
+        <PageTitle>{t('settingsTitle')}</PageTitle>
+        <QuickActions />
+      </div>
 
       <ProfileForm key={profileKey} />
 

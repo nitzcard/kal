@@ -1,0 +1,86 @@
+import { useRef, useState } from 'react'
+import { useT } from '../lib/i18n'
+import { api } from '../lib/api'
+import { toast } from '../lib/toast'
+import { captureScreen } from '../lib/screenshot'
+import { TextField } from './Field'
+import { Button } from './Button'
+import { Checkbox } from './Checkbox'
+import { Sheet } from './Sheet'
+
+/** The feedback form: the message (and, if ticked, a screenshot of the screen under it) becomes a GitHub issue. */
+export function FeedbackSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const { t } = useT()
+  const [feedback, setFeedback] = useState('')
+  const [sending, setSending] = useState(false)
+  const [withShot, setWithShot] = useState(false)
+  const [shot, setShot] = useState<string | null>(null)
+  const shotRow = useRef<HTMLDivElement>(null)
+  const takes = useRef(0) // a later tick or untick wins over a picture still being taken
+
+  // Ticking takes the picture at once, of the screen under the sheet (the sheet left out), so the preview is what is sent.
+  const tickShot = async (on: boolean) => {
+    const take = ++takes.current
+    setWithShot(on)
+    setShot(null)
+    if (!on) return
+    let sheet: Element | null = shotRow.current
+    while (sheet?.parentElement && sheet.parentElement !== document.body) sheet = sheet.parentElement
+    try {
+      const url = await captureScreen(sheet)
+      if (take === takes.current) setShot(url)
+    } catch {
+      if (take !== takes.current) return
+      setWithShot(false)
+      toast(t('screenshotFailed'))
+    }
+  }
+
+  const close = () => {
+    takes.current++
+    setWithShot(false)
+    setShot(null)
+    onClose()
+  }
+
+  const send = async () => {
+    if (!feedback.trim() || sending || (withShot && !shot)) return
+    setSending(true)
+    try {
+      await api('POST', '/api/feedback', {
+        message: feedback,
+        page: location.pathname,
+        browser: navigator.userAgent,
+        ...(shot ? { screenshot: shot } : {}),
+      })
+      setFeedback('')
+      close()
+      toast(t('feedbackThanks'))
+    } catch {
+      toast(t('feedbackFailed'))
+    } finally {
+      setSending(false)
+    }
+  }
+
+  return (
+    <Sheet open={open} onClose={close} title={t('feedback')}>
+      <div className="form">
+        <TextField label={t('feedbackLabel')} value={feedback} onChange={setFeedback} rows={5} autoFocus />
+        <div ref={shotRow} className="shot-row">
+          <Checkbox checked={withShot} onChange={(on) => void tickShot(on)}>
+            {t('attachScreenshot')}
+          </Checkbox>
+          {shot && <img className="shot" src={shot} alt={t('screenshot')} />}
+        </div>
+        <Button
+          className="btn"
+          isDisabled={!feedback.trim() || sending || (withShot && !shot)}
+          onPress={() => void send()}
+        >
+          {t('feedbackSend')}
+        </Button>
+      </div>
+    </Sheet>
+  )
+}

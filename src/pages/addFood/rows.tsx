@@ -1,4 +1,3 @@
-import { useContext } from 'react'
 import { useStore } from '../../store'
 import { useT } from '../../lib/i18n'
 import { builtIn } from '../../lib/foods'
@@ -7,23 +6,11 @@ import { gramsIn, type HistoryFood } from '../../lib/history'
 import type { SavedFood } from '../../types'
 import { Icon } from '../../components/ui'
 import { Button } from '../../components/Button'
-import { AddedContext, byWeight, type NewFood, type Per100 } from './food'
+import { byWeight, type NewFood, type Per100 } from './food'
 
 /** "×2" on a food's row once it was added more than once while the sheet is open. */
 export function AddedCount({ n }: { n?: number }) {
   return n && n > 1 ? <span className="added-count num">×{n}</span> : null
-}
-
-/** Takes back one copy of a food added while the sheet is open; absent until there is one. */
-function RemoveOne({ name, n }: { name: string; n?: number }) {
-  const { t } = useT()
-  const removeOne = useContext(AddedContext)
-  if (!n) return null
-  return (
-    <Button className="icon-btn small" aria-label={t('removeOne', { name })} onPress={() => removeOne(name)}>
-      <Icon name="minus" size={16} />
-    </Button>
-  )
 }
 
 /** A tap opens the amount step (grams or a named portion), where Add logs it: a new food is never logged blind. */
@@ -55,7 +42,6 @@ export function ResultList({
               </span>
               <AddedCount n={counts.get(r.name)} />
             </Button>
-            <RemoveOne name={r.name} n={counts.get(r.name)} />
           </li>
         ))}
       </ul>
@@ -105,14 +91,13 @@ export function MyFoods({
               </span>
               <AddedCount n={counts.get(f.name)} />
             </Button>
-            <RemoveOne name={f.name} n={counts.get(f.name)} />
             {f.grams && (
               <Button
-                className="icon-btn small"
+                className="icon-btn circle"
                 aria-label={`${t('setAmount')}: ${f.name}`}
                 onPress={() => onPick(byWeight(f.id, f.name, f, f.grams!, 'ai'))}
               >
-                <Icon name="pencil" size={16} />
+                <Icon name="pencil" size={18} />
               </Button>
             )}
             <Button className="icon-btn small" aria-label={`${t('unsaveFood')}: ${f.name}`} onPress={() => remove(f)}>
@@ -170,16 +155,15 @@ export function HistoryList({
                 </span>
                 <AddedCount n={counts.get(e.name)} />
               </Button>
-              <RemoveOne name={e.name} n={counts.get(e.name)} />
               <Button
-                className="icon-btn small"
+                className="icon-btn circle"
                 aria-label={`${t('setAmount')}: ${e.name}`}
                 onPress={() => {
                   if (!grams) return onCount(e)
                   onPick({ ...byWeight(`h-${e.id}`, e.name, e, grams, e.source), tzCode: builtIn(e.name)?.tzCode })
                 }}
               >
-                <Icon name="pencil" size={16} />
+                <Icon name="pencil" size={18} />
               </Button>
               <Button className="icon-btn small" aria-label={t('removeFromHistory')} onPress={() => remove(e)}>
                 <Icon name="trash" size={16} />

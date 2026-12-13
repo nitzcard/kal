@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { QuickActions } from '../components/QuickActions'
 import { useStore } from '../store'
 import { useT } from '../lib/i18n'
 import { agentSystemPrompt } from '../lib/ai/chat'
@@ -29,6 +30,7 @@ export default function Ask({ goSettings }: { goSettings: () => void }) {
         <Button className={`icon-btn ${s.gear}`} aria-label={t('askKey')} onPress={() => setConfig(true)}>
           <Icon name="gear" />
         </Button>
+        <QuickActions />
       </div>
       <Chat
         data={() => {
