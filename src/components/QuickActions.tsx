@@ -6,7 +6,8 @@ import { Button } from './Button'
 import { Icon } from './ui'
 
 const darkNow = (theme: 'system' | 'light' | 'dark') =>
-  theme === 'dark' || (theme === 'system' && matchMedia('(prefers-color-scheme: dark)').matches)
+  theme === 'dark' ||
+  (theme === 'system' && typeof matchMedia === 'function' && matchMedia('(prefers-color-scheme: dark)').matches)
 
 /** Two small icons in the top corner of every page: light/dark mode in one tap, and Send feedback. */
 export function QuickActions({ stacked = false }: { stacked?: boolean }) {
