@@ -1,6 +1,6 @@
 import { addHummus, expect, t, test } from './fixtures'
 
-test('dark mode in one tap from the top corner', async ({ signedIn: page }) => {
+test('dark mode in one tap from the floating buttons', async ({ signedIn: page }) => {
   const html = page.locator('html')
   await page.getByRole('button', { name: t('toDarkMode') }).click()
   await expect(html).toHaveAttribute('data-theme', 'dark')
@@ -8,7 +8,7 @@ test('dark mode in one tap from the top corner', async ({ signedIn: page }) => {
   await expect(html).toHaveAttribute('data-theme', 'light')
 })
 
-test('feedback from the top corner, with a screenshot of the screen under it', async ({ signedIn: page }) => {
+test('feedback from the floating buttons, with a screenshot of the screen under it', async ({ signedIn: page }) => {
   let sent: unknown = null
   await page.route('**/api/feedback', async (route) => {
     sent = route.request().postDataJSON()

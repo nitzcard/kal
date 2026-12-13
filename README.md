@@ -84,11 +84,11 @@ Check it with `claude mcp list`. Keep it out of the repo (no `--scope project`):
 
 ## Feedback
 
-The speech bubble in the top corner of every page (or **Settings → Send feedback**) opens a bottom sheet to write a request or note (up to 2000 characters). **Attach a screenshot** takes a picture of the screen under the sheet at once (modern-screenshot, `src/lib/screenshot.ts`) and shows a small preview of what will be sent.
+The speech bubble floating above the nav in the bottom corner opposite the + button (on every page, one-handed reach; or **Settings → Send feedback**) opens a bottom sheet to write a request or note (up to 2000 characters). **Attach a screenshot** takes a picture of the screen under the sheet at once (modern-screenshot, `src/lib/screenshot.ts`) and shows a small preview of what will be sent.
 
 `POST /api/feedback` opens a **GitHub issue** straight away (label `feedback`, `worker/feedback.ts`) with the worker secret `GITHUB_TOKEN` (it needs Issues: write on the repository, besides Actions for the research refresh); without it the form answers "couldn't send". The text is kept nowhere else. The issue body has the message, the screenshot, the username, the page and the browser. GitHub's API can't host a picture, so a screenshot is stored in D1 (`feedback_shots`) and the issue shows it from `/api/feedback-image/<32 random hex>`, which needs no sign-in. Closing the issue deletes its screenshot (`.github/workflows/feedback-cleanup.yml`).
 
-The sun/moon next to it switches light and dark mode in one tap (the same setting as Settings → Theme).
+The sun/moon beside it (two 48 px round buttons, hidden while the keyboard is open; on Ask AI they sit above the input) switches light and dark mode in one tap (the same setting as Settings → Theme).
 
 ## Docs inside the app
 

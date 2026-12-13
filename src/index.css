@@ -1769,30 +1769,37 @@ textarea::placeholder {
   border: 1px solid var(--border);
 }
 
-/* Light/dark and feedback, in the top corner of every page (src/components/QuickActions.tsx). */
+/* Light/dark and feedback (src/components/QuickActions.tsx): two round buttons floating above the nav, in the corner
+   opposite the + button, level with it, where a thumb reaches. They step aside with the keyboard, like the nav. */
 .quick {
+  position: fixed;
+  z-index: 21;
+  left: max(16px, calc((100vw - 680px) / 2 + 20px));
+  bottom: calc(var(--nav-h) + 32px + env(safe-area-inset-bottom));
   display: flex;
-  margin-inline-start: auto;
-  flex: none;
-}
-/* Right after the page's own end button (Stats' Insights, Ask's gear), the two sit with it. */
-.row > .page-title ~ .ask-star + .quick,
-.row > .page-title ~ .icon-btn:not(.small) + .quick {
-  margin-inline-start: 0;
+  gap: 8px;
 }
 .quick .quick-btn {
-  width: 36px;
-  height: 36px;
-  color: var(--muted);
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-lg);
+  color: var(--text);
 }
-/* On the diary, beside the next-day arrow: one above the other, the height of the arrow row. */
-.quick.stacked {
-  flex-direction: column;
-  margin: 0;
+/* Ask AI has its input (and send button) right above the nav, in the same corner: the pair sits above it. */
+.quick.above-input {
+  bottom: calc(var(--nav-h) + 32px + 56px + env(safe-area-inset-bottom));
 }
-.date-nav .quick.stacked .quick-btn {
-  width: 30px;
-  height: 28px;
-  background: none;
-  border: 0;
+:root[data-keyboard] .quick {
+  display: none;
+}
+@media (min-width: 900px) {
+  .quick,
+  .quick.above-input {
+    bottom: 32px;
+    left: auto;
+    right: 24px;
+  }
 }

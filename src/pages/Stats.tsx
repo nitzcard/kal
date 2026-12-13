@@ -1,5 +1,4 @@
 import { goalWeight } from '../types'
-import { QuickActions } from '../components/QuickActions'
 import { useMemo, useState } from 'react'
 import { useStore } from '../store'
 import { useT } from '../lib/i18n'
@@ -110,7 +109,6 @@ export default function Stats({ openDay }: { openDay: (d: string) => void }) {
           <Icon name="sparkles" filled size={16} />
           {t('askTrends')}
         </Button>
-        <QuickActions />
       </div>
 
       <section className="card tdee-card">

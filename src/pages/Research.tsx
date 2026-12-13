@@ -1,5 +1,4 @@
 import { useEffect, useEffectEvent, useState } from 'react'
-import { QuickActions } from '../components/QuickActions'
 import css from './Research.module.css'
 import { Link } from 'react-aria-components'
 import { api, fetchResearch } from '../lib/api'
@@ -167,7 +166,6 @@ export default function Research({ pmid = null }: { pmid?: string | null }) {
         <InfoTip label={t('researchAbout')}>
           <ResearchInfo running={!!data?.running} onStarted={reload} />
         </InfoTip>
-        <QuickActions />
       </div>
       {data && !data.running && (
         <p className="muted small">
