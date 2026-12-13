@@ -68,7 +68,7 @@ export default function SettingsPage() {
       {!installed && (
         <section className="card form">
           <Button
-            className="btn soft"
+            className="btn primary"
             onPress={() =>
               void install().then((r) => {
                 if (r === 'manual') toast(t('installManual'))

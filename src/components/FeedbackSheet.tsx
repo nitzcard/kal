@@ -1,12 +1,32 @@
 import { useRef, useState } from 'react'
 import { useT } from '../lib/i18n'
-import { api } from '../lib/api'
+import { api, ApiError } from '../lib/api'
 import { toast } from '../lib/toast'
 import { captureScreen } from '../lib/screenshot'
 import { TextField } from './Field'
 import { Button } from './Button'
 import { Checkbox } from './Checkbox'
 import { Sheet } from './Sheet'
+
+/** What failed, in the person's words: no connection, the server isn't set up, GitHub refused, or the input is too big. */
+function failureKey(e: unknown) {
+  if (!(e instanceof ApiError)) return 'feedbackFailed'
+  if (e.failure === 'unreachable') return 'feedbackOffline'
+  if (e.failure === 'signedOut') return 'feedbackSignedOut'
+  switch (e.status) {
+    case 400:
+      return 'feedbackTooBig'
+    case 501:
+      return 'feedbackOff'
+    case 503:
+      return 'feedbackToken'
+    case 502:
+    case 504:
+      return 'feedbackGithub'
+    default:
+      return 'feedbackFailed'
+  }
+}
 
 /** The feedback form: the message (and, if ticked, a screenshot of the screen under it) becomes a GitHub issue. */
 export function FeedbackSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
@@ -56,8 +76,8 @@ export function FeedbackSheet({ open, onClose }: { open: boolean; onClose: () =>
       setFeedback('')
       close()
       toast(t('feedbackThanks'))
-    } catch {
-      toast(t('feedbackFailed'))
+    } catch (e) {
+      toast(t(failureKey(e)))
     } finally {
       setSending(false)
     }
@@ -74,7 +94,7 @@ export function FeedbackSheet({ open, onClose }: { open: boolean; onClose: () =>
           {shot && <img className="shot" src={shot} alt={t('screenshot')} />}
         </div>
         <Button
-          className="btn"
+          className="btn primary"
           isDisabled={!feedback.trim() || sending || (withShot && !shot)}
           onPress={() => void send()}
         >

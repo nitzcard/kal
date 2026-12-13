@@ -10,7 +10,7 @@ export function Feedback() {
   return (
     <>
       <section className="card form">
-        <Button className="btn soft" onPress={() => setOpen(true)}>
+        <Button className="btn primary" onPress={() => setOpen(true)}>
           {t('feedback')}
         </Button>
       </section>

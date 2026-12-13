@@ -33,3 +33,20 @@ test('the diary stays on the day it showed after a reload', async ({ signedIn: p
   await page.reload()
   await expect(page.getByRole('button', { name: t('backToToday') })).toBeVisible()
 })
+
+test.describe('updates', () => {
+  // The service worker would fetch the page itself, past the test's route.
+  test.use({ serviceWorkers: 'block' })
+
+  test('an open app reloads itself for a new deploy and says so', async ({ signedIn: page }) => {
+    // The site now answers with a page whose entry file has another name, as after a deploy.
+    await page.route('**/?u=*', (route) =>
+      route.fulfill({
+        contentType: 'text/html',
+        body: '<script type="module" src="/assets/index-NEWBUILD1.js"></script>',
+      }),
+    )
+    await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
+    await expect(page.getByText(t('appUpdated'))).toBeVisible({ timeout: 15_000 })
+  })
+})

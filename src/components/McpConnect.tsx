@@ -97,7 +97,7 @@ export function McpConnect() {
         </p>
       </div>
       <div className="row wrap">
-        <Button className="btn soft" isDisabled={busy} onPress={() => void create()}>
+        <Button className="btn primary" isDisabled={busy} onPress={() => void create()}>
           {createdAt === null ? t('mcpCreate') : t('mcpNew')}
         </Button>
         {createdAt !== null && (

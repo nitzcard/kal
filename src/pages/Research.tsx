@@ -78,7 +78,7 @@ function ResearchInfo({ running, onStarted }: { running: boolean; onStarted: () 
       <p className="small">{t('researchInfoQuality')}</p>
       <p className="muted small">{t('researchInfoAi')}</p>
       {!signedOut && (
-        <Button className="btn" isDisabled={state === 'sending' || running} onPress={() => void refresh()}>
+        <Button className="btn primary" isDisabled={state === 'sending' || running} onPress={() => void refresh()}>
           {t(state === 'sending' ? 'researchRefreshing' : 'researchRefresh')}
         </Button>
       )}
@@ -228,7 +228,7 @@ export default function Research({ pmid = null }: { pmid?: string | null }) {
         <section className="card form" role="alert">
           <p>{t('researchError')}</p>
           <Button
-            className="btn soft"
+            className="btn primary"
             onPress={() => {
               setFailed(false)
               fetchResearch()

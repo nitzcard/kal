@@ -235,11 +235,14 @@ export async function handleApi(req: Request, env: Env): Promise<Response> {
           shotUrl: key ? `${url.origin}/api/feedback-image/${key}` : undefined,
         }),
       )
-      if (issue === null) {
+      if ('status' in issue) {
         if (key) await db.deleteShot(env.DB, key)
-        return json({ error: 'github refused' }, 502)
+        // 504: GitHub didn't answer. 503: it refused the server's token (wrong, expired, or without Issues: write).
+        // 502: any other refusal.
+        const status = issue.status === 0 ? 504 : [401, 403, 404].includes(issue.status) ? 503 : 502
+        return json({ error: 'github refused', github: issue.status }, status)
       }
-      return json({ issue }, 201)
+      return json({ issue: issue.number }, 201)
     }
 
     if (route === 'POST /api/import') {

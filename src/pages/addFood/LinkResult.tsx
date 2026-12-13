@@ -90,7 +90,7 @@ export function LinkResult({
         </ul>
       )}
       {page && !row && (
-        <Button className="btn" onPress={() => onDescribe(`${page.name}\n${page.text}`.trim())}>
+        <Button className="btn primary" onPress={() => onDescribe(`${page.name}\n${page.text}`.trim())}>
           <Icon name="spark" size={18} /> {t('linkDescribe')}
         </Button>
       )}

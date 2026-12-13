@@ -296,6 +296,17 @@ export function insertSql(papers: ResearchPaper[]): string {
   )
 }
 
+/** Studies stored without an AI card (the free AI was busy that day): the ones the job tries again. */
+export const UNCARDED_SQL =
+  "SELECT pmid, added, data FROM research WHERE json_extract(data, '$.card') IS NULL AND json_extract(data, '$.summary') IS NULL ORDER BY added DESC;"
+
+/** SQL that gives a stored study its card; a study the AI now rates low is removed, as at the first run. */
+export function cardSql(paper: ResearchPaper): string {
+  return paper.card?.quality === 'low'
+    ? `DELETE FROM research WHERE pmid = ${sqlString(paper.pmid)};\n`
+    : `UPDATE research SET data = ${sqlString(JSON.stringify(paper))} WHERE pmid = ${sqlString(paper.pmid)};\n`
+}
+
 /** Records when the job last finished, so the page can show it even on a day with nothing new. */
 export function finishedSql(at: string): string {
   return `INSERT INTO research_run (id, fetched_at, stage, percent, progress_at) VALUES (1, ${sqlString(at)}, 'done', 100, ${sqlString(at)}) ON CONFLICT (id) DO UPDATE SET fetched_at = excluded.fetched_at, stage = 'done', percent = 100, progress_at = excluded.progress_at;\n`

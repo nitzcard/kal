@@ -49,8 +49,13 @@ export function parseShot(url: string): { type: string; data: string } | null {
 
 export const newShotKey = () => hex(crypto.getRandomValues(new Uint8Array(16)))
 
-/** Opens the issue; its number, or null when GitHub refused or couldn't be reached. */
-export async function openIssue(token: string, repo: string, title: string, body: string): Promise<number | null> {
+/** Opens the issue: its number, or why not (GitHub's status; 0 when it couldn't be reached). */
+export async function openIssue(
+  token: string,
+  repo: string,
+  title: string,
+  body: string,
+): Promise<{ number: number } | { status: number }> {
   const res = await fetch(`https://api.github.com/repos/${repo}/issues`, {
     method: 'POST',
     headers: {
@@ -61,8 +66,8 @@ export async function openIssue(token: string, repo: string, title: string, body
     },
     body: JSON.stringify({ title, body, labels: ['feedback'] }),
   }).catch(() => null)
-  if (res?.status !== 201) return null
+  if (res?.status !== 201) return { status: res?.status ?? 0 }
   const data: { number?: unknown } = await res.json()
   const { number } = data
-  return typeof number === 'number' ? number : null
+  return typeof number === 'number' ? { number } : { status: 502 }
 }

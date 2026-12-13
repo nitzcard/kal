@@ -4,6 +4,7 @@ import './index.css'
 import App from './App.tsx'
 import { ErrorBoundary } from './components/ErrorBoundary.tsx'
 import { watchKeyboard } from './lib/keyboard'
+import { reloadForUpdate, watchForUpdates } from './lib/updates'
 
 const root = document.getElementById('root')
 if (!root) throw new Error('#root element missing from index.html')
@@ -30,5 +31,8 @@ window.addEventListener('vite:preloadError', (e) => {
   e.preventDefault()
   if (sessionStorage.getItem('kal-reloaded')) return
   sessionStorage.setItem('kal-reloaded', '1')
-  window.location.reload()
+  reloadForUpdate()
 })
+
+// An open app notices a newer deploy by itself and reloads (src/lib/updates.ts).
+if (import.meta.env.PROD) watchForUpdates()

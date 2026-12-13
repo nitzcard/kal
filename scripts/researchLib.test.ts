@@ -8,6 +8,7 @@ import {
   evaluate,
   goodEnough,
   finishedSql,
+  cardSql,
   insertSql,
   parseArticles,
   parseCard,
@@ -217,6 +218,14 @@ describe('storing', () => {
     expect(sql).toContain("Women''s strength")
     expect(sql).toContain("DELETE FROM research WHERE added < date('now', '-365 days');")
     expect(sql).toContain("DELETE FROM research WHERE json_extract(data, '$.card.quality') = 'low';")
+  })
+
+  it('gives a stored study its card later, or removes it when the AI rates it low', () => {
+    const c = evaluate(article({ pmid: '7', title: "Women's strength" }), ['training'], '2026-12-05')!
+    expect(cardSql(toPaper(c, CARD)!)).toMatch(
+      /^UPDATE research SET data = '.*Women''s strength.*' WHERE pmid = '7';\n$/,
+    )
+    expect(cardSql(toPaper(c, { ...CARD, quality: 'low' })!)).toBe("DELETE FROM research WHERE pmid = '7';\n")
   })
 
   it('does not keep a study the AI rated low', () => {

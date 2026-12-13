@@ -289,9 +289,13 @@ describe('diary routes', () => {
     expect(new Uint8Array(await image.arrayBuffer())).toEqual(Uint8Array.from(atob(png), (c) => c.charCodeAt(0)))
     expect((await call(env, 'GET', `/api/feedback-image/${'0'.repeat(32)}`)).status).toBe(404)
 
-    // GitHub refusing: an error for the form, and no picture left behind.
+    // GitHub refusing: an error for the form that says why, and no picture left behind.
     vi.stubGlobal('fetch', async () => new Response('no', { status: 403 }))
-    expect((await send(on, { message: 'x', screenshot: `data:image/png;base64,${png}` })).status).toBe(502)
+    expect((await send(on, { message: 'x', screenshot: `data:image/png;base64,${png}` })).status).toBe(503)
+    vi.stubGlobal('fetch', async () => new Response('no', { status: 422 }))
+    expect((await send(on, { message: 'x' })).status).toBe(502)
+    vi.stubGlobal('fetch', async () => Promise.reject(new Error('offline')))
+    expect((await send(on, { message: 'x' })).status).toBe(504)
     expect(sqlite.prepare('SELECT COUNT(*) AS n FROM feedback_shots').get()).toEqual({ n: 1 })
     vi.unstubAllGlobals()
   })

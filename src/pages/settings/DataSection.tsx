@@ -68,7 +68,7 @@ export function DataSection({ onReplaced }: { onReplaced: () => void }) {
           {entries.length} {t('entries')} · {weights.length} {t('weightTitle').toLowerCase()}
         </p>
         <div className="row wrap">
-          <Button className="btn soft" onPress={exportData}>
+          <Button className="btn primary" onPress={exportData}>
             {t('export')}
           </Button>
           <FileTrigger
@@ -78,7 +78,7 @@ export function DataSection({ onReplaced }: { onReplaced: () => void }) {
               if (file) void onImport(file)
             }}
           >
-            <Button className="btn soft">{t('import')}</Button>
+            <Button className="btn primary">{t('import')}</Button>
           </FileTrigger>
           <Button
             className="btn danger-ghost"

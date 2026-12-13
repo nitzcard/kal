@@ -14,11 +14,18 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { z } from 'zod/mini'
-import { researchTopics, type ResearchCard, type ResearchPaper, type ResearchTopic } from '../src/schema.ts'
+import {
+  researchPaperSchema,
+  researchTopics,
+  type ResearchCard,
+  type ResearchPaper,
+  type ResearchTopic,
+} from '../src/schema.ts'
 import {
   evaluate,
   goodEnough,
   finishedSql,
+  cardSql,
   insertSql,
   parseArticles,
   parseCard,
@@ -30,6 +37,7 @@ import {
   toPaper,
   topicQuery,
   type Candidate,
+  UNCARDED_SQL,
 } from './researchLib.ts'
 
 const args = process.argv.slice(2)
@@ -155,6 +163,35 @@ function runSql(sql: string) {
   d1(['--file', file])
 }
 
+const storedRows = z.array(z.object({ results: z.array(z.object({ data: z.string() })) }))
+
+/**
+ * Gives a card (English and Hebrew) to studies stored without one: on a busy day the free AI answers none, and the
+ * study was kept bare, so the page showed only the English abstract line. The abstract is read from PubMed again.
+ */
+async function mend() {
+  if (dryRun) return
+  const out = d1(['--json', '--command', UNCARDED_SQL])
+  const rows = storedRows.parse(JSON.parse(out.slice(out.indexOf('[')))).flatMap((r) => r.results)
+  const bare = rows.flatMap((r) => {
+    const p = researchPaperSchema.safeParse(JSON.parse(r.data))
+    return p.success ? [p.data] : []
+  })
+  if (bare.length === 0) return
+  log(`Mending ${bare.length} stored studies without a card`)
+  const articles = await fetchArticles(bare.map((p) => p.pmid))
+  for (const [i, p] of bare.entries()) {
+    const article = articles.find((a) => a.pmid === p.pmid)
+    const c = article && evaluate(article, p.topics, p.added)
+    if (!c) continue
+    if (i > 0) await sleep(AI_GAP_MS)
+    const card = await summarize(c)
+    const paper = card && toPaper(c, card)
+    log(`${paper ? (goodEnough(card) ? '✓' : '✗ low') : '·'} mend ${p.pmid} ${p.title.slice(0, 80)}`)
+    if (paper) runSql(cardSql(paper))
+  }
+}
+
 async function main() {
   runSql(progressSql('find', 2, now()))
   const added = new Date().toISOString().slice(0, 10)
@@ -190,6 +227,7 @@ async function main() {
     log(JSON.stringify(papers, null, 2))
     return
   }
+  await mend()
   runSql(finishedSql(now()))
   log(`Stored ${papers.length} studies (${papers.filter((p) => p.card).length} with an AI card)`)
 }

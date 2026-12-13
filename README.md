@@ -86,9 +86,13 @@ Check it with `claude mcp list`. Keep it out of the repo (no `--scope project`):
 
 The speech bubble floating above the nav in the bottom corner opposite the + button (on every page, one-handed reach; or **Settings → Send feedback**) opens a bottom sheet to write a request or note (up to 2000 characters). **Attach a screenshot** takes a picture of the screen under the sheet at once (modern-screenshot, `src/lib/screenshot.ts`) and shows a small preview of what will be sent.
 
-`POST /api/feedback` opens a **GitHub issue** straight away (label `feedback`, `worker/feedback.ts`) with the worker secret `GITHUB_TOKEN` (it needs Issues: write on the repository, besides Actions for the research refresh); without it the form answers "couldn't send". The text is kept nowhere else. The issue body has the message, the screenshot, the username, the page and the browser. GitHub's API can't host a picture, so a screenshot is stored in D1 (`feedback_shots`) and the issue shows it from `/api/feedback-image/<32 random hex>`, which needs no sign-in. Closing the issue deletes its screenshot (`.github/workflows/feedback-cleanup.yml`).
+`POST /api/feedback` opens a **GitHub issue** straight away (label `feedback`, `worker/feedback.ts`) with the worker secret `GITHUB_TOKEN` (it needs Issues: write on the repository, besides Actions for the research refresh); without it the form says feedback isn't set up. When sending fails the toast says what failed: no connection, signed out, too big, not set up, GitHub refused the token (`GITHUB_TOKEN` needs Issues: write), or GitHub didn't accept it or answer. The text is kept nowhere else. The issue body has the message, the screenshot, the username, the page and the browser. GitHub's API can't host a picture, so a screenshot is stored in D1 (`feedback_shots`) and the issue shows it from `/api/feedback-image/<32 random hex>`, which needs no sign-in. Closing the issue deletes its screenshot (`.github/workflows/feedback-cleanup.yml`).
 
 The sun/moon beside it (two 48 px round buttons, hidden while the keyboard is open; on Ask AI they sit above the input) switches light and dark mode in one tap (the same setting as Settings → Theme).
+
+## Updates
+
+A deploy replaces the app's hashed files. Pages are served network-first (`public/sw.js`), so opening or reloading the app gets the new version at once. An app that is already **open** checks too (`src/lib/updates.ts`): when it comes back to the screen, comes back online, and every 10 minutes, it fetches the site's index page and compares the entry file's name with the one it is running. If it differs it reloads itself, waiting until the person isn't typing or in a sheet, and after the reload shows the toast "Updated to the latest version". A lazy page that fails to load after a deploy triggers the same reload.
 
 ## Docs inside the app
 
@@ -167,6 +171,8 @@ The same provider and key answer the Insights chat.
 Keys are stored in `localStorage` (they never go to the Kal server) and sent straight from the browser to the provider. That's fine for a personal app; don't deploy it with a key baked in.
 
 ## Daily research job
+
+A study the free AI couldn't summarize that day (it was busy) is stored bare, and the page would show only the English abstract line. Every run therefore ends with a **mend** step (`scripts/research.ts`): it reads the stored studies that have no card (`UNCARDED_SQL`), fetches their abstracts from PubMed again, asks the AI once more and fills in the English and Hebrew card (or removes the study if it is rated low). So a bare study is fixed by the next daily run, or at once by **Fetch now**.
 
 Topics: nutrition, gym, and physio, which covers physiotherapy, sports injuries, rehabilitation, return to sport, muscle soreness and recovery.
 
