@@ -74,14 +74,21 @@ export default function Diary({
     d === today ? t('today') : d === addDays(today, -1) ? t('yesterday') : formatLong(d, lang)
   const dayLabel = labelOf(date)
   const mealLabel = (meal: Meal) => (lang === 'en' ? t(meal).toLowerCase() : t(meal))
-  /** Copies foods of a past day straight to today, each into its own meal: no picker, Undo in the toast. */
+  /**
+   * Copies foods of a past day into today's diary (not the clipboard), each into its own meal: no picker. The toast
+   * names what went where, with Undo and View (jumps to today).
+   */
   const copyToToday = (list: readonly FoodEntry[]) => {
     const copies = copyEntries(list, today)
     addEntries(copies)
-    toast(t('copiedFoods', { n: copies.length }), {
-      label: t('undo'),
-      run: () => copies.forEach((c) => deleteEntry(c.id)),
-    })
+    const [only] = copies
+    toast(
+      copies.length === 1 && only
+        ? t('copiedFood', { name: only.name, meal: mealLabel(only.meal) })
+        : t('copiedFoods', { n: copies.length }),
+      { label: t('undo'), run: () => copies.forEach((c) => deleteEntry(c.id)) },
+      { label: t('viewCopy'), run: () => goTo(today) },
+    )
   }
 
   const removeEntry = (entry: FoodEntry) => {

@@ -391,6 +391,9 @@ p {
 .btn.soft[data-hovered] {
   background: var(--track);
 }
+.btn.tight {
+  padding: 0 12px;
+}
 .btn.small {
   min-height: 34px;
   padding: 0 12px;
@@ -1429,11 +1432,23 @@ textarea::placeholder {
   box-shadow: var(--shadow-lg);
   animation: up 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 14px;
+  gap: 8px 14px;
   pointer-events: auto;
 }
+/* A long message keeps its width; the actions drop under it, together, instead of squeezing it. */
+.toast > :first-child {
+  flex: 1 1 11em;
+}
+.toast-actions {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-inline-start: auto;
+}
 .toast-action {
+  white-space: nowrap;
   border: 0;
   background: none;
   color: var(--accent);

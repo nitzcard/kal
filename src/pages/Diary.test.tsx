@@ -257,7 +257,7 @@ describe('Diary meals', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Delete' }))
     expect(useStore.getState().entries).toHaveLength(0)
     expect(toastQueue.visibleToasts[0]?.content.text).toBe('Deleted Salmon')
-    toastQueue.visibleToasts[0]?.content.action?.run()
+    toastQueue.visibleToasts[0]?.content.actions[0]?.run()
     expect(useStore.getState().entries).toEqual([original])
   })
   it('copies one food from its Edit entry sheet straight to today, same meal, and undoes it', () => {
@@ -276,8 +276,10 @@ describe('Diary meals', () => {
     const copied = useStore.getState().entries.filter((e) => e.date === today)
     expect(copied.map((e) => [e.name, e.meal])).toEqual([['Oats', 'breakfast']])
     expect(useStore.getState().entries).toHaveLength(3)
-    expect(toastQueue.visibleToasts[0]?.content.text).toBe('Copied 1 food to today')
-    toastQueue.visibleToasts[0]?.content.action?.run()
+    // The toast says what went where: today's diary, not the clipboard.
+    expect(toastQueue.visibleToasts[0]?.content.text).toBe("Copied Oats to today's breakfast")
+    expect(toastQueue.visibleToasts[0]?.content.actions.map((a) => a.label)).toEqual(['Undo', 'View'])
+    toastQueue.visibleToasts[0]?.content.actions[0]?.run()
     expect(useStore.getState().entries.filter((e) => e.date === today)).toHaveLength(0)
   })
 
@@ -287,9 +289,13 @@ describe('Diary meals', () => {
     useStore.setState({
       entries: [entry(day, { name: 'Oats', meal: 'breakfast' }), entry(day, { name: 'Salmon' })],
     })
-    renderDiary(day)
+    const setDate = renderDiary(day)
     fireEvent.click(screen.getByRole('button', { name: 'Copy day to today' }))
     expect(screen.queryByRole('dialog')).toBeNull()
+    expect(toastQueue.visibleToasts[0]?.content.text).toBe('Copied 2 foods to today')
+    // View jumps to today, where the copies are.
+    toastQueue.visibleToasts[0]?.content.actions[1]?.run()
+    expect(setDate).toHaveBeenCalledWith(today)
     expect(
       useStore
         .getState()

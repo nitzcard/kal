@@ -87,20 +87,20 @@ export default function EntryForm({
       </div>
       <div className="row-end">
         {onDelete && (
-          <Button className="btn danger-ghost" aria-label={t('delete')} onPress={onDelete}>
+          <Button className="btn danger-ghost tight" aria-label={t('delete')} onPress={onDelete}>
             <Icon name="trash" size={18} />
           </Button>
         )}
         {onDuplicate && (
-          <Button className="btn soft" aria-label={t('addOneMore')} onPress={onDuplicate}>
+          <Button className="btn soft tight" aria-label={t('addOneMore')} onPress={onDuplicate}>
             <span className="num" dir="ltr">
               +1
             </span>
           </Button>
         )}
         {onCopy && (
-          <Button className="btn soft" aria-label={t('copy')} onPress={onCopy}>
-            <Icon name="copy" size={18} />
+          <Button className="btn soft tight" aria-label={t('copy')} onPress={onCopy}>
+            {t('copyShort')}
           </Button>
         )}
         <Button type="submit" className="btn primary">

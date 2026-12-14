@@ -17,20 +17,23 @@ export function Toaster() {
           <ToastContent>
             <Text slot="title">{toast.content.text}</Text>
           </ToastContent>
-          {toast.content.action && (
-            <Button
-              className="toast-action"
-              onPress={() => {
-                toast.content.action?.run()
-                toastQueue.close(toast.key)
-              }}
-            >
-              {toast.content.action.label}
+          <div className="toast-actions">
+            {toast.content.actions.map((action) => (
+              <Button
+                key={action.label}
+                className="toast-action"
+                onPress={() => {
+                  action.run()
+                  toastQueue.close(toast.key)
+                }}
+              >
+                {action.label}
+              </Button>
+            ))}
+            <Button slot="close" className="icon-btn small">
+              <Icon name="close" size={16} />
             </Button>
-          )}
-          <Button slot="close" className="icon-btn small">
-            <Icon name="close" size={16} />
-          </Button>
+          </div>
         </AriaToast>
       )}
     </ToastRegion>

@@ -7,20 +7,20 @@ interface ToastAction {
 
 interface ToastMessage {
   text: string
-  action?: ToastAction
+  actions: ToastAction[]
 }
 
 const DURATION = 5000
-/** Toasts with an action (Undo) stay longer so there's time to reach the button. */
+/** Toasts with actions (Undo) stay longer so there's time to reach the button. */
 const ACTION_DURATION = 10_000
 
 export const toastQueue = new ToastQueue<ToastMessage>({ maxVisibleToasts: 1 })
 
 /**
- * Show a short, non-blocking message, optionally with one action (e.g. Undo). Callable from anywhere. A new message
+ * Show a short, non-blocking message, optionally with actions (e.g. Undo, View). Callable from anywhere. A new message
  * replaces the one on show. The timer pauses while the toast is hovered or focused.
  */
-export function toast(text: string, action?: ToastAction) {
+export function toast(text: string, ...actions: ToastAction[]) {
   toastQueue.clear()
-  toastQueue.add({ text, action }, { timeout: action ? ACTION_DURATION : DURATION })
+  toastQueue.add({ text, actions }, { timeout: actions.length ? ACTION_DURATION : DURATION })
 }

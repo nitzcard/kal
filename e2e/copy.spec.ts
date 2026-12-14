@@ -18,7 +18,9 @@ test('copy one food from a past day straight to today, no picker', async ({ sign
   await expect(edit).toBeHidden()
   await expect(page.getByRole('dialog')).toHaveCount(0)
 
-  await page.getByRole('button', { name: t('nextDay') }).click()
+  // The toast says where it went, and View jumps there.
+  await page.getByRole('button', { name: t('viewCopy') }).click()
+  await expect(page.getByRole('button', { name: t('backToToday') })).toHaveCount(0)
   await expect(food(page)).toHaveCount(1)
 })
 
