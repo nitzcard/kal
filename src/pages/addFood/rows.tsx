@@ -34,13 +34,15 @@ export function ResultList({
           <li key={r.key} className="saved-row">
             <Button className="entry" onPress={() => onPick(r)}>
               <span className="entry-main">
-                <span className="entry-name">{r.name}</span>
+                <span className="entry-title">
+                  <span className="entry-name">{r.name}</span>
+                  <AddedCount n={counts.get(r.name)} />
+                </span>
                 <span className="muted small">
                   {r.brand ? `${r.brand} · ` : ''}
                   {n(r.kcal)} {t('kcal')} {t('per100')}
                 </span>
               </span>
-              <AddedCount n={counts.get(r.name)} />
             </Button>
           </li>
         ))}
@@ -83,13 +85,15 @@ export function MyFoods({
           <li key={f.id} className="saved-row">
             <Button className="entry" onPress={() => press(f)}>
               <span className="entry-main">
-                <span className="entry-name">{f.name}</span>
+                <span className="entry-title">
+                  <span className="entry-name">{f.name}</span>
+                  <AddedCount n={counts.get(f.name)} />
+                </span>
                 <span className="muted small">
                   {f.amount ? `${f.amount} · ` : ''}
                   {n(f.kcal)} {t('kcal')}
                 </span>
               </span>
-              <AddedCount n={counts.get(f.name)} />
             </Button>
             {f.grams && (
               <Button
@@ -147,13 +151,15 @@ export function HistoryList({
                 }}
               >
                 <span className="entry-main">
-                  <span className="entry-name">{e.name}</span>
+                  <span className="entry-title">
+                    <span className="entry-name">{e.name}</span>
+                    <AddedCount n={counts.get(e.name)} />
+                  </span>
                   <span className="muted small">
                     {e.amount ? `${e.amount} · ` : ''}
                     {n(e.kcal)} {t('kcal')}
                   </span>
                 </span>
-                <AddedCount n={counts.get(e.name)} />
               </Button>
               <Button
                 className="icon-btn circle"

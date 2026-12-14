@@ -122,6 +122,32 @@ test('+1 in Edit entry logs one more: one chip and one diary row with ×2', asyn
   await expect(row).toHaveCount(1)
   await expect(row).toContainText('×2')
   await expect(row).toContainText('500')
+  // The ×2 sits right after the food's name, not out by the kcal.
+  const name = (await row.locator('.entry-name').boundingBox())!
+  const badge = (await row.locator('.added-count').boundingBox())!
+  const gap = Math.max(name.x - (badge.x + badge.width), badge.x - (name.x + name.width))
+  expect(gap).toBeLessThanOrEqual(10)
+})
+
+test("a lit history row keeps its pencil's circle, and its trash ripples as the row goes", async ({
+  signedIn: page,
+}) => {
+  const sheet = await addHummus(page)
+  const row = sheet.locator('.saved-row').filter({ has: page.getByRole('button', { name: t('removeFromHistory') }) })
+  await row.locator('.entry-name').hover()
+  // Lit, and the circle a different shade from the lit row.
+  const shades = () =>
+    row.evaluate((el) => {
+      const lit = getComputedStyle(el).backgroundColor
+      return [lit !== 'rgba(0, 0, 0, 0)', lit !== getComputedStyle(el.querySelector('.circle')!).backgroundColor]
+    })
+  await expect.poll(shades).toEqual([true, true])
+
+  // The ripple is drawn over the button, not inside it, so it plays on after the row is gone.
+  await expect(page.locator('.ripple-layer')).toHaveCount(0) // earlier presses' ripples have run out
+  await row.getByRole('button', { name: t('removeFromHistory') }).click()
+  await expect(page.locator('.ripple-layer')).toBeAttached()
+  await expect(row).toHaveCount(0)
 })
 
 test('a search result opens the amount as its own page; back returns to the results', async ({

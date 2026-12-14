@@ -42,11 +42,13 @@ export function MealCard({
             <li key={e.id}>
               <Button className="entry" onPress={() => onEdit(e)}>
                 <span className="entry-main">
-                  <span className="entry-name">{e.name}</span>
+                  <span className="entry-title">
+                    <span className="entry-name">{e.name}</span>
+                    {count > 1 && <span className="added-count num">×{count}</span>}
+                  </span>
                   {e.amount && <span className="muted small">{e.amount}</span>}
                   <MacroLines m={total} />
                 </span>
-                {count > 1 && <span className="added-count num">×{count}</span>}
                 <span className="entry-kcal num">{n(total.kcal)}</span>
               </Button>
             </li>

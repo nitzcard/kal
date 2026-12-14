@@ -891,7 +891,14 @@ textarea:focus {
   flex-direction: column;
   gap: 2px;
 }
+.entry-title {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
 .entry-name {
+  min-width: 0;
   font-weight: 500;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1118,8 +1125,12 @@ textarea:focus {
   width: auto;
   min-width: 0;
 }
-.saved-row :is(.entry, .icon-btn)[data-hovered] {
+.saved-row :is(.entry, .icon-btn:not(.circle))[data-hovered] {
   background: none;
+}
+/* The pencil's circle stays visible on a lit row: a shade lighter than the row's own background. */
+.saved-row:is(:hover, :has([data-hovered], [data-pressed])) .icon-btn.circle {
+  background: color-mix(in srgb, var(--accent) 16%, var(--surface-2));
 }
 .saved-row .entry[data-pressed] {
   background-image: none;
@@ -1501,11 +1512,13 @@ textarea::placeholder {
 :where(button, a, [role='button'], [role='option'])[data-pressed] {
   background-image: linear-gradient(color-mix(in srgb, currentColor 12%, transparent) 0 0);
 }
-/* Ripple (components/ripple.ts): clipped to the control only while one is running.
-   Zero specificity, so a control that is already positioned (the fixed + button) keeps its place mid-press. */
-:where(:is(button, a, [role='tab'], [role='option']):has(> .ripple)) {
-  position: relative;
-  overflow: clip;
+/* Ripple (components/ripple.ts): a layer over the control, clipped to its box, so it plays on even when the press
+   removes the control (a row's trash). */
+.ripple-layer {
+  position: fixed;
+  z-index: 1000;
+  overflow: hidden;
+  pointer-events: none;
 }
 .ripple {
   position: absolute;

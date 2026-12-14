@@ -2,18 +2,28 @@ import type { PressEvent } from 'react-aria-components'
 
 /**
  * Material-style ripple for a press, from React Aria's own press event (so touch, mouse and keyboard agree).
- * Pass it as `onPressStart`; index.css styles `.ripple` and clips it to the control.
+ * Pass it as `onPressStart`; index.css styles `.ripple`.
+ *
+ * The ripple is drawn in its own layer on top of the control (same box, same rounded corners), not inside it, so it
+ * still plays when the press removes the control at once: a row's trash button, or a pencil that opens the next step.
  */
 export function ripple(e: PressEvent) {
   if (typeof matchMedia !== 'function' || matchMedia('(prefers-reduced-motion: reduce)').matches) return
   const el = e.target
   const box = el.getBoundingClientRect()
-  const x = e.pointerType === 'keyboard' || e.pointerType === 'virtual' ? box.width / 2 : e.x
-  const y = e.pointerType === 'keyboard' || e.pointerType === 'virtual' ? box.height / 2 : e.y
+  const css = getComputedStyle(el)
+  const atMiddle = e.pointerType === 'keyboard' || e.pointerType === 'virtual'
+  const x = atMiddle ? box.width / 2 : e.x
+  const y = atMiddle ? box.height / 2 : e.y
+  const size = Math.hypot(box.width, box.height) * 2
+  const layer = document.createElement('span')
+  layer.className = 'ripple-layer'
+  layer.setAttribute('aria-hidden', 'true')
+  layer.style.cssText = `left:${box.left}px;top:${box.top}px;width:${box.width}px;height:${box.height}px;border-radius:${css.borderRadius};color:${css.color}`
   const dot = document.createElement('span')
   dot.className = 'ripple'
-  dot.setAttribute('aria-hidden', 'true')
-  dot.style.cssText = `left:${x}px;top:${y}px;width:${Math.hypot(box.width, box.height) * 2}px;height:${Math.hypot(box.width, box.height) * 2}px`
-  dot.addEventListener('animationend', () => dot.remove())
-  el.append(dot)
+  dot.style.cssText = `left:${x}px;top:${y}px;width:${size}px;height:${size}px`
+  dot.addEventListener('animationend', () => layer.remove())
+  layer.append(dot)
+  document.body.append(layer)
 }
