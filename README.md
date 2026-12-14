@@ -1,6 +1,6 @@
 # Kal · קל
 
-**Docs:** [Sources of the numbers](docs/SOURCES.md) · [Set point plan](docs/SET_POINT.md) · [Addresses](docs/ROUTING.md) · also inside the app at `/docs`.
+**Docs:** [Sources of the numbers](docs/SOURCES.md) · [Set point plan](docs/SET_POINT.md) · [Addresses](docs/ROUTING.md) · also inside the app at `/docs` (Settings → **Docs**, beside the version at the bottom).
 
 _kal_ — Hebrew for “light / easy”, and it sounds like “cal”. Icon source: `brand/icon.svg`.
 
@@ -86,7 +86,7 @@ Check it with `claude mcp list`. Keep it out of the repo (no `--scope project`):
 
 The speech bubble floating in a column on the right, above the nav (above the + button on the diary; on every page, one-handed reach; or **Settings → Send feedback**) opens a bottom sheet to write a request or note (up to 2000 characters). **Attach a screenshot** takes a picture of the screen under the sheet at once (modern-screenshot, `src/lib/screenshot.ts`) and shows a small preview of what will be sent.
 
-`POST /api/feedback` opens a **GitHub issue** straight away (label `feedback`, `worker/feedback.ts`) with the worker secret `GITHUB_TOKEN` (it needs Issues: write on the repository, besides Actions for the research refresh); without it the form says feedback isn't set up. When sending fails a red line inside the sheet (not a toast, which would sit under the sheet or the keyboard) says what failed: no connection, signed out, too big, not set up, GitHub refused the token (`GITHUB_TOKEN` needs Issues: write), or GitHub didn't accept it or answer. The text is kept nowhere else. The issue body has the message, the screenshot, the username, the page and the browser. GitHub's API can't host a picture, so a screenshot is stored in D1 (`feedback_shots`) and the issue shows it from `/api/feedback-image/<32 random hex>`, which needs no sign-in. Closing the issue deletes its screenshot (`.github/workflows/feedback-cleanup.yml`).
+`POST /api/feedback` opens a **GitHub issue** straight away (label `feedback`, `worker/feedback.ts`) with the worker secret `GITHUB_TOKEN` (it needs Issues: write on the repository, besides Actions for the research refresh); without it the form says feedback isn't set up. Setup: a GitHub fine-grained token for this repository with _Issues: read and write_ (and _Actions: read and write_ for the research refresh), saved with `npx wrangler secret put GITHUB_TOKEN`. When sending fails a red line inside the sheet (not a toast, which would sit under the sheet or the keyboard) says what failed: no connection, signed out, too big, not set up, GitHub refused the token (`GITHUB_TOKEN` needs Issues: write), or GitHub didn't accept it or answer. The text is kept nowhere else. The issue body has the message, the screenshot, the username, the page and the browser. GitHub's API can't host a picture, so a screenshot is stored in D1 (`feedback_shots`) and the issue shows it from `/api/feedback-image/<32 random hex>`, which needs no sign-in. Closing the issue deletes its screenshot (`.github/workflows/feedback-cleanup.yml`).
 
 The sun/moon beside it (two 48 px round buttons in that column, hidden while the keyboard is open; on Ask AI they sit above the input) switches light and dark mode in one tap (the same setting as Settings → Theme).
 
@@ -96,7 +96,7 @@ A deploy replaces the app's hashed files. Pages are served network-first (`publi
 
 ## Docs inside the app
 
-A hidden page lists every Markdown file of the project and reads them in place: open `/docs` (for example `https://<your-app>/docs`; one file is `/docs/SOURCES`), and links between files work. The docs live in the `docs/` folder; only `README.md` and `CLAUDE.md` stay at the root (GitHub and Claude Code look for them there). No tab leads there. The files are bundled with the app at build time (`src/lib/docs.ts`), so it always shows the docs of the running version.
+A page lists every Markdown file of the project and reads them in place: open `/docs` (for example `https://<your-app>/docs`; one file is `/docs/SOURCES`), and links between files work. Settings has a **Docs** link beside the version line at the bottom. The docs live in the `docs/` folder; only `README.md` and `CLAUDE.md` stay at the root (GitHub and Claude Code look for them there). No tab leads there besides that link. The files are bundled with the app at build time (`src/lib/docs.ts`), so it always shows the docs of the running version.
 
 ## Managing accounts
 

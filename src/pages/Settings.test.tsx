@@ -43,3 +43,10 @@ describe('Settings profile', () => {
     expect(field('Height (cm)')).toHaveProperty('value', '175')
   })
 })
+
+describe('Settings docs link', () => {
+  it('links to the docs page', () => {
+    render(<SettingsPage />)
+    expect(screen.getByRole('link', { name: 'Docs' }).getAttribute('href')).toBe('/docs')
+  })
+})

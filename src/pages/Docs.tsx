@@ -15,7 +15,7 @@ function stayInApp(e: MouseEvent) {
   navigate(href)
 }
 
-/** Hidden: no tab leads here. `/docs` lists the project's Markdown files, `/docs/<name>` reads one. */
+/** No tab leads here; Settings links to it beside the version line. `/docs` lists the project's Markdown files, `/docs/<name>` reads one. */
 export default function Docs({ path: name }: { path: string }) {
   const { t } = useT()
   const path = docFile(name)

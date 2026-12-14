@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Link } from 'react-aria-components'
 import { useStore } from '../store'
 import { useT } from '../lib/i18n'
 import { formatDateTime } from '../lib/date'
@@ -96,7 +97,10 @@ export default function SettingsPage() {
         </section>
       )}
 
-      <p className="muted small num">{t('versionFrom', { d: formatDateTime(__BUILT_AT__, settings.lang) })}</p>
+      <p className="muted small num">
+        {t('versionFrom', { d: formatDateTime(__BUILT_AT__, settings.lang) })} ·{' '}
+        <Link href="/docs">{t('docsTitle')}</Link>
+      </p>
     </div>
   )
 }
