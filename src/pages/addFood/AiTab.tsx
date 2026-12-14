@@ -145,7 +145,13 @@ export function AiTab({
         {busy ? t('aiEstimating') : items?.length ? t('aiEstimated', { n: items.length }) : ''}
       </p>
 
-      {items && items.length > 0 && (
+      {busy && (
+        <div className="ai-loading" aria-hidden="true">
+          <span className="loader" />
+        </div>
+      )}
+
+      {!busy && items && items.length > 0 && (
         <>
           <ul className="estimates">
             {items.map((it, i) => (

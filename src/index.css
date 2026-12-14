@@ -1808,3 +1808,16 @@ textarea::placeholder {
     right: 24px;
   }
 }
+
+/* Spinner in the space the estimate rows will fill, so the sheet keeps its height while the AI works. */
+.ai-loading {
+  display: grid;
+  place-items: center;
+  min-height: 120px;
+}
+.ai-loading .loader {
+  width: 28px;
+  height: 28px;
+  margin: 0;
+  border-width: 3px;
+}
