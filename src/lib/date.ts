@@ -33,6 +33,13 @@ export const rangeKeys = (from: string, to: string) => {
   return out
 }
 
+/** Where a chart starts: the first day with data if that is later than `from`, but showing at least `minDays` days up to `to`. */
+export const chartStart = (from: string, firstData: string | undefined, to: string, minDays = 7) => {
+  if (!firstData || firstData <= from) return from
+  const floor = addDays(to, -(minDays - 1))
+  return firstData < floor ? firstData : floor < from ? from : floor
+}
+
 const locale = (lang: string) => (lang === 'he' ? 'he-IL' : 'en-GB')
 
 export const formatLong = (key: string, lang: string) =>

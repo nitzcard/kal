@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vite-plus/test'
-import { addDays, daysBetween, fromKey, rangeKeys, todayIn, toKey } from './date'
+import { addDays, chartStart, daysBetween, fromKey, rangeKeys, todayIn, toKey } from './date'
 
 describe('date keys', () => {
   it('round-trips a key', () => {
@@ -29,6 +29,14 @@ describe('date keys', () => {
   it('builds inclusive ranges', () => {
     expect(rangeKeys('2026-02-27', '2026-03-02')).toEqual(['2026-02-27', '2026-02-28', '2026-03-01', '2026-03-02'])
     expect(rangeKeys('2026-03-02', '2026-03-01')).toEqual([])
+  })
+
+  it('starts a chart at the first day with data, keeping at least a week', () => {
+    expect(chartStart('2026-11-16', '2026-12-03', '2026-12-15')).toBe('2026-12-03')
+    expect(chartStart('2026-11-16', '2026-12-14', '2026-12-15')).toBe('2026-12-09')
+    expect(chartStart('2026-12-12', '2026-12-14', '2026-12-15')).toBe('2026-12-12')
+    expect(chartStart('2026-11-16', '2026-11-01', '2026-12-15')).toBe('2026-11-16')
+    expect(chartStart('2026-11-16', undefined, '2026-12-15')).toBe('2026-11-16')
   })
 
   it('takes today in a time zone, not UTC', () => {

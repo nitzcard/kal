@@ -2,7 +2,7 @@ import { goalWeight } from '../types'
 import { useMemo, useState } from 'react'
 import { useStore } from '../store'
 import { useT } from '../lib/i18n'
-import { addDays, formatLong, rangeKeys, todayKey } from '../lib/date'
+import { addDays, chartStart, formatLong, rangeKeys, todayKey } from '../lib/date'
 import {
   ADAPTIVE_MIN_LOGGED_DAYS,
   ADAPTIVE_MIN_SPAN,
@@ -52,14 +52,18 @@ export default function Stats({ openDay }: { openDay: (d: string) => void }) {
     [profile, entries, weights, today, daily],
   )
 
+  // The calories chart starts at the first logged day, not at an empty stretch before it.
+  const firstFood = useMemo(() => [...daily.keys()].filter((k) => (daily.get(k)?.kcal ?? 0) > 0).toSorted()[0], [daily])
+  const chartKeys = useMemo(() => rangeKeys(chartStart(from, firstFood, today), today), [from, firstFood, today])
+
   const calorieRows = useMemo(
     () =>
-      keys.map((k) => ({
+      chartKeys.map((k) => ({
         date: k,
         kcal: Math.round(daily.get(k)?.kcal ?? 0),
         target: computeTargets(profile, entries, weights, k, daily).kcal,
       })),
-    [keys, daily, profile, entries, weights],
+    [chartKeys, daily, profile, entries, weights],
   )
 
   const targetByDay = useMemo(() => new Map(calorieRows.map((r) => [r.date, r.target])), [calorieRows])
