@@ -243,7 +243,8 @@ export const SUMMARY_SYSTEM =
   'quality rating). "quality" is how far the result can be trusted: "high" for a large meta-analysis or large ' +
   'well-run trial with clear results; "medium" for a smaller trial or review, or mixed results; "low" for few ' +
   'people, short duration, unclear or weak results, animal or lab studies, or a likely conflict of interest. Do not add advice, do not ' +
-  'overstate, and say when the result was small or uncertain.'
+  'overstate, and say when the result was small or uncertain. Both "en" and "he" must have all four fields, none empty. ' +
+  'Never put a double quote character inside a text value (write Hebrew abbreviations with ״).'
 
 export const summaryUser = (c: Candidate) =>
   `Title: ${c.title}\nDesign: ${c.design}${c.n ? `\nPeople: ${c.n}` : ''}${c.studies ? `\nStudies pooled: ${c.studies}` : ''}` +
@@ -272,32 +273,37 @@ export function clipCard(raw: unknown): unknown {
   return out
 }
 
+/**
+ * The JSON inside the AI's answer. Hebrew abbreviations carry a straight double quote (מט"א) that the AI sometimes
+ * leaves unescaped, which broke the whole answer: a quote between two Hebrew letters is turned into the proper ״.
+ */
+function readJson(content: string): { ok: true; value: unknown } | { ok: false; why: string } {
+  const json = /\{[\s\S]*\}/.exec(content)?.[0]
+  if (!json) return { ok: false, why: 'no JSON in the answer' }
+  for (const text of [json, json.replace(/(?<=[\u0590-\u05ff])"(?=[\u0590-\u05ff])/g, '\u05f4')]) {
+    try {
+      return { ok: true, value: JSON.parse(text) }
+    } catch {
+      // try the repaired text next
+    }
+  }
+  return { ok: false, why: 'the JSON does not parse' }
+}
+
 /** Why an AI answer can't be used, for the job's log. */
 export function cardProblem(content: string): string {
-  const json = /\{[\s\S]*\}/.exec(content)?.[0]
-  if (!json) return 'no JSON in the answer'
-  let raw: unknown
-  try {
-    raw = JSON.parse(json)
-  } catch {
-    return 'the JSON does not parse'
-  }
-  const r = researchCardSchema.safeParse(clipCard(raw))
+  const read = readJson(content)
+  if (!read.ok) return read.why
+  const r = researchCardSchema.safeParse(clipCard(read.value))
   if (!r.success) return r.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('; ')
   return 'no Hebrew in the Hebrew part'
 }
 
 /** Read the AI's JSON answer; null when it is not usable (bad JSON, wrong shape, or no Hebrew in the Hebrew part). */
 export function parseCard(content: string): ResearchCard | null {
-  const json = /\{[\s\S]*\}/.exec(content)?.[0]
-  if (!json) return null
-  let raw: unknown
-  try {
-    raw = JSON.parse(json)
-  } catch {
-    return null
-  }
-  const r = researchCardSchema.safeParse(clipCard(raw))
+  const read = readJson(content)
+  if (!read.ok) return null
+  const r = researchCardSchema.safeParse(clipCard(read.value))
   if (!r.success) return null
   const { he } = r.data
   return /[\u0590-\u05ff]/.test(he.title + he.summary + he.conclusion + he.why) ? r.data : null

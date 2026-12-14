@@ -34,6 +34,24 @@ test('the diary stays on the day it showed after a reload', async ({ signedIn: p
   await expect(page.getByRole('button', { name: t('backToToday') })).toBeVisible()
 })
 
+test('a failed feedback send says why, inside the sheet', async ({ signedIn: page }) => {
+  await page.route('**/api/feedback', (route) => route.fulfill({ status: 503, json: { error: 'github refused' } }))
+  await page.getByRole('button', { name: t('feedback') }).click()
+  const sheet = page.getByRole('dialog', { name: t('feedback') })
+  await sheet.getByRole('textbox').fill('hello')
+  await sheet.getByRole('button', { name: t('feedbackSend') }).click()
+  const error = sheet.getByRole('alert')
+  await expect(error).toHaveText(t('feedbackToken'))
+  await expect(error).toBeInViewport()
+  // Offline: another reason.
+  await page.route('**/api/feedback', (route) => route.abort())
+  await sheet.getByRole('button', { name: t('feedbackSend') }).click()
+  await expect(error).toHaveText(t('feedbackOffline'))
+  // Typing again clears it.
+  await sheet.getByRole('textbox').fill('hello again')
+  await expect(error).toBeHidden()
+})
+
 test.describe('updates', () => {
   // The service worker would fetch the page itself, past the test's route.
   test.use({ serviceWorkers: 'block' })

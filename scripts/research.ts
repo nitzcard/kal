@@ -124,6 +124,8 @@ const aiSchema = z.object({
 })
 
 async function summarize(c: Candidate): Promise<ResearchCard | null> {
+  /** After an unusable answer, the next try is told what was wrong. */
+  let fix = ''
   for (let attempt = 0; attempt < 3; attempt++) {
     try {
       const res = await fetch(POLLINATIONS, {
@@ -133,7 +135,7 @@ async function summarize(c: Candidate): Promise<ResearchCard | null> {
           model: 'openai',
           messages: [
             { role: 'system', content: SUMMARY_SYSTEM },
-            { role: 'user', content: summaryUser(c) },
+            { role: 'user', content: summaryUser(c) + fix },
           ],
           response_format: { type: 'json_object' },
         }),
@@ -144,7 +146,9 @@ async function summarize(c: Candidate): Promise<ResearchCard | null> {
         const content = data.success ? (data.data.choices[0]?.message.content ?? '') : ''
         const summary = parseCard(content)
         if (summary) return summary
-        log(`  AI answer not usable (attempt ${attempt + 1}): ${cardProblem(content)}`)
+        const problem = cardProblem(content)
+        log(`  AI answer not usable (attempt ${attempt + 1}): ${problem}`)
+        fix = `\n\nYour previous answer could not be used (${problem}). Answer again with complete JSON: every field in both "en" and "he", none empty, no double quote inside any text.`
       } else if (res.status !== 429 && res.status !== 402 && res.status < 500) {
         return null
       }

@@ -237,6 +237,12 @@ describe('storing', () => {
     expect(card.en.conclusion).toBe('ok')
   })
 
+  it('reads an answer whose Hebrew abbreviation has an unescaped quote', () => {
+    const bad = JSON.stringify(CARD).replace(CARD.he.title, 'מט"א ' + CARD.he.title)
+    const he = bad.replace(/מט\\"א/, 'מט"א')
+    expect(parseCard(he)?.he.title).toContain('מט״א')
+  })
+
   it('does not keep a study the AI rated low', () => {
     const text = { title: 'T', summary: 'S', conclusion: 'C', why: 'W' }
     const card = (quality: 'low' | 'medium' | 'high') => ({ quality, en: text, he: text })

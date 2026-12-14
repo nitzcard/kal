@@ -33,6 +33,8 @@ export function FeedbackSheet({ open, onClose }: { open: boolean; onClose: () =>
   const { t } = useT()
   const [feedback, setFeedback] = useState('')
   const [sending, setSending] = useState(false)
+  /** Why the last send failed, shown in the sheet itself (a toast would sit under it, or under the keyboard). */
+  const [error, setError] = useState<string | null>(null)
   const [withShot, setWithShot] = useState(false)
   const [shot, setShot] = useState<string | null>(null)
   const shotRow = useRef<HTMLDivElement>(null)
@@ -60,12 +62,14 @@ export function FeedbackSheet({ open, onClose }: { open: boolean; onClose: () =>
     takes.current++
     setWithShot(false)
     setShot(null)
+    setError(null)
     onClose()
   }
 
   const send = async () => {
     if (!feedback.trim() || sending || (withShot && !shot)) return
     setSending(true)
+    setError(null)
     try {
       await api('POST', '/api/feedback', {
         message: feedback,
@@ -77,7 +81,7 @@ export function FeedbackSheet({ open, onClose }: { open: boolean; onClose: () =>
       close()
       toast(t('feedbackThanks'))
     } catch (e) {
-      toast(t(failureKey(e)))
+      setError(t(failureKey(e)))
     } finally {
       setSending(false)
     }
@@ -86,13 +90,27 @@ export function FeedbackSheet({ open, onClose }: { open: boolean; onClose: () =>
   return (
     <Sheet open={open} onClose={close} title={t('feedback')}>
       <div className="form">
-        <TextField label={t('feedbackLabel')} value={feedback} onChange={setFeedback} rows={5} autoFocus />
+        <TextField
+          label={t('feedbackLabel')}
+          value={feedback}
+          onChange={(v) => {
+            setFeedback(v)
+            setError(null)
+          }}
+          rows={5}
+          autoFocus
+        />
         <div ref={shotRow} className="shot-row">
           <Checkbox checked={withShot} onChange={(on) => void tickShot(on)}>
             {t('attachScreenshot')}
           </Checkbox>
           {shot && <img className="shot" src={shot} alt={t('screenshot')} />}
         </div>
+        {error && (
+          <p className="error" role="alert">
+            {error}
+          </p>
+        )}
         <Button
           className="btn primary"
           isDisabled={!feedback.trim() || sending || (withShot && !shot)}

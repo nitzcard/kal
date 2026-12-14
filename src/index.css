@@ -1769,15 +1769,20 @@ textarea::placeholder {
   border: 1px solid var(--border);
 }
 
-/* Light/dark and feedback (src/components/QuickActions.tsx): two round buttons floating above the nav, in the corner
-   opposite the + button, level with it, where a thumb reaches. They step aside with the keyboard, like the nav. */
+/* Light/dark and feedback (src/components/QuickActions.tsx): two round buttons in a column on the right, the side a thumb
+   rests on (RTL and LTR alike), level with the + button's column. Where the diary's + button is, they sit above it. They
+   step aside with the keyboard, like the nav. */
 .quick {
   position: fixed;
   z-index: 21;
-  left: max(16px, calc((100vw - 680px) / 2 + 20px));
-  bottom: calc(var(--nav-h) + 32px + env(safe-area-inset-bottom));
+  right: calc(max(20px, calc((100vw - 680px) / 2 + 20px)) + 6px);
+  bottom: calc(var(--nav-h) + 26px + env(safe-area-inset-bottom));
   display: flex;
+  flex-direction: column-reverse;
   gap: 8px;
+}
+:root:has(.fab) .quick {
+  bottom: calc(var(--nav-h) + 26px + 60px + 12px + env(safe-area-inset-bottom));
 }
 .quick .quick-btn {
   width: 48px;
@@ -1790,16 +1795,16 @@ textarea::placeholder {
 }
 /* Ask AI has its input (and send button) right above the nav, in the same corner: the pair sits above it. */
 .quick.above-input {
-  bottom: calc(var(--nav-h) + 32px + 56px + env(safe-area-inset-bottom));
+  bottom: calc(var(--nav-h) + 26px + 56px + env(safe-area-inset-bottom));
 }
 :root[data-keyboard] .quick {
   display: none;
 }
 @media (min-width: 900px) {
   .quick,
+  :root:has(.fab) .quick,
   .quick.above-input {
     bottom: 32px;
-    left: auto;
     right: 24px;
   }
 }
