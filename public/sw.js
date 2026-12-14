@@ -1,5 +1,5 @@
 // Offline support: keeps the app shell so Kal opens without a connection. Never touches /api or other origins.
-const CACHE = 'kal-shell-v2'
+const CACHE = 'kal-shell-v3'
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.add('/')))

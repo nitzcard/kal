@@ -2,7 +2,7 @@
 
 **Docs:** [Sources of the numbers](docs/SOURCES.md) · [Set point plan](docs/SET_POINT.md) · [Addresses](docs/ROUTING.md) · also inside the app at `/docs` (Settings → **Docs**, beside the version at the bottom).
 
-_kal_ — Hebrew for “light / easy”, and it sounds like “cal”. Icon source: `brand/icon.svg`.
+_kal_ — Hebrew for “light / easy”, and it sounds like “cal”. Icon source: `brand/icon.svg` (a fig-purple `#74308f` disk with the white mark, round so the install splash shows a circle), `brand/icon-maskable.svg` (full-bleed purple, mark inside the maskable safe zone, so Android crops it to a circle on the splash), `brand/apple-touch-icon.svg` (opaque square; iOS rounds it). `public/favicon.svg` switches to the dark theme's colours (`#c79bf2` disk, dark mark) when the phone is dark. PNGs in `public/` are rendered from these.
 
 A mobile-first calorie & macro diary with weight tracking and a TDEE that learns from your own data. Hebrew (RTL, the default) and English. The diary is saved to your account on the server (Cloudflare D1), so it's the same on every device; the browser keeps only settings.
 
