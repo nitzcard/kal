@@ -66,3 +66,6 @@
     background: HighlightText;
   }
 }
+.row[data-hovered]:not([data-disabled]) {
+  background: var(--track);
+}

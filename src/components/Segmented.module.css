@@ -70,3 +70,7 @@
 :global(:root[data-keyboard]) .item {
   min-height: 32px;
 }
+.item:not([data-selected])[data-hovered] {
+  background: color-mix(in srgb, var(--surface) 55%, transparent);
+  color: var(--text);
+}

@@ -1005,9 +1005,6 @@ textarea:focus {
   font-size: 0.9em;
   cursor: pointer;
 }
-.added-item[data-hovered] {
-  background: var(--track);
-}
 .added-name {
   min-width: 0;
   overflow: hidden;
@@ -1044,6 +1041,10 @@ textarea:focus {
 }
 .added-remove[data-hovered] {
   color: var(--text);
+}
+/* Hover lights the whole chip, never just the part under the pointer. */
+.added-chip:has(> [data-hovered]) {
+  background: color-mix(in srgb, var(--accent) 16%, var(--surface-2));
 }
 .tab-body {
   display: flex;
@@ -1848,4 +1849,58 @@ textarea::placeholder {
   height: 28px;
   margin: 0;
   border-width: 3px;
+}
+
+/* ---------- hover ----------
+   Every control shows it is under the mouse. React Aria sets data-hovered only for a real mouse, never after a touch, so
+   none of these stick on a phone; plain :hover (fields) sits under (hover: hover) for the same reason. A fill, never extra
+   height: the layout does not move. */
+.nav-item:not(.on)[data-hovered] {
+  background: var(--surface-2);
+  color: var(--text);
+}
+.btn.primary[data-hovered],
+.fab[data-hovered] {
+  filter: brightness(1.1);
+}
+.btn.danger-ghost[data-hovered] {
+  background: color-mix(in srgb, var(--danger) 10%, transparent);
+}
+.icon-btn.small[data-hovered] {
+  color: var(--text);
+}
+.icon-btn.circle[data-hovered],
+.date-nav .icon-btn[data-hovered],
+.quick .quick-btn[data-hovered] {
+  background: color-mix(in srgb, var(--accent) 16%, var(--surface-2));
+}
+/* The date title gets room around its fill from a negative margin, so the title row keeps its fixed height. */
+.date-title {
+  padding: 4px 8px;
+  margin-block: -4px;
+  transition: background 0.15s;
+}
+.date-title[data-hovered] {
+  background: var(--surface-2);
+}
+.today-chip[data-hovered],
+.toast-action[data-hovered] {
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+}
+.toast-action {
+  border-radius: 6px;
+}
+a[data-hovered]:not(.nav-item, .card),
+.link[data-hovered] {
+  text-decoration: underline 2px;
+  text-underline-offset: 3px;
+}
+a.card[data-hovered] {
+  background: var(--surface-2);
+}
+@media (hover: hover) {
+  input:not([type='checkbox']):not([type='file']):not(:focus):hover,
+  textarea:not(:focus):hover {
+    border-color: color-mix(in srgb, var(--accent) 35%, transparent);
+  }
 }

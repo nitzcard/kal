@@ -55,3 +55,9 @@
     color: HighlightText;
   }
 }
+.trigger[data-hovered] {
+  border-color: color-mix(in srgb, var(--accent) 35%, transparent);
+}
+.option[data-hovered] {
+  background: var(--surface-2);
+}

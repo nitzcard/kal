@@ -39,3 +39,6 @@
     color: HighlightText;
   }
 }
+.root[data-hovered]:not([data-selected]) .box {
+  border-color: var(--accent);
+}

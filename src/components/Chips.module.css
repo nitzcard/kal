@@ -49,3 +49,7 @@
     color: HighlightText;
   }
 }
+.chip:not([data-selected])[data-hovered] {
+  background: var(--surface-2);
+  color: var(--text);
+}

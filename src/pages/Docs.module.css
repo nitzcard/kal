@@ -6,7 +6,12 @@
 }
 .list a {
   display: block;
-  padding: 10px 4px;
+  padding: 10px 8px;
+  margin-inline: -4px;
+  border-radius: var(--radius-sm);
+}
+.list a[data-hovered] {
+  background: var(--surface-2);
 }
 .docs {
   line-height: 1.55;
