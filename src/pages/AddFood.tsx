@@ -1,3 +1,4 @@
+import type { WantedAmount } from '../lib/amountQuery'
 import { useMemo, useState } from 'react'
 import { useStore } from '../store'
 import { uid } from '../lib/uid'
@@ -52,7 +53,7 @@ export default function AddFood({
     return m
   }, [mine])
   /** The amount page: a picked search result (grams) or a history food without a weight (servings). */
-  const [step, setStep] = useState<{ food: Per100 } | { counted: HistoryFood } | null>(null)
+  const [step, setStep] = useState<{ food: Per100; want?: WantedAmount } | { counted: HistoryFood } | null>(null)
   /** Bumped after the amount page adds, so Search starts over with an empty box. */
   const [searchKey, setSearchKey] = useState(0)
   /** Page text handed to Describe when a link had no values the app could read. */
@@ -136,7 +137,7 @@ export default function AddFood({
           it, so Back returns to the same results. */}
       {step &&
         ('food' in step ? (
-          <PortionPicker food={step.food} onBack={back} onAdd={added1} />
+          <PortionPicker food={step.food} want={step.want} onBack={back} onAdd={added1} />
         ) : (
           <ServingPicker
             name={step.counted.name}
@@ -172,7 +173,7 @@ export default function AddFood({
                   meal={meal}
                   counts={counts}
                   onAdd={(i) => add([i])}
-                  onPick={(food) => setStep({ food })}
+                  onPick={(food, want) => setStep({ food, want })}
                   onCount={(counted) => setStep({ counted })}
                   onDescribe={(text) => {
                     setAiText(text)

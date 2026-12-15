@@ -168,3 +168,32 @@ test('a search result opens the amount as its own page; back returns to the resu
   await expect(sheet.getByRole('searchbox')).toHaveValue('חומוס')
   await expect(sheet.getByRole('button', { name: new RegExp(`^${HUMMUS.name}`) }).first()).toBeVisible()
 })
+
+test('a meal opens Add food over its own ripple, not under it', async ({ signedIn: page }) => {
+  await page.getByRole('button', { name: t('addToMeal', { meal: t('breakfast') }) }).click()
+  const sheet = page.getByRole('dialog', { name: t('addFood') })
+  await expect(sheet).toBeVisible()
+  const layer = page.locator('.ripple-layer')
+  await expect(layer).toBeAttached()
+  const ripple = await layer.first().evaluate((el) => Number(getComputedStyle(el).zIndex) || 0)
+  const backdrop = await sheet.evaluate((el) => {
+    for (let n: Element | null = el; n; n = n.parentElement) {
+      const level = Number(getComputedStyle(n).zIndex)
+      if (level) return level
+    }
+    return 0
+  })
+  expect(ripple).toBeLessThan(backdrop)
+})
+
+test('an amount typed before the food starts the amount page on it, in grams', async ({ signedIn: page }) => {
+  const sheet = await openAddFood(page)
+  await sheet.getByRole('searchbox').fill('2 כפות חומוס')
+  await sheet
+    .getByRole('button', { name: new RegExp(`^${HUMMUS.name}`) })
+    .first()
+    .click()
+  await expect(sheet.getByRole('textbox', { name: t('grams') })).toHaveValue('30')
+  await sheet.getByRole('button', { name: t('add'), exact: true }).click()
+  await expect(sheet.getByRole('button', { name: `${t('editEntry')}: ${HUMMUS.name}` })).toContainText('75')
+})

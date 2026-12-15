@@ -1,0 +1,46 @@
+import { describe, expect, it } from 'vite-plus/test'
+import { parseAmountQuery, wantedGrams } from './amountQuery'
+
+describe('parseAmountQuery', () => {
+  it.each([
+    ['2 כפות טחינה', 'טחינה', 2, 'tbsp'],
+    ['כפית סוכר', 'סוכר', 1, 'tsp'],
+    ['חצי כוס אורז', 'אורז', 0.5, 'cup'],
+    ['חופן שקדים', 'שקדים', 1, 'handful'],
+    ['150 גרם חזה עוף', 'חזה עוף', 150, 'g'],
+    ['150g rice', 'rice', 150, 'g'],
+    ['2כפות שמן זית', 'שמן זית', 2, 'tbsp'],
+    ['1/2 cup of oats', 'oats', 0.5, 'cup'],
+    ['1½ כוסות חלב', 'חלב', 1.5, 'cup'],
+    ['2 ביצים', 'ביצים', 2, null],
+    ['two eggs', 'eggs', 2, null],
+  ])('%s', (q, term, count, unit) => {
+    expect(parseAmountQuery(q)).toEqual({ term, want: { count, unit } })
+  })
+
+  it.each(['טחינה', 'a banana', '7290000000012', '2 כפות', 'apple pie'])('no amount in %s', (q) => {
+    expect(parseAmountQuery(q)).toBeNull()
+  })
+})
+
+describe('wantedGrams', () => {
+  const tahini = [
+    { label: 'כפית', grams: 5 },
+    { label: 'כף', grams: 18 },
+  ]
+  it("uses the food's own tablespoon", () => {
+    expect(wantedGrams({ count: 2, unit: 'tbsp' }, tahini, 100, 'he')).toEqual({ grams: 36, portion: tahini[1] })
+  })
+  it('falls back to a typical one', () => {
+    expect(wantedGrams({ count: 2, unit: 'cup' }, tahini, 100, 'he')).toEqual({
+      grams: 480,
+      portion: { label: 'כוס', grams: 240 },
+    })
+  })
+  it('counts a bare number in the food portion, or as grams when large', () => {
+    const egg = [{ label: 'ביצה', grams: 55 }]
+    expect(wantedGrams({ count: 2, unit: null }, egg, 55, 'he')).toEqual({ grams: 110, portion: egg[0] })
+    expect(wantedGrams({ count: 200, unit: null }, egg, 55, 'he')).toEqual({ grams: 200, portion: null })
+    expect(wantedGrams({ count: 150, unit: 'g' }, [], 100, 'he')).toEqual({ grams: 150, portion: null })
+  })
+})

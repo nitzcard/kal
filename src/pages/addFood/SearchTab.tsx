@@ -8,6 +8,7 @@ import { searchOff, type OffProduct } from '../../lib/off'
 import { isLink } from '../../lib/pageFood'
 import { searchTzameret, type TzFood } from '../../lib/tzameret'
 import { canScan } from '../../lib/barcode'
+import { parseAmountQuery, type WantedAmount } from '../../lib/amountQuery'
 import type { Meal } from '../../types'
 import { Icon } from '../../components/ui'
 import { SearchField } from '../../components/Field'
@@ -37,8 +38,8 @@ export function SearchTab({
   counts: ReadonlyMap<string, number>
   banner: ReactNode
   onAdd: (i: NewFood) => void
-  /** Opens the amount page for a food with values per 100 g. */
-  onPick: (food: Per100) => void
+  /** Opens the amount page for a food with values per 100 g, on the amount typed before the food ("2 כפות"). */
+  onPick: (food: Per100, want?: WantedAmount) => void
   /** Opens the amount page for a history food without a known weight, counted in its own portion. */
   onCount: (food: HistoryFood) => void
   onDescribe: (text: string) => void
@@ -55,9 +56,15 @@ export function SearchTab({
   /** The term Open Food Facts was last asked about, so the typing-pause search doesn't ask again. */
   const asked = useRef('')
 
+  // "2 כפות טחינה": the food is searched alone, and the amount page starts on the amount.
+  const amount = parseAmountQuery(q)
+  const want = amount?.want
+  const food = amount?.term ?? q
+  const pick = (f: Per100) => onPick(f, want)
+
   const local: Per100[] = useMemo(
     () =>
-      searchFoods(q).map((f) => ({
+      searchFoods(food).map((f) => ({
         key: f.id,
         name: lang === 'he' ? f.he : f.en,
         kcal: f.kcal,
@@ -70,11 +77,11 @@ export function SearchTab({
         tzCode: f.tzCode,
         portions: f.unit && [{ label: f.unit[lang === 'he' ? 1 : 0], grams: f.serving }],
       })),
-    [q, lang],
+    [food, lang],
   )
 
-  const mine = foods.filter((f) => matchesFood(f.name, q))
-  const history = useHistory(q, meal)
+  const mine = foods.filter((f) => matchesFood(f.name, food))
+  const history = useHistory(food, meal)
 
   const reset = (next: string) => {
     abort.current?.abort()
@@ -87,7 +94,7 @@ export function SearchTab({
 
   // Tzameret is fast and covers plain and Israeli foods, so it runs on every typing pause; a failure shows a short note.
   const link = isLink(q)
-  const tzTerm = link ? '' : q.trim()
+  const tzTerm = link ? '' : food.trim()
   const tz = tzFound.term === tzTerm ? tzFound.rows : []
   const tzFailed = tzFound.term === tzTerm && tzFound.failed === true
   useEffect(() => {
@@ -111,7 +118,7 @@ export function SearchTab({
   useEffect(() => () => abort.current?.abort(), [])
 
   /** Open Food Facts, on every typing pause and on Enter; the other sources answer on their own. */
-  const runOnline = async (term = q.trim()) => {
+  const runOnline = async (term = food.trim()) => {
     if (!term) return
     abort.current?.abort()
     const ctrl = new AbortController()
@@ -133,10 +140,10 @@ export function SearchTab({
   }
 
   // Open Food Facts is searched once typing pauses. A barcode waits until it is long enough.
-  const term = q.trim()
+  const term = food.trim()
   const auto = !link && term.length >= 2 && !/^\d{1,7}$/.test(term)
   const pending = auto ? term : ''
-  const searchPaused = useEffectEvent(() => asked.current !== q.trim() && void runOnline())
+  const searchPaused = useEffectEvent(() => asked.current !== food.trim() && void runOnline())
   useEffect(() => {
     const timer = pending ? setTimeout(searchPaused, AUTO_SEARCH_MS) : undefined
     return () => clearTimeout(timer)
@@ -195,8 +202,8 @@ export function SearchTab({
       <div className="food-list">
         {link && (
           <LinkResult
-            key={term}
-            url={term}
+            key={q.trim()}
+            url={q.trim()}
             counts={counts}
             onPick={onPick}
             onAdd={(i) => {
@@ -211,7 +218,7 @@ export function SearchTab({
             rows={history.rows}
             onHide={history.hide}
             counts={counts}
-            onPick={onPick}
+            onPick={pick}
             onCount={onCount}
             onAdd={(i) => {
               onAdd(i)
@@ -223,15 +230,15 @@ export function SearchTab({
           <MyFoods
             rows={mine}
             counts={counts}
-            onPick={onPick}
+            onPick={pick}
             onAdd={(i) => {
               onAdd(i)
               reset('')
             }}
           />
         )}
-        {local.length > 0 && <ResultList title={t('builtIn')} rows={local} counts={counts} onPick={onPick} />}
-        {tzRows.length > 0 && <ResultList title={t('tzameret')} rows={tzRows} counts={counts} onPick={onPick} />}
+        {local.length > 0 && <ResultList title={t('builtIn')} rows={local} counts={counts} onPick={pick} />}
+        {tzRows.length > 0 && <ResultList title={t('tzameret')} rows={tzRows} counts={counts} onPick={pick} />}
         {tzFailed && <p className="muted small">{t('tzameretFailed')}</p>}
         {/* An empty Open Food Facts answer hides the section: the other sources already show what was found. */}
         {(busy || error || onlineRows.length > 0) && (
@@ -252,7 +259,7 @@ export function SearchTab({
                 {error}
               </p>
             )}
-            {onlineRows.length > 0 && <ResultList rows={onlineRows} counts={counts} onPick={onPick} />}
+            {onlineRows.length > 0 && <ResultList rows={onlineRows} counts={counts} onPick={pick} />}
           </div>
         )}
         {auto &&
