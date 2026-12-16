@@ -1,3 +1,4 @@
+import type { Page } from '@playwright/test'
 import { addHummus, EGGS, expect, HUMMUS, openAddFood, t, test } from './fixtures'
 
 test('search a food, add it, and see it in the diary', async ({ signedIn: page }) => {
@@ -169,8 +170,8 @@ test('a search result opens the amount as its own page; back returns to the resu
   await expect(sheet.getByRole('button', { name: new RegExp(`^${HUMMUS.name}`) }).first()).toBeVisible()
 })
 
-test('a meal opens Add food over its own ripple, not under it', async ({ signedIn: page }) => {
-  // Ripples play 20× slower here, so this one is still there to check on a slow runner.
+/** Ripples play 20× slower, so a check still finds one on a slow runner. */
+async function slowRipples(page: Page) {
   await page.evaluate(() => {
     // oxlint-disable-next-line typescript/unbound-method -- called below with the element as `this`
     const animate = Element.prototype.animate
@@ -180,6 +181,10 @@ test('a meal opens Add food over its own ripple, not under it', async ({ signedI
       return run
     }
   })
+}
+
+test('a meal opens Add food over its own ripple, not under it', async ({ signedIn: page }) => {
+  await slowRipples(page)
   await page.getByRole('button', { name: t('addToMeal', { meal: t('breakfast') }) }).click()
   const sheet = page.getByRole('dialog', { name: t('addFood') })
   await expect(sheet).toBeVisible()
@@ -197,6 +202,7 @@ test('a meal opens Add food over its own ripple, not under it', async ({ signedI
 })
 
 test("a ripple stays under the control's content and moves with it", async ({ signedIn: page }) => {
+  await slowRipples(page)
   const head = page.getByRole('button', { name: t('addToMeal', { meal: t('breakfast') }) })
   const box = (await head.boundingBox())!
   const at = {
@@ -209,23 +215,25 @@ test("a ripple stays under the control's content and moves with it", async ({ si
     height: 1,
     pressure: 0.5,
   }
-  const layer = head.locator('.ripple-layer')
-  // Held: the ripple plays, Add food does not open yet. Again if the diary was still redrawing the row.
+  // Held: the ripple plays, Add food does not open yet. Again if the diary redrew the row meanwhile.
   await expect(async () => {
     await head.dispatchEvent('pointercancel', at)
     await head.dispatchEvent('pointerdown', { ...at, clientX: box.x + 20, clientY: box.y + box.height / 2 })
-    await expect(layer).toBeAttached({ timeout: 300 })
+    await page.evaluate(() => scrollBy(0, 60))
+    const seen = await head.evaluate((el) => {
+      const layer = el.querySelector('.ripple-layer')
+      if (!layer) return 'no ripple'
+      const [a, b] = [layer.getBoundingClientRect(), el.getBoundingClientRect()]
+      return [
+        // Under the control's content (its plus circle, its text): the control is its own layer, the ripple below it.
+        getComputedStyle(el).isolation,
+        getComputedStyle(layer).zIndex,
+        // Scrolled with its control (#9).
+        a.top === b.top && a.left === b.left && a.width === b.width && a.height === b.height,
+      ]
+    })
+    expect(seen).toEqual(['isolate', '-1', true])
   }).toPass()
-  // Under the control's content (its plus circle, its text): the control is its own layer and the ripple sits below.
-  const layers = await head.evaluate((el) => [
-    getComputedStyle(el).isolation,
-    getComputedStyle(el.querySelector('.ripple-layer')!).zIndex,
-  ])
-  expect(layers).toEqual(['isolate', '-1'])
-  // Scrolling carries the ripple with its control (#9).
-  await page.evaluate(() => scrollBy(0, 60))
-  const [a, b] = await Promise.all([layer.boundingBox(), head.boundingBox()])
-  expect(a).toEqual(b)
 })
 
 test('an amount typed before the food starts the amount page on it, in grams', async ({ signedIn: page }) => {
