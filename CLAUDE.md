@@ -25,6 +25,7 @@ Nothing red reaches `main`. Run `npm install` first in a fresh clone: it install
 - It is a phone screen used with one thumb: keep rows compact, don't add hint text or spacing the screen can do without
 - Vertical space is very important, most of all while the keyboard is open or an input is focused: keep layouts compact, never squeeze results or key data, and prefer dense controls (chips, icons) over full-width rows
 - One-handed use: popups (sheets, calendars) open from the bottom of the screen, where the thumb reaches, never as a bubble near the top. Use `Sheet`, or the `pop-bottom` class on a `Popover`. Exceptions: a select opens right at its button (the list drops under it, or above when there is no room), and the (i) explanation is a modal in the middle of the screen (`InfoTip`)
+- Native app, not a web page: keep placement and behaviour consistent across screens, the same on phone and desktop (e.g. toasts always in one anchored spot, dismissed on navigation)
 - Everything a person presses, picks or types into is react-aria-components, through the wrappers in `src/components/`
 
 ## Git
