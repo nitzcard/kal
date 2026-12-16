@@ -812,6 +812,7 @@ textarea:focus {
   width: 100%;
   min-height: 48px;
   padding-inline: 4px 0;
+  border-radius: var(--radius-sm);
   border: 0;
   background: none;
   color: inherit;
@@ -1540,28 +1541,31 @@ textarea::placeholder {
 :where(button, a, [role='button'], [role='option'])[data-pressed] {
   background-image: linear-gradient(color-mix(in srgb, currentColor 12%, transparent) 0 0);
 }
-/* Ripple (components/ripple.ts): a layer over the control, clipped to its box, so it plays on even when the press
-   removes the control (a row's trash). Its z-index (set in ripple.ts) is the control's own level, so a sheet the press
-   opens covers it. */
+/* Ripple (components/ripple.ts). Every control is its own stacking context, so the ripple's layer (z-index -1) sits
+   above the control's background and under everything it shows: text, icons, an inner circle never get covered or
+   tinted. The layer is inside the control, so it scrolls with it. Zero specificity: a control's own position wins. */
+:where(button, [role='tab'], [role='option']) {
+  position: relative;
+  isolation: isolate;
+}
 .ripple-layer {
-  position: fixed;
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
   overflow: hidden;
   pointer-events: none;
+}
+/* The control went away mid-press (a row's trash): the ripple finishes where it was, at the control's own level. */
+.ripple-layer.left-behind {
+  position: fixed;
+  inset: auto;
 }
 .ripple {
   position: absolute;
   border-radius: 50%;
-  background: currentColor;
-  opacity: 0.22;
+  opacity: 0;
   pointer-events: none;
-  transform: translate(-50%, -50%) scale(0);
-  animation: ripple 0.55s ease-out forwards;
-}
-@keyframes ripple {
-  to {
-    transform: translate(-50%, -50%) scale(1);
-    opacity: 0;
-  }
 }
 :where(button, a)[data-disabled] {
   cursor: not-allowed;

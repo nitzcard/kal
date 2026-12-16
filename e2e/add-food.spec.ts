@@ -143,7 +143,7 @@ test("a lit history row keeps its pencil's circle, and its trash ripples as the 
     })
   await expect.poll(shades).toEqual([true, true])
 
-  // The ripple is drawn over the button, not inside it, so it plays on after the row is gone.
+  // The ripple is drawn inside the button; when the press removes the row, it finishes where the button was.
   await expect(page.locator('.ripple-layer')).toHaveCount(0) // earlier presses' ripples have run out
   await row.getByRole('button', { name: t('removeFromHistory') }).click()
   await expect(page.locator('.ripple-layer')).toBeAttached()
@@ -184,6 +184,38 @@ test('a meal opens Add food over its own ripple, not under it', async ({ signedI
     return 0
   })
   expect(ripple).toBeLessThan(backdrop)
+})
+
+test("a ripple stays under the control's content and moves with it", async ({ signedIn: page }) => {
+  const head = page.getByRole('button', { name: t('addToMeal', { meal: t('breakfast') }) })
+  const box = (await head.boundingBox())!
+  const at = {
+    pointerId: 1,
+    pointerType: 'mouse',
+    isPrimary: true,
+    button: 0,
+    buttons: 1,
+    width: 1,
+    height: 1,
+    pressure: 0.5,
+  }
+  const layer = head.locator('.ripple-layer')
+  // Held: the ripple plays, Add food does not open yet. Again if the diary was still redrawing the row.
+  await expect(async () => {
+    await head.dispatchEvent('pointercancel', at)
+    await head.dispatchEvent('pointerdown', { ...at, clientX: box.x + 20, clientY: box.y + box.height / 2 })
+    await expect(layer).toBeAttached({ timeout: 300 })
+  }).toPass()
+  // Under the control's content (its plus circle, its text): the control is its own layer and the ripple sits below.
+  const layers = await head.evaluate((el) => [
+    getComputedStyle(el).isolation,
+    getComputedStyle(el.querySelector('.ripple-layer')!).zIndex,
+  ])
+  expect(layers).toEqual(['isolate', '-1'])
+  // Scrolling carries the ripple with its control (#9).
+  await page.evaluate(() => scrollBy(0, 60))
+  const [a, b] = await Promise.all([layer.boundingBox(), head.boundingBox()])
+  expect(a).toEqual(b)
 })
 
 test('an amount typed before the food starts the amount page on it, in grams', async ({ signedIn: page }) => {
