@@ -1,6 +1,7 @@
-import { useRef, useState, type PointerEvent, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react'
 import { Dialog, Heading, Modal, ModalOverlay } from 'react-aria-components'
 import { useT } from '../lib/i18n'
+import { toastQueue } from '../lib/toast'
 import { Button } from './Button'
 import { Icon } from './ui'
 import s from './Sheet.module.css'
@@ -28,6 +29,10 @@ export function Sheet({
   const [dy, setDy] = useState(0)
   const [dragging, setDragging] = useState(false)
   const start = useRef<{ y: number; time: number } | null>(null)
+  // Opening a sheet moves on from what the page last said: its toast (e.g. Undo for a deleted food) goes.
+  useEffect(() => {
+    if (open) toastQueue.clear()
+  }, [open])
   const down = (e: PointerEvent) => {
     if (e.target instanceof Element && e.target.closest('button')) return
     start.current = { y: e.clientY, time: e.timeStamp }

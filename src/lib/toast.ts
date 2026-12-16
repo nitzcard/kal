@@ -5,7 +5,7 @@ interface ToastAction {
   run: () => void
 }
 
-interface ToastMessage {
+export interface ToastMessage {
   text: string
   actions: ToastAction[]
 }

@@ -8,7 +8,7 @@ import { navigate, parseRoute, TABS, tabPath, upgradeOldHash, type Tab } from '.
 import { focusPageTitle } from './lib/screenFocus'
 import { keepShownDay, restoreShownDay } from './lib/shownDay'
 import { justUpdated } from './lib/updates'
-import { toast } from './lib/toast'
+import { toast, toastQueue } from './lib/toast'
 import { Icon } from './components/ui'
 import { ErrorBoundary } from './components/ErrorBoundary'
 import { Toaster } from './components/Toast'
@@ -87,11 +87,12 @@ export default function App() {
 
   const setTab = (next: Tab) => navigate(tabPath(next))
 
-  // A new page starts at its top, with focus on its title. Not on first load.
+  // A new page starts at its top, with focus on its title, and the last page's toast goes with it. Not on first load.
   const lastTab = useRef(tab)
   useEffect(() => {
     if (lastTab.current === tab) return
     lastTab.current = tab
+    toastQueue.clear()
     const app = document.querySelector('.app')
     if (app) app.scrollTop = 0
     focusPageTitle()

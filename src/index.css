@@ -1425,21 +1425,41 @@ textarea::placeholder {
 }
 /* ---------- toast ---------- */
 /* One compact line in the app's colours turned inside out (dark on the light theme, light on the dark), so it reads
-   over any screen. It sits above sheets, and on a phone it keeps clear of the round + button's column. */
+   over any screen. Like a phone app's snackbar it has one place: at the bottom, centred, just above the nav; the round
+   buttons in that corner lift to make room while it shows (--toast-h, src/components/Toast.tsx). Over a sheet, where
+   the nav is covered, it sits just above the sheet's bottom button; with the keyboard it rests right on top of it. */
 .toast-region {
   position: fixed;
   z-index: 55;
   inset-inline: 16px;
-  bottom: calc(var(--nav-h) + 28px + env(safe-area-inset-bottom));
+  bottom: calc(var(--nav-h) + 26px + env(safe-area-inset-bottom));
   display: flex;
   justify-content: center;
   pointer-events: none;
 }
 @media (max-width: 899px) {
-  :root:has(.fab) .toast-region {
-    left: 16px;
-    right: calc(max(20px, calc((100vw - 680px) / 2 + 20px)) + 72px);
+  :root:has([role='dialog']) .toast-region {
+    bottom: calc(var(--nav-h) + 16px + env(safe-area-inset-bottom));
   }
+  :is(.fab, .quick) {
+    transition: translate 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  :root[style*='--toast-h'] :is(.fab, .quick) {
+    translate: 0 calc(-1 * (var(--toast-h) + 10px));
+  }
+}
+/* The visible area above the keyboard (src/lib/keyboard.ts): iOS keeps the page full height under it, and Edge on
+   Android leaves a strip, so the bottom of the page isn't the top of the keyboard. One line, to take little room. */
+:root[data-keyboard] .toast-region {
+  inset-inline: 16px;
+  bottom: auto;
+  top: calc(var(--vv-top, 0px) + var(--vvh, 100dvh) - 8px);
+  transform: translateY(-100%);
+}
+:root[data-keyboard] .toast > :first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .toast {
   --toast-accent: #dcbcf9;
