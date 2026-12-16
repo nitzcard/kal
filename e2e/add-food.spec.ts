@@ -170,19 +170,29 @@ test('a search result opens the amount as its own page; back returns to the resu
 })
 
 test('a meal opens Add food over its own ripple, not under it', async ({ signedIn: page }) => {
+  // Ripples play 20× slower here, so this one is still there to check on a slow runner.
+  await page.evaluate(() => {
+    // oxlint-disable-next-line typescript/unbound-method -- called below with the element as `this`
+    const animate = Element.prototype.animate
+    Element.prototype.animate = function (this: Element, ...args) {
+      const run = animate.apply(this, args)
+      run.playbackRate = 0.05
+      return run
+    }
+  })
   await page.getByRole('button', { name: t('addToMeal', { meal: t('breakfast') }) }).click()
   const sheet = page.getByRole('dialog', { name: t('addFood') })
   await expect(sheet).toBeVisible()
   const layer = page.locator('.ripple-layer')
   await expect(layer).toBeAttached()
-  const ripple = await layer.first().evaluate((el) => Number(getComputedStyle(el).zIndex) || 0)
-  const backdrop = await sheet.evaluate((el) => {
-    for (let n: Element | null = el; n; n = n.parentElement) {
-      const level = Number(getComputedStyle(n).zIndex)
-      if (level) return level
-    }
-    return 0
-  })
+  // The layer each is drawn in: the highest z-index among it and its ancestors.
+  const level = (el: Element) => {
+    let z = 0
+    for (let n: Element | null = el; n; n = n.parentElement) z = Math.max(z, Number(getComputedStyle(n).zIndex) || 0)
+    return z
+  }
+  const ripple = await layer.first().evaluate(level)
+  const backdrop = await sheet.evaluate(level)
   expect(ripple).toBeLessThan(backdrop)
 })
 
