@@ -232,7 +232,49 @@ export function pickBest(candidates: Candidate[], max = MAX_PER_TOPIC): Candidat
   })
 }
 
-/* ---------- free AI summary (Pollinations) ---------- */
+/* ---------- free AI summary ---------- */
+
+/** One OpenAI-compatible chat service the job can ask for a card. */
+export type AiProvider = { name: string; url: string; model: string; key?: string; jsonMode: boolean }
+
+/**
+ * The services to ask, in order. Pollinations' anonymous endpoint (text.pollinations.ai) stopped answering in
+ * December 2026: it now needs a key, and the job had kept every study bare without saying why. The job now asks
+ * Cloudflare Workers AI first (free daily allowance, with the Cloudflare token deploy.yml already uses; it needs the
+ * token's "Workers AI: Read" permission), then Pollinations with a key when the secret POLLINATIONS_KEY is set.
+ */
+export function aiProviders(env: Record<string, string | undefined>): AiProvider[] {
+  const out: AiProvider[] = []
+  const account = env['CLOUDFLARE_ACCOUNT_ID']
+  const token = env['CLOUDFLARE_API_TOKEN']
+  if (account && token) {
+    out.push({
+      name: 'Workers AI',
+      url: `https://api.cloudflare.com/client/v4/accounts/${account}/ai/v1/chat/completions`,
+      model: env['RESEARCH_CF_MODEL'] || '@cf/meta/llama-3.3-70b-instruct-fp8-fast',
+      key: token,
+      jsonMode: false,
+    })
+  }
+  const pollinations = env['POLLINATIONS_KEY']
+  if (pollinations) {
+    out.push({
+      name: 'Pollinations',
+      url: 'https://gen.pollinations.ai/v1/chat/completions',
+      model: env['RESEARCH_POLLINATIONS_MODEL'] || 'openai',
+      key: pollinations,
+      jsonMode: true,
+    })
+  }
+  return out
+}
+
+/** A refused request, for the job's log: the status and the start of the body, on one line, with no key in it. */
+export const aiRefusal = (provider: AiProvider, status: number, body: string) =>
+  `${provider.name} answered ${status}: ${body.replace(/\s+/g, ' ').trim().slice(0, 200)}`.replaceAll(
+    provider.key ?? '\u0000',
+    '***',
+  )
 
 export const SUMMARY_SYSTEM =
   'You explain nutrition, exercise and physiotherapy research to ordinary people. Use only the text you are given. ' +

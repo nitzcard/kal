@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vite-plus/test'
 import { researchPaperSchema, type ResearchCard } from '../src/schema.ts'
 import {
+  aiProviders,
+  aiRefusal,
   type Article,
   type Candidate,
   conclusionOf,
@@ -264,5 +266,29 @@ describe('storing', () => {
 
   it('lets only digits into the PMID list', () => {
     expect(pmidList(['1', '22', "3'); DROP TABLE research; --"])).toBe('1, 22')
+  })
+})
+
+describe('AI services for the research job', () => {
+  it('asks Workers AI with the Cloudflare secrets, then Pollinations only with a key', () => {
+    expect(aiProviders({})).toEqual([])
+    const both = aiProviders({ CLOUDFLARE_ACCOUNT_ID: 'acc', CLOUDFLARE_API_TOKEN: 'tok', POLLINATIONS_KEY: 'sk_x' })
+    expect(both.map((p) => p.name)).toEqual(['Workers AI', 'Pollinations'])
+    expect(both[0]?.url).toBe('https://api.cloudflare.com/client/v4/accounts/acc/ai/v1/chat/completions')
+    expect(both[0]?.key).toBe('tok')
+    // The old anonymous endpoint needs a key now and answered nothing: it is never used.
+    expect(both.some((p) => p.url.includes('text.pollinations.ai'))).toBe(false)
+    expect(aiProviders({ POLLINATIONS_KEY: 'sk_x' }).map((p) => p.url)).toEqual([
+      'https://gen.pollinations.ai/v1/chat/completions',
+    ])
+  })
+
+  it('logs why a service refused, on one line, without the key', () => {
+    const [p] = aiProviders({ CLOUDFLARE_ACCOUNT_ID: 'acc', CLOUDFLARE_API_TOKEN: 'secret-token' })
+    if (!p) throw new Error('no provider')
+    expect(aiRefusal(p, 401, '{"error":\n "bad token secret-token"}')).toBe(
+      'Workers AI answered 401: {"error": "bad token ***"}',
+    )
+    expect(aiRefusal(p, 500, 'x'.repeat(500)).length).toBeLessThan(240)
   })
 })

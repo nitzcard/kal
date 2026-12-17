@@ -1,6 +1,6 @@
-# Every day: find new nutrition, gym and physiotherapy studies on PubMed, keep only strong ones, summarize them with the
-# free Pollinations AI and store them in D1 for the Research page (scripts/research.ts). No paid AI, no API keys beyond
-# the Cloudflare secrets deploy.yml already uses. Run it by hand from the Actions tab (e.g. 14 days to fill the page).
+# Every day: find new nutrition, gym and physiotherapy studies on PubMed, keep only strong ones, summarize them with
+# Cloudflare Workers AI's free allowance (the Cloudflare secrets deploy.yml already uses; the token needs Workers AI: Read)
+# and store them in D1 for the Research page (scripts/research.ts). Run it by hand from the Actions tab (e.g. 14 days to fill the page).
 name: Research
 
 on:
@@ -39,3 +39,5 @@ jobs:
           DAYS: ${{ inputs.days || '3' }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          # Optional second AI: a Pollinations secret key (sk_…) from enter.pollinations.ai.
+          POLLINATIONS_KEY: ${{ secrets.POLLINATIONS_KEY }}

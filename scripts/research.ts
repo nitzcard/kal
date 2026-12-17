@@ -1,7 +1,7 @@
 /**
  * The daily research job: finds new nutrition, training and physiotherapy studies on PubMed, keeps only strong ones
- * (scripts/researchLib.ts), summarizes them with the free Pollinations AI, and stores them in D1 for the Research
- * page. Runs every day from .github/workflows/research.yml; no paid AI and no API keys.
+ * (scripts/researchLib.ts), summarizes them with a free AI (Cloudflare Workers AI, or Pollinations with a key), and stores them in D1 for the Research
+ * page. Runs every day from .github/workflows/research.yml; no paid AI.
  *
  *   npm run research                 # last 3 days, into the deployed database
  *   npm run research -- --local      # into the local development database
@@ -22,6 +22,9 @@ import {
   type ResearchTopic,
 } from '../src/schema.ts'
 import {
+  aiProviders,
+  aiRefusal,
+  type AiProvider,
   evaluate,
   goodEnough,
   finishedSql,
@@ -53,9 +56,11 @@ const log = (line: string) => process.stdout.write(`${line}\n`)
 const EUTILS = 'https://eutils.ncbi.nlm.nih.gov/entrez/eutils'
 /** NCBI asks for at most 3 requests a second without an API key. */
 const NCBI_GAP_MS = 400
-const POLLINATIONS = 'https://text.pollinations.ai/openai'
-/** The free tier allows about one request at a time per IP; wait between studies and back off when it is busy. */
+const PROVIDERS = aiProviders(process.env)
+/** Free tiers allow about one request at a time; wait between studies and back off when a service is busy. */
 const AI_GAP_MS = 16_000
+/** A service that refused the key (401/403) or is gone is not asked again this run. */
+const deadProviders = new Set<string>()
 
 async function get(url: string, init?: RequestInit): Promise<Response> {
   for (let attempt = 0; ; attempt++) {
@@ -123,39 +128,53 @@ const aiSchema = z.object({
   choices: z.array(z.object({ message: z.object({ content: z.nullable(z.optional(z.string())) }) })),
 })
 
-async function summarize(c: Candidate): Promise<ResearchCard | null> {
-  /** After an unusable answer, the next try is told what was wrong. */
-  let fix = ''
-  for (let attempt = 0; attempt < 3; attempt++) {
-    try {
-      const res = await fetch(POLLINATIONS, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          model: 'openai',
-          messages: [
-            { role: 'system', content: SUMMARY_SYSTEM },
-            { role: 'user', content: summaryUser(c) + fix },
-          ],
-          response_format: { type: 'json_object' },
-        }),
-        signal: AbortSignal.timeout(90_000),
-      })
-      if (res.ok) {
-        const data = aiSchema.safeParse(await res.json())
-        const content = data.success ? (data.data.choices[0]?.message.content ?? '') : ''
-        const summary = parseCard(content)
-        if (summary) return summary
-        const problem = cardProblem(content)
-        log(`  AI answer not usable (attempt ${attempt + 1}): ${problem}`)
-        fix = `\n\nYour previous answer could not be used (${problem}). Answer again with complete JSON: every field in both "en" and "he", none empty, no double quote inside any text.`
-      } else if (res.status !== 429 && res.status !== 402 && res.status < 500) {
-        return null
-      }
-    } catch {
-      // Timeout or network: try again.
+/** One answer from one service: the text, or why there is none (logged). Busy: worth trying again later. */
+async function ask(p: AiProvider, user: string): Promise<{ content: string } | { problem: string; busy: boolean }> {
+  try {
+    const res = await fetch(p.url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...(p.key ? { Authorization: `Bearer ${p.key}` } : {}) },
+      body: JSON.stringify({
+        model: p.model,
+        messages: [
+          { role: 'system', content: SUMMARY_SYSTEM },
+          { role: 'user', content: user },
+        ],
+        max_tokens: 1500,
+        ...(p.jsonMode ? { response_format: { type: 'json_object' } } : {}),
+      }),
+      signal: AbortSignal.timeout(90_000),
+    })
+    if (!res.ok) {
+      const busy = res.status === 429 || res.status >= 500
+      if (!busy && res.status !== 402) deadProviders.add(p.name)
+      return { problem: aiRefusal(p, res.status, await res.text().catch(() => '')), busy }
     }
-    await sleep(AI_GAP_MS * (attempt + 1))
+    const data = aiSchema.safeParse(await res.json())
+    return { content: data.success ? (data.data.choices[0]?.message.content ?? '') : '' }
+  } catch (e) {
+    return { problem: `${p.name}: ${e instanceof Error ? e.message : String(e)}`, busy: true }
+  }
+}
+
+async function summarize(c: Candidate): Promise<ResearchCard | null> {
+  for (const p of PROVIDERS) {
+    /** After an unusable answer, the next try is told what was wrong. */
+    let fix = ''
+    for (let attempt = 0; attempt < 3 && !deadProviders.has(p.name); attempt++) {
+      if (attempt > 0) await sleep(AI_GAP_MS * attempt)
+      const answer = await ask(p, summaryUser(c) + fix)
+      if ('problem' in answer) {
+        log(`  ${answer.problem} (attempt ${attempt + 1})`)
+        if (!answer.busy) break
+        continue
+      }
+      const summary = parseCard(answer.content)
+      if (summary) return summary
+      const problem = cardProblem(answer.content)
+      log(`  ${p.name} answer not usable (attempt ${attempt + 1}): ${problem}`)
+      fix = `\n\nYour previous answer could not be used (${problem}). Answer again with complete JSON: every field in both "en" and "he", none empty, no double quote inside any text.`
+    }
   }
   return null
 }
@@ -200,6 +219,9 @@ async function mend() {
 }
 
 async function main() {
+  if (PROVIDERS.length === 0)
+    log('No AI service set up (CLOUDFLARE_* or POLLINATIONS_KEY): studies are stored without a card')
+  else log(`AI: ${PROVIDERS.map((p) => `${p.name} (${p.model})`).join(', ')}`)
   runSql(progressSql('find', 2, now()))
   const added = new Date().toISOString().slice(0, 10)
   const topicsOf = new Map<string, ResearchTopic[]>()
