@@ -270,16 +270,17 @@ describe('storing', () => {
 })
 
 describe('AI services for the research job', () => {
-  it('asks Workers AI with the Cloudflare secrets, then Pollinations only with a key', () => {
-    expect(aiProviders({})).toEqual([])
-    const both = aiProviders({ CLOUDFLARE_ACCOUNT_ID: 'acc', CLOUDFLARE_API_TOKEN: 'tok', POLLINATIONS_KEY: 'sk_x' })
-    expect(both.map((p) => p.name)).toEqual(['Workers AI', 'Pollinations'])
-    expect(both[0]?.url).toBe('https://api.cloudflare.com/client/v4/accounts/acc/ai/v1/chat/completions')
-    expect(both[0]?.key).toBe('tok')
-    // The old anonymous endpoint needs a key now and answered nothing: it is never used.
-    expect(both.some((p) => p.url.includes('text.pollinations.ai'))).toBe(false)
+  it('asks Workers AI with the Cloudflare secrets, Pollinations with a key, then the free endpoint', () => {
+    const free = 'https://text.pollinations.ai/openai'
+    expect(aiProviders({}).map((p) => p.url)).toEqual([free])
+    const all = aiProviders({ CLOUDFLARE_ACCOUNT_ID: 'acc', CLOUDFLARE_API_TOKEN: 'tok', POLLINATIONS_KEY: 'sk_x' })
+    expect(all.map((p) => p.name)).toEqual(['Workers AI', 'Pollinations', 'Pollinations free'])
+    expect(all[0]?.url).toBe('https://api.cloudflare.com/client/v4/accounts/acc/ai/v1/chat/completions')
+    expect(all[0]?.key).toBe('tok')
+    expect(all[2]?.key).toBeUndefined()
     expect(aiProviders({ POLLINATIONS_KEY: 'sk_x' }).map((p) => p.url)).toEqual([
       'https://gen.pollinations.ai/v1/chat/completions',
+      free,
     ])
   })
 

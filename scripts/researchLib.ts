@@ -238,10 +238,10 @@ export function pickBest(candidates: Candidate[], max = MAX_PER_TOPIC): Candidat
 export type AiProvider = { name: string; url: string; model: string; key?: string; jsonMode: boolean }
 
 /**
- * The services to ask, in order. Pollinations' anonymous endpoint (text.pollinations.ai) stopped answering in
- * December 2026: it now needs a key, and the job had kept every study bare without saying why. The job now asks
- * Cloudflare Workers AI first (free daily allowance, with the Cloudflare token deploy.yml already uses; it needs the
- * token's "Workers AI: Read" permission), then Pollinations with a key when the secret POLLINATIONS_KEY is set.
+ * The services to ask, in order. Pollinations' free keyless endpoint (text.pollinations.ai) stopped answering in
+ * December 2026, and the job had kept every study bare without saying why. The job now asks Cloudflare Workers AI
+ * first (free daily allowance, with the Cloudflare token deploy.yml already uses; it needs the token's "Workers AI:
+ * Read" permission), then Pollinations with a key when the secret POLLINATIONS_KEY is set, then the free endpoint.
  */
 export function aiProviders(env: Record<string, string | undefined>): AiProvider[] {
   const out: AiProvider[] = []
@@ -266,6 +266,9 @@ export function aiProviders(env: Record<string, string | undefined>): AiProvider
       jsonMode: true,
     })
   }
+  // Pollinations' free, keyless Classic API. Off since mid-December 2026 (Pollinations' own registry says it is
+  // switched off while Azure reviews its traffic); still asked last, so the job uses it again once it is back.
+  out.push({ name: 'Pollinations free', url: 'https://text.pollinations.ai/openai', model: 'openai', jsonMode: true })
   return out
 }
 
