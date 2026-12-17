@@ -39,7 +39,11 @@ export function ResultList({
                   <AddedCount n={counts.get(r.name)} />
                 </span>
                 <span className="muted small">
-                  {r.brand ? `${r.brand} · ` : ''}
+                  {r.brand && (
+                    <>
+                      <bdi>{r.brand}</bdi> ·{' '}
+                    </>
+                  )}
                   {n(r.kcal)} {t('kcal')} {t('per100')}
                 </span>
               </span>
@@ -90,7 +94,11 @@ export function MyFoods({
                   <AddedCount n={counts.get(f.name)} />
                 </span>
                 <span className="muted small">
-                  {f.amount ? `${f.amount} · ` : ''}
+                  {f.amount && (
+                    <>
+                      <bdi>{f.amount}</bdi> ·{' '}
+                    </>
+                  )}
                   {n(f.kcal)} {t('kcal')}
                 </span>
               </span>
@@ -156,7 +164,11 @@ export function HistoryList({
                     <AddedCount n={counts.get(e.name)} />
                   </span>
                   <span className="muted small">
-                    {e.amount ? `${e.amount} · ` : ''}
+                    {e.amount && (
+                      <>
+                        <bdi>{e.amount}</bdi> ·{' '}
+                      </>
+                    )}
                     {n(e.kcal)} {t('kcal')}
                   </span>
                 </span>

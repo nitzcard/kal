@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from '
 import { Dialog, Heading, Modal, ModalOverlay } from 'react-aria-components'
 import { useT } from '../lib/i18n'
 import { toastQueue } from '../lib/toast'
+import { useBackClose } from '../lib/backClose'
 import { Button } from './Button'
 import { Icon } from './ui'
 import s from './Sheet.module.css'
@@ -9,7 +10,7 @@ import s from './Sheet.module.css'
 /**
  * Bottom sheet (centered dialog on wide screens). React Aria moves focus in on
  * open, traps Tab, restores focus on close, hides the page behind it from
- * assistive tech, locks scroll, and closes on Escape or a backdrop tap.
+ * assistive tech, locks scroll, and closes on Escape, a backdrop tap, a swipe down or the phone's Back.
  */
 export function Sheet({
   open,
@@ -29,6 +30,7 @@ export function Sheet({
   const [dy, setDy] = useState(0)
   const [dragging, setDragging] = useState(false)
   const start = useRef<{ y: number; time: number } | null>(null)
+  useBackClose(open, onClose)
   // Opening a sheet moves on from what the page last said: its toast (e.g. Undo for a deleted food) goes.
   useEffect(() => {
     if (open) toastQueue.clear()

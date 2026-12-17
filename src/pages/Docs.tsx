@@ -52,7 +52,12 @@ export default function Docs({ path: name }: { path: string }) {
       <PageTitle>{path}</PageTitle>
       <Link href="/docs">← {t('docsTitle')}</Link>
       {/* Our own Markdown files, bundled with the app: not user input. */}
-      <article className={s.docs} dir="ltr" onClick={stayInApp} dangerouslySetInnerHTML={{ __html: html }} />
+      <article
+        className={`${s.docs} selectable`}
+        dir="ltr"
+        onClick={stayInApp}
+        dangerouslySetInnerHTML={{ __html: html }}
+      />
     </section>
   )
 }

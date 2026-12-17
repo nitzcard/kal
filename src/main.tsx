@@ -4,6 +4,7 @@ import './index.css'
 import App from './App.tsx'
 import { ErrorBoundary } from './components/ErrorBoundary.tsx'
 import { watchKeyboard } from './lib/keyboard'
+import { blockAppMenus } from './lib/contextMenu'
 import { reloadForUpdate, watchForUpdates } from './lib/updates'
 
 const root = document.getElementById('root')
@@ -18,6 +19,7 @@ createRoot(root).render(
 )
 
 watchKeyboard()
+blockAppMenus()
 
 // Offline shell (public/sw.js). Production only, so `vp dev` never serves stale files.
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {

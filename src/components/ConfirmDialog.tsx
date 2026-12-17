@@ -1,5 +1,6 @@
 import { Dialog, Heading, Modal, ModalOverlay } from 'react-aria-components'
 import { useT } from '../lib/i18n'
+import { useBackClose } from '../lib/backClose'
 import { Button } from './Button'
 import sheet from './Sheet.module.css'
 
@@ -13,6 +14,7 @@ export interface Question {
 /** "Are you sure?" before something that can't be undone. Focus starts on Cancel. */
 export function ConfirmDialog({ question, onClose }: { question: Question | null; onClose: () => void }) {
   const { t } = useT()
+  useBackClose(question !== null, onClose)
   return (
     <ModalOverlay isOpen={question !== null} onOpenChange={(o) => !o && onClose()} className={sheet.backdrop}>
       <Modal className={sheet.sheet}>

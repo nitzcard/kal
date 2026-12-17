@@ -98,6 +98,35 @@
 * {
   box-sizing: border-box;
 }
+/* A native app, not a web page: a long press on a control doesn't select its label, open the link callout or drag it,
+   and a quick second tap doesn't zoom. Text you type, and reading text (chat answers, studies, docs: .selectable),
+   can still be selected and copied. Pinch zoom stays. */
+html {
+  touch-action: manipulation;
+}
+body {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+input,
+textarea,
+[contenteditable='true'],
+.selectable {
+  -webkit-user-select: text;
+  user-select: text;
+  -webkit-touch-callout: default;
+}
+/* Controls inside reading text stay controls. */
+.selectable :is(button, [role='button'], [role='link']) {
+  -webkit-user-select: none;
+  user-select: none;
+}
+img,
+svg,
+a {
+  -webkit-user-drag: none;
+}
 html,
 body {
   height: 100%;
@@ -900,6 +929,7 @@ textarea:focus {
 }
 .entry-name {
   min-width: 0;
+  unicode-bidi: isolate; /* a Hebrew name in the English app (or the other way round) keeps its own order */
   font-weight: 500;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -976,6 +1006,7 @@ textarea:focus {
   display: flex;
   gap: 6px;
   overflow-x: auto;
+  overscroll-behavior-x: contain; /* scrolling to its end doesn't swipe the browser back a page */
   scrollbar-width: none;
 }
 .added-list::-webkit-scrollbar {
@@ -1008,6 +1039,7 @@ textarea:focus {
 }
 .added-name {
   min-width: 0;
+  unicode-bidi: isolate;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1117,7 +1149,7 @@ textarea:focus {
   transition: background 0.15s;
 }
 /* Hover and press light up the whole row, its icons included, never one part of it. */
-.saved-row:hover,
+/* React Aria's data-hovered is mouse-only, so a tap on a phone leaves no stuck :hover light behind. */
 .saved-row:has([data-hovered], [data-pressed]) {
   background: var(--surface-2);
 }
@@ -1131,7 +1163,7 @@ textarea:focus {
   background: none;
 }
 /* The pencil's circle stays visible on a lit row: a shade lighter than the row's own background. */
-.saved-row:is(:hover, :has([data-hovered], [data-pressed])) .icon-btn.circle {
+.saved-row:has([data-hovered], [data-pressed]) .icon-btn.circle {
   background: color-mix(in srgb, var(--accent) 16%, var(--surface-2));
 }
 .saved-row .entry[data-pressed] {
@@ -1650,6 +1682,7 @@ textarea::placeholder {
 .table-scroll {
   max-height: 260px;
   overflow: auto;
+  overscroll-behavior: contain;
 }
 .table-scroll table {
   width: 100%;
@@ -1703,6 +1736,7 @@ textarea::placeholder {
     border-radius: var(--radius-lg) var(--radius-lg) 0 0 !important;
     padding-bottom: env(safe-area-inset-bottom);
     overflow: auto;
+    overscroll-behavior: contain;
   }
   .pop-arrow {
     display: none;

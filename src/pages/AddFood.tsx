@@ -18,6 +18,7 @@ import { SearchTab } from './addFood/SearchTab'
 import type { NewFood, Per100 } from './addFood/food'
 import { PortionPicker, ServingPicker } from './addFood/pickers'
 import type { HistoryFood } from '../lib/history'
+import { useBackClose } from '../lib/backClose'
 
 type Mode = 'search' | 'ai' | 'manual'
 
@@ -130,6 +131,8 @@ export default function AddFood({
     setSearchKey((k) => k + 1)
   }
   const back = () => setStep(null)
+  // Back (the phone's button or gesture) on the amount page returns to the search, not out of Add food.
+  useBackClose(step !== null, back)
 
   return (
     <>

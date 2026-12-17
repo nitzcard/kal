@@ -1,4 +1,6 @@
 import { Button, Label, ListBox, ListBoxItem, Popover, Select as AriaSelect, SelectValue } from 'react-aria-components'
+import { useState } from 'react'
+import { useBackClose } from '../lib/backClose'
 import { Icon } from './ui'
 import { ripple } from './ripple'
 import s from './Select.module.css'
@@ -15,9 +17,13 @@ export function Select<T extends string>({
   options: readonly { value: T; label: string }[]
   onChange: (v: T) => void
 }) {
+  const [open, setOpen] = useState(false)
+  useBackClose(open, () => setOpen(false))
   return (
     <AriaSelect
       className="field"
+      isOpen={open}
+      onOpenChange={setOpen}
       value={value}
       onChange={(key) => {
         const picked = options.find((o) => o.value === key)

@@ -128,7 +128,7 @@ export function Chat({
 
   return (
     <div className={s.chat}>
-      <div className={s.log} aria-live="polite">
+      <div className={`${s.log} selectable`} aria-live="polite">
         {items.map((m, i) =>
           'tool' in m ? (
             <p key={i} className={`${s.note} muted small`}>

@@ -1,3 +1,4 @@
+import { afterHistoryMoves, layerDepth } from './backClose'
 import { oneOf } from './guards'
 
 export type Tab = 'diary' | 'weight' | 'stats' | 'research' | 'settings' | 'ask'
@@ -58,11 +59,18 @@ const safeDecode = (s: string) => {
   }
 }
 
-/** Opens a path inside the app without reloading it; App listens for `popstate`. */
+/**
+ * Opens a path inside the app without reloading it; App listens for `popstate`. Over an open sheet the new page takes
+ * the sheet's history entry (src/lib/backClose.ts), so Back from it returns to the page, not to a closed sheet.
+ */
 export function navigate(path: string) {
-  if (path === location.pathname + location.search + location.hash) return
-  history.pushState(null, '', path)
-  window.dispatchEvent(new PopStateEvent('popstate'))
+  // A sheet that just closed may still be taking its entry off: move once it has, or Back would land on the new page.
+  afterHistoryMoves(() => {
+    if (path === location.pathname + location.search + location.hash) return
+    if (layerDepth() > 0) history.replaceState(null, '', path)
+    else history.pushState(null, '', path)
+    window.dispatchEvent(new PopStateEvent('popstate'))
+  })
 }
 
 /** Turns an old `#/…` address into its path, in place (no new history entry). True when it did. */

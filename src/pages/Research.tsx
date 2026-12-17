@@ -250,7 +250,7 @@ export default function Research({ pmid = null }: { pmid?: string | null }) {
       ) : (
         <ul className={css.list}>
           {shown.map((p) => (
-            <li key={p.pmid} className={`card ${css.card}`}>
+            <li key={p.pmid} className={`card selectable ${css.card}`}>
               <p className="muted small">
                 <strong className={css.design}>{t(DESIGN_LABEL[p.design])}</strong> ·{' '}
                 {p.topics.map((k) => t(TOPIC_LABEL[k])).join(', ')} · {formatWithYear(p.date, lang)}

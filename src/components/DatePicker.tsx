@@ -15,6 +15,7 @@ import {
   Popover,
 } from 'react-aria-components'
 import { useT } from '../lib/i18n'
+import { useBackClose } from '../lib/backClose'
 import { Button } from './Button'
 import { Icon } from './ui'
 import s from './DatePicker.module.css'
@@ -76,9 +77,13 @@ export function DateField({
   max: string
   onChange: (v: string) => void
 }) {
+  const [open, setOpen] = useState(false)
+  useBackClose(open, () => setOpen(false))
   return (
     <DatePicker
       className="field"
+      isOpen={open}
+      onOpenChange={setOpen}
       value={parseDate(value)}
       maxValue={parseDate(max)}
       // Segments report null while incomplete, and may pass through out-of-range dates while typing.
@@ -122,6 +127,7 @@ export function DateButton({
   marked?: ReadonlySet<string>
 }) {
   const [open, setOpen] = useState(false)
+  useBackClose(open, () => setOpen(false))
   return (
     <DialogTrigger isOpen={open} onOpenChange={setOpen}>
       <Button className={className} aria-label={label}>

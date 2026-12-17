@@ -99,7 +99,12 @@ export default function App() {
   }, [tab])
 
   useEffect(() => {
-    const onMove = () => setRoute(parseRoute(location.pathname))
+    // Back closing a sheet (src/lib/backClose.ts) stays on the same page: keep the route so nothing re-renders.
+    const onMove = () =>
+      setRoute((was) => {
+        const now = parseRoute(location.pathname)
+        return now.tab === was.tab && now.study === was.study && now.docs === was.docs ? was : now
+      })
     // An old `#/…` link opened while the app is up becomes its path too.
     const onHash = () => upgradeOldHash() && onMove()
     window.addEventListener('popstate', onMove)

@@ -49,6 +49,7 @@
 .docs pre {
   padding: 10px 12px;
   overflow-x: auto;
+  overscroll-behavior-x: contain;
 }
 .docs pre code {
   padding: 0;
@@ -56,6 +57,7 @@
 .docs table {
   display: block;
   overflow-x: auto;
+  overscroll-behavior-x: contain;
   border-collapse: collapse;
   font-size: 0.85rem;
   line-height: 1.35;
