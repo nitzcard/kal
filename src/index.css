@@ -1914,12 +1914,18 @@ textarea::placeholder {
 :root[data-keyboard] .quick {
   display: none;
 }
+/* Wide screens: in the + button's column, in the empty space beside the side bar (never over it, where they hid
+   Settings in Hebrew), above the + where it is. */
 @media (min-width: 900px) {
   .quick,
   :root:has(.fab) .quick,
   .quick.above-input {
     bottom: 32px;
-    right: 24px;
+    right: auto;
+    inset-inline-start: calc(max(264px, calc(max(264px, calc((100vw - 680px) / 2 + 132px)) / 2 + 110px)) + 6px);
+  }
+  :root:has(.fab) .quick {
+    bottom: calc(32px + 60px + 12px);
   }
 }
 
