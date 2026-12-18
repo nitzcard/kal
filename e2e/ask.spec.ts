@@ -34,9 +34,7 @@ test('on a phone the keyboard hides the nav and the input rests on it', async ({
 
 test('a failed answer shows a plain message above the input, not under it', async ({ signedIn: page }) => {
   const long = 'שורה ארוכה של תשובה. '.repeat(120)
-  await page.route('https://text.pollinations.ai/**', (route) =>
-    route.fulfill({ json: { choices: [{ message: { content: long } }] } }),
-  )
+  await page.route('**/api/ai', (route) => route.fulfill({ json: { choices: [{ message: { content: long } }] } }))
   await page
     .getByRole('navigation')
     .getByRole('link', { name: t('askNav') })
@@ -45,7 +43,7 @@ test('a failed answer shows a plain message above the input, not under it', asyn
   await box.fill('איך היה היום?')
   await box.press('Enter')
   await expect(page.getByText(long.trim())).toBeVisible()
-  await page.route('https://text.pollinations.ai/**', (route) => route.abort('failed'))
+  await page.route('**/api/ai', (route) => route.abort('failed'))
   await box.fill('ומה עם מחר?')
   await box.press('Enter')
   const error = page.getByRole('alert')

@@ -33,7 +33,7 @@ async function mockOutside(page: Page) {
     return route.fulfill({ json: { result: { records: servings ? [] : [food] } } })
   })
   await page.route('https://*.openfoodfacts.org/**', (route) => route.fulfill({ json: { hits: [] } }))
-  await page.route('https://text.pollinations.ai/**', (route) => {
+  await page.route('**/api/ai', (route) => {
     const body = route.request().postData() ?? ''
     // The food estimate asks for JSON; the chat asks a question.
     const content =

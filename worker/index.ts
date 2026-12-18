@@ -17,6 +17,8 @@ import {
 } from '../src/schema'
 import type { DiaryResponse, ResearchResponse } from '../src/lib/apiContract'
 import type { PageFood } from '../src/lib/pageFood'
+import { freeChat, type AiBinding } from './ai'
+import { mendResearch } from './mend'
 import { pickLang, withPreview } from './share'
 import { publicUrl, readPage } from './page'
 import { authenticate, login, logout, register } from './auth'
@@ -41,6 +43,8 @@ export interface Env {
   GITHUB_TOKEN?: string
   /** `owner/name` of the repository whose research workflow the refresh starts (wrangler.jsonc `vars`). */
   GITHUB_REPO?: string
+  /** Workers AI (wrangler.jsonc `ai`): the app's free AI and the research mend, with no key. */
+  AI?: AiBinding
 }
 
 /** Least time between two refresh requests: the job takes many minutes, so a second press would only queue another. */
@@ -125,6 +129,11 @@ export async function handleApi(req: Request, env: Env): Promise<Response> {
     if (!user) return json({ error: 'unauthorized' }, 401)
 
     if (route === 'GET /api/diary') return json({ user, ...(await db.loadDiary(env.DB, user)) } satisfies DiaryResponse)
+
+    if (route === 'POST /api/ai') {
+      const raw: unknown = await req.json().catch(() => null)
+      return freeChat(env.AI, raw)
+    }
 
     if (route === 'POST /api/research/refresh') {
       if (!env.GITHUB_TOKEN || !env.GITHUB_REPO) return json({ error: 'not configured' }, 501)
@@ -289,5 +298,9 @@ export default {
     const study = /^\/research\/(\d{1,10})\/?$/.exec(new URL(req.url).pathname)
     if (study?.[1] && req.method === 'GET') return studyPage(req, env, study[1])
     return env.ASSETS.fetch(req)
+  },
+  // Every 15 minutes: give a card to a few studies stored without one (./mend).
+  async scheduled(_event, env, ctx) {
+    ctx.waitUntil(mendResearch(env).then(() => undefined))
   },
 } satisfies ExportedHandler<Env>

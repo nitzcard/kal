@@ -162,18 +162,20 @@ Add `--local` to any of these to work on the local development database (`npm ru
 
 The same provider and key answer the Insights chat.
 
-| Provider            | Key   | Photos | Notes                                                                                                                                               |
-| ------------------- | ----- | ------ | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Free (Pollinations) | none  | no     | ~1 estimate / 45 s per IP, less accurate                                                                                                            |
-| Claude (Anthropic)  | yours | yes    | default `claude-opus-5-5`; Sonnet 5.5 / Haiku 5.5 selectable (Haiku is far cheaper). Uses structured JSON output and server-side refusal fallbacks. |
-| OpenAI              | yours | yes    | model name editable (default `gpt-5-mini`)                                                                                                          |
-| Google Gemini       | yours | yes    | model name editable (default `gemini-2.5-flash`)                                                                                                    |
+| Provider           | Key   | Photos | Notes                                                                                                                                               |
+| ------------------ | ----- | ------ | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Free (Cloudflare)  | none  | no     | Workers AI (`@cf/meta/llama-3.3-70b-instruct-fp8-fast`) through Kal's own server, signed in only; daily limit, less accurate                        |
+| Claude (Anthropic) | yours | yes    | default `claude-opus-5-5`; Sonnet 5.5 / Haiku 5.5 selectable (Haiku is far cheaper). Uses structured JSON output and server-side refusal fallbacks. |
+| OpenAI             | yours | yes    | model name editable (default `gpt-5-mini`)                                                                                                          |
+| Google Gemini      | yours | yes    | model name editable (default `gemini-2.5-flash`)                                                                                                    |
 
 Keys are stored in `localStorage` (they never go to the Kal server) and sent straight from the browser to the provider. That's fine for a personal app; don't deploy it with a key baked in.
 
+The free provider is the only one that goes through Kal: `POST /api/ai` (`worker/ai.ts`, signed in) runs the prompt on Cloudflare Workers AI through the Worker's `AI` binding (`wrangler.jsonc`), billed to the Cloudflare account's free daily allowance, and answers in the OpenAI shape the app already reads (streamed for the chat). Used-up allowance or a busy model answers 429 and the app says the free AI is busy. It replaced Pollinations' free endpoint, which Pollinations switched off in December 2026 (every request answered 400 "Invalid model or alias: openai/gpt-6-luna:classic"). Locally (`npm run dev`, e2e) the binding isn't connected, since it needs a Cloudflare sign-in; set `KAL_REMOTE_AI=1` with a signed-in wrangler to use it in dev.
+
 ## Daily research job
 
-A study the free AI couldn't summarize that day (it was busy) is stored bare, and the page would show only the English abstract line. Every run therefore ends with a **mend** step (`scripts/research.ts`): it reads the stored studies that have no card (`UNCARDED_SQL`), fetches their abstracts from PubMed again, asks the AI once more and fills in the English and Hebrew card (or removes the study if it is rated low). So a bare study is fixed by the next daily run, or at once by **Fetch now**.
+A study the free AI couldn't summarize that day (it was busy) is stored bare, and the page would show only the English abstract line. Every run therefore ends with a **mend** step (`scripts/research.ts`): it reads the stored studies that have no card (`UNCARDED_SQL`), fetches their abstracts from PubMed again, asks the AI once more and fills in the English and Hebrew card (or removes the study if it is rated low). So a bare study is fixed by the next daily run, or at once by **Fetch now**. The Worker also mends on its own: a cron every 15 minutes (`wrangler.jsonc` `triggers`, `worker/mend.ts`) gives a card to up to 4 bare studies with the free AI binding, so studies are translated within hours even when the job's AI fails.
 
 Topics: nutrition, gym, and physio, which covers physiotherapy, sports injuries, rehabilitation, return to sport, muscle soreness and recovery.
 

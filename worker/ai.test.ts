@@ -1,0 +1,112 @@
+// @vitest-environment node
+import { describe, expect, it, vi } from 'vite-plus/test'
+import { freeChat, FREE_MODEL, MAX_PROMPT_CHARS, readMessages, type AiBinding } from './ai'
+import { mendResearch } from './mend'
+import { memoryD1 } from './test/memoryD1'
+
+type Run = (model: string, inputs: Record<string, unknown>) => Promise<unknown>
+const ai = (answer: (inputs: Record<string, unknown>) => unknown) => {
+  const run = vi.fn<Run>(async (_model, inputs) => answer(inputs))
+  const binding: AiBinding = { run }
+  return Object.assign(binding, { run })
+}
+
+const streamOf = (...lines: string[]) =>
+  new ReadableStream<Uint8Array>({
+    start(c) {
+      // Split mid-line, as the network does.
+      const all = new TextEncoder().encode(lines.join(''))
+      c.enqueue(all.slice(0, 7))
+      c.enqueue(all.slice(7))
+      c.close()
+    },
+  })
+
+describe('free AI (/api/ai)', () => {
+  it("takes the app's chat and estimate requests as plain text", () => {
+    expect(readMessages({ messages: [{ role: 'user', content: 'hi' }], stream: true })).toEqual({
+      messages: [{ role: 'user', content: 'hi' }],
+      stream: true,
+    })
+    const estimate = { messages: [{ role: 'user', content: [{ type: 'text', text: '2 eggs' }] }], model: 'free' }
+    expect(readMessages(estimate)?.messages).toEqual([{ role: 'user', content: '2 eggs' }])
+    expect(readMessages({ messages: [{ role: 'user', content: [{ type: 'image_url' }] }] })).toBeNull()
+    expect(readMessages({ messages: [] })).toBeNull()
+    expect(readMessages({ messages: [{ role: 'user', content: 'x'.repeat(MAX_PROMPT_CHARS + 1) }] })).toBeNull()
+  })
+
+  it('answers in the OpenAI shape the app reads', async () => {
+    const binding = ai(() => ({ response: '{"items":[]}' }))
+    const res = await freeChat(binding, { messages: [{ role: 'user', content: '2 eggs' }] })
+    expect(await res.json()).toEqual({
+      choices: [{ index: 0, message: { role: 'assistant', content: '{"items":[]}' } }],
+    })
+    expect(binding.run.mock.calls[0]?.[0]).toBe(FREE_MODEL)
+  })
+
+  it('streams Workers AI tokens as OpenAI chunks', async () => {
+    const binding = ai(() => streamOf('data: {"response":"שלו"}\n\n', 'data: {"response":"ם"}\n\n', 'data: [DONE]\n\n'))
+    const res = await freeChat(binding, { messages: [{ role: 'user', content: 'hi' }], stream: true })
+    expect(res.headers.get('Content-Type')).toBe('text/event-stream')
+    const text = await res.text()
+    const parts = text
+      .split('\n\n')
+      .filter((l) => l.startsWith('data: {'))
+      .map((l) => JSON.parse(l.slice(6)).choices[0].delta.content)
+    expect(parts.join('')).toBe('שלום')
+    expect(text.trimEnd().endsWith('data: [DONE]')).toBe(true)
+  })
+
+  it("says busy (429) when today's free allowance is used up", async () => {
+    const binding = ai(() => {
+      throw new Error('4006: you have used up your daily free allocation of 10,000 neurons')
+    })
+    const res = await freeChat(binding, { messages: [{ role: 'user', content: 'hi' }] })
+    expect(res.status).toBe(429)
+    expect((await freeChat(undefined, {})).status).toBe(503)
+  })
+})
+
+const CARD = {
+  quality: 'high',
+  en: { title: 'Protein helps', summary: 'Adults ate protein.', conclusion: 'More muscle.', why: 'Big review.' },
+  he: { title: 'חלבון עוזר', summary: 'מבוגרים אכלו חלבון.', conclusion: 'יותר שריר.', why: 'סקירה גדולה.' },
+}
+
+const XML = (pmid: string) => `<PubmedArticleSet><PubmedArticle><MedlineCitation><PMID Version="1">${pmid}</PMID>
+  <Article><Journal><JournalIssue><PubDate><Year>2026</Year></PubDate></JournalIssue><Title>J</Title></Journal>
+    <ArticleTitle>Protein and muscle: a meta-analysis.</ArticleTitle>
+    <Abstract><AbstractText>We pooled 20 trials with 900 participants. Protein helped.</AbstractText></Abstract>
+    <PublicationTypeList><PublicationType UI="D017418">Meta-Analysis</PublicationType></PublicationTypeList>
+  </Article></MedlineCitation></PubmedArticle></PubmedArticleSet>`
+
+describe('research mend (cron)', () => {
+  it('gives a bare stored study its English and Hebrew card', async () => {
+    const { d1, sqlite } = memoryD1()
+    const bare = {
+      pmid: '41000001',
+      added: '2026-12-17',
+      date: '2026-12-10',
+      title: 'Protein and muscle: a meta-analysis.',
+      journal: 'J',
+      design: 'meta',
+      topics: ['nutrition'],
+      studies: 20,
+      conclusion: 'Protein helped.',
+    }
+    sqlite
+      .prepare('INSERT INTO research (pmid, added, data) VALUES (?, ?, ?)')
+      .run(bare.pmid, bare.added, JSON.stringify(bare))
+    // The first answer is broken JSON; the second try is told why and works.
+    let calls = 0
+    const binding = ai(() => ({ response: calls++ === 0 ? '{"quality": "high", "en": {' : JSON.stringify(CARD) }))
+    const fetchPubmed = vi.fn<(pmids: string[]) => Promise<string>>(async () => XML(bare.pmid))
+    expect(await mendResearch({ DB: d1, AI: binding }, 4, fetchPubmed)).toBe(1)
+    expect(fetchPubmed).toHaveBeenCalledWith([bare.pmid])
+    const row = sqlite.prepare('SELECT data FROM research WHERE pmid = ?').get(bare.pmid)
+    expect(JSON.parse(String(row?.['data'])).card.he.title).toBe('חלבון עוזר')
+    // Nothing bare is left, so the next run asks nobody.
+    expect(await mendResearch({ DB: d1, AI: binding }, 4, fetchPubmed)).toBe(0)
+    expect(fetchPubmed).toHaveBeenCalledTimes(1)
+  })
+})

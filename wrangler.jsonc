@@ -1,5 +1,6 @@
 // Cloudflare Workers: the static app, plus a small API under /api/* that syncs the diary to D1 (SQLite).
-// AI calls still go straight from the browser with the user's own keys; those keys never reach the server.
+// AI calls with the user's own keys go straight from the browser; those keys never reach the server. The free AI is
+// Workers AI through this Worker (`/api/ai`, worker/ai.ts).
 // Sign-in is email + password, with accounts added by the owner (`npm run user`, README → "Server and sign-in").
 // Deploy: `npm run deploy` (or .github/workflows/deploy.yml on every push to main).
 {
@@ -22,5 +23,9 @@
   ],
   // The research refresh button starts this repository's Research workflow; it also needs the secret GITHUB_TOKEN.
   "vars": { "GITHUB_REPO": "nitzcard/kal" },
+  // The free AI (worker/ai.ts): the app's free provider and the research mend. No key: billed to the account's free daily allowance.
+  "ai": { "binding": "AI" },
+  // Every 15 minutes the Worker gives a card to a few studies stored without one (worker/mend.ts).
+  "triggers": { "crons": ["*/15 * * * *"] },
   "observability": { "enabled": true },
 }

@@ -13,6 +13,7 @@ import {
   readEnvelope,
   REQUEST_TIMEOUT_MS,
   type GeminiPart,
+  FREE_AI_URL,
 } from './core'
 
 export interface ChatMessage {
@@ -400,15 +401,7 @@ export async function askAi(
       text = await geminiChat(s, system, messages, agent, partial)
       break
     case 'free':
-      text = await openAiChat(
-        'https://text.pollinations.ai/openai',
-        undefined,
-        'openai',
-        system,
-        messages,
-        undefined,
-        partial,
-      )
+      text = await openAiChat(FREE_AI_URL, undefined, 'free', system, messages, undefined, partial)
       break
     default: {
       const unknown: never = s.provider

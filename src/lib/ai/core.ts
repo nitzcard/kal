@@ -26,6 +26,9 @@ export class AiError extends Error {
 /** Upper bound for one estimate request; slow models on photos can take a while. */
 export const REQUEST_TIMEOUT_MS = 90_000
 
+/** The free AI: Cloudflare Workers AI through Kal's own server (worker/ai.ts), for a signed-in user, no key. */
+export const FREE_AI_URL = '/api/ai'
+
 /** fetch with a hard timeout, mapping network failures to AiError. */
 export async function fetchWithTimeout(url: string, init: RequestInit): Promise<Response> {
   try {

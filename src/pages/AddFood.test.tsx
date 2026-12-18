@@ -10,7 +10,7 @@ beforeEach(() => {
   useStore.getState().setSettings({ lang: 'en', provider: 'free' })
   const item = { name: 'Granola', amount: '40 g', grams: 40, kcal: 180, protein_g: 4, carbs_g: 26, fat_g: 7 }
   vi.spyOn(globalThis, 'fetch').mockImplementation(async (url) =>
-    (typeof url === 'string' ? url : '').includes('pollinations')
+    (typeof url === 'string' ? url : '').includes('/api/ai')
       ? Response.json({ choices: [{ message: { content: JSON.stringify({ items: [item] }) } }] })
       : new Response(null, { status: 204 }),
   )

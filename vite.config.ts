@@ -141,11 +141,14 @@ export default defineConfig({
     const { cloudflare } = await import('@cloudflare/vite-plugin')
     // The e2e tests (playwright.config.ts) run on their own throwaway local D1, not the one `npm run dev` keeps.
     const state = process.env.KAL_STATE_DIR
+    // The AI binding (the free AI) only exists on Cloudflare: locally it would need a Cloudflare sign-in, which CI's
+    // e2e job and a fresh clone don't have. Local runs answer the free AI with 503 (the app says it is busy).
+    const remoteBindings = !!process.env.KAL_REMOTE_AI
     return [
       // React Aria ships its built-in labels in 30-odd languages; the app speaks only Hebrew and English.
       optimizeLocales.vite({ locales: ['he-IL', 'en-US'] }),
       react(),
-      cloudflare(state ? { persistState: { path: state } } : {}),
+      cloudflare({ remoteBindings, ...(state ? { persistState: { path: state } } : {}) }),
     ]
   }),
 })

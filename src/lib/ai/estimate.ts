@@ -13,6 +13,7 @@ import {
   REQUEST_TIMEOUT_MS,
   sleep,
   hasKey,
+  FREE_AI_URL,
 } from './core'
 
 export interface AiImage {
@@ -160,7 +161,7 @@ async function estimateAnthropic(s: Settings, description: string, image?: AiIma
   }
 }
 
-/* ---------- OpenAI-compatible (OpenAI, free Pollinations) ---------- */
+/* ---------- OpenAI-compatible (OpenAI, the free AI through Kal's server) ---------- */
 
 async function estimateOpenAiCompatible(
   url: string,
@@ -261,7 +262,7 @@ export async function estimateFood(s: Settings, description: string, image?: AiI
     case 'gemini':
       return estimateGemini(s, description, image)
     case 'free':
-      return estimateOpenAiCompatible('https://text.pollinations.ai/openai', undefined, 'openai', false, s, description)
+      return estimateOpenAiCompatible(FREE_AI_URL, undefined, 'free', false, s, description)
     default: {
       const unknown: never = s.provider
       throw new AiError('generic', `Unknown provider: ${String(unknown)}`)
