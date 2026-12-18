@@ -109,4 +109,32 @@ describe('research mend (cron)', () => {
     expect(await mendResearch({ DB: d1, AI: binding }, 4, fetchPubmed)).toBe(0)
     expect(fetchPubmed).toHaveBeenCalledTimes(1)
   })
+
+  it('removes a bare study that no longer passes the quality bar, and keeps one PubMed did not return', async () => {
+    const { d1, sqlite } = memoryD1()
+    const bare = (pmid: string, title: string) => ({
+      pmid,
+      added: '2026-12-17',
+      date: '2026-12-10',
+      title,
+      journal: 'J',
+      design: 'meta',
+      topics: ['nutrition'],
+      conclusion: 'x',
+    })
+    for (const p of [bare('41000002', 'Rats and protein: a meta-analysis.'), bare('41000003', 'Not returned.')])
+      sqlite
+        .prepare('INSERT INTO research (pmid, added, data) VALUES (?, ?, ?)')
+        .run(p.pmid, p.added, JSON.stringify(p))
+    // 41000002 comes back from PubMed as an animal study (dropped by the title filter); 41000003 is absent.
+    const xml = XML('41000002').replace('Protein and muscle: a meta-analysis.', 'Rats and protein: a meta-analysis.')
+    const binding = ai(() => ({ response: JSON.stringify(CARD) }))
+    await mendResearch({ DB: d1, AI: binding }, 4, async () => xml)
+    const left = sqlite
+      .prepare('SELECT pmid FROM research')
+      .all()
+      .map((r) => r['pmid'])
+    expect(left).toEqual(['41000003'])
+    expect(binding.run).not.toHaveBeenCalled()
+  })
 })

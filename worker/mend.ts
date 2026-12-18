@@ -47,7 +47,7 @@ async function summarize(ai: AiBinding, user: string): Promise<ResearchCard | nu
   return null
 }
 
-/** Mends up to `limit` bare studies; returns how many got a card (or were removed as rated low). */
+/** Mends up to `limit` bare studies; returns how many got a card or were removed (rated low, or no longer good enough). */
 export async function mendResearch(
   env: { DB: D1Database; AI?: AiBinding },
   limit = MEND_PER_RUN,
@@ -62,6 +62,13 @@ export async function mendResearch(
   for (const p of bare) {
     const article = articles.find((a) => a.pmid === p.pmid)
     const c = article && evaluate(article, p.topics, p.added)
+    if (article && !c) {
+      // PubMed answered and the study no longer passes the quality bar (retracted, a protocol, too small): it can
+      // never get a card, so it goes. A study PubMed didn't return (it may be down) is left for the next run.
+      await env.DB.prepare('DELETE FROM research WHERE pmid = ?1').bind(p.pmid).run()
+      mended++
+      continue
+    }
     if (!c) continue
     const card = await summarize(ai, summaryUser(c)).catch(() => null)
     const paper = card && toPaper(c, card)
