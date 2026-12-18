@@ -5,16 +5,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - run: |
-          for m in openai-fast gpt-oss openai-large mistral '' ; do
-            if [ -n "$m" ]; then body="{\"model\":\"$m\",\"messages\":[{\"role\":\"user\",\"content\":\"Say hi in Hebrew\"}]}"; else body='{"messages":[{"role":"user","content":"Say hi in Hebrew"}]}'; fi
-            echo "== POST text.pollinations.ai/openai model=[$m]"; curl -s -m 60 -X POST https://text.pollinations.ai/openai -H 'Content-Type: application/json' -d "$body" -w '\nHTTP %{http_code}\n' | cut -c1-500
-          done
-          echo "== POST json_object model openai-fast"
-          curl -s -m 60 -X POST https://text.pollinations.ai/openai -H 'Content-Type: application/json' -d '{"model":"openai-fast","messages":[{"role":"user","content":"Reply as JSON {\"a\":1}"}],"response_format":{"type":"json_object"}}' -w '\nHTTP %{http_code}\n' | cut -c1-500
-          echo "== POST stream"
-          curl -s -m 60 -X POST https://text.pollinations.ai/openai -H 'Content-Type: application/json' -d '{"model":"openai-fast","stream":true,"messages":[{"role":"user","content":"Say hi"}]}' -w '\nHTTP %{http_code}\n' | head -c 500
-          echo "== CORS preflight + GET with Origin"
-          curl -s -m 30 -i -X OPTIONS https://text.pollinations.ai/openai -H 'Origin: https://kal.scion-legible-tusk.workers.dev' -H 'Access-Control-Request-Method: POST' -H 'Access-Control-Request-Headers: content-type' | head -15
-          curl -s -m 30 -i "https://text.pollinations.ai/Say%20hi?model=openai-fast" -H 'Origin: https://kal.scion-legible-tusk.workers.dev' | head -15
-          echo "== GET with system + json"
-          curl -s -m 60 "https://text.pollinations.ai/Reply%20with%20JSON%20only%20a%3D1?model=openai-fast&json=true&system=You%20are%20terse" -w '\nHTTP %{http_code}\n' | cut -c1-300
+          n=$RANDOM
+          echo "== 1 POST json_object like the app (model openai)"
+          curl -s -m 60 -X POST https://text.pollinations.ai/openai -H 'Content-Type: application/json' -d "{\"model\":\"openai\",\"messages\":[{\"role\":\"user\",\"content\":\"Reply as JSON {\\\"n\\\":$n}\"}],\"response_format\":{\"type\":\"json_object\"}}" -w '\nHTTP %{http_code}\n' | cut -c1-600
+          sleep 50
+          echo "== 2 POST plain, no model"
+          curl -s -m 60 -X POST https://text.pollinations.ai/openai -H 'Content-Type: application/json' -d "{\"messages\":[{\"role\":\"user\",\"content\":\"Say hi in Hebrew $n\"}]}" -w '\nHTTP %{http_code}\n' | cut -c1-600
+          sleep 50
+          echo "== 3 POST stream model openai"
+          curl -s -m 60 -X POST https://text.pollinations.ai/openai -H 'Content-Type: application/json' -d "{\"model\":\"openai\",\"stream\":true,\"messages\":[{\"role\":\"user\",\"content\":\"Say hi $n\"}]}" -w '\nHTTP %{http_code}\n' | head -c 700
