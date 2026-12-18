@@ -40,7 +40,7 @@ describe('sanitizePersisted', () => {
       expect(s.entries).toEqual([])
       expect(s.profile).toBeNull()
       expect(['en', 'he']).toContain(s.settings.lang)
-      expect(s.settings.keys).toEqual({ anthropic: '', openai: '', gemini: '' })
+      expect(s.settings.keys).toEqual({ anthropic: '', openai: '', gemini: '', vercel: '' })
     }
   })
 

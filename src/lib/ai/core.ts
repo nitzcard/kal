@@ -29,6 +29,9 @@ export const REQUEST_TIMEOUT_MS = 90_000
 /** The free AI: Cloudflare Workers AI through Kal's own server (worker/ai.ts), for a signed-in user, no key. */
 export const FREE_AI_URL = '/api/ai'
 
+/** Vercel AI Gateway: one OpenAI-compatible endpoint for many providers; the model is "provider/model" (openai/gpt-5-mini). */
+export const VERCEL_AI_URL = 'https://ai-gateway.vercel.sh/v1/chat/completions'
+
 /** fetch with a hard timeout, mapping network failures to AiError. */
 export async function fetchWithTimeout(url: string, init: RequestInit): Promise<Response> {
   try {

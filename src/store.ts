@@ -23,6 +23,7 @@ export const DEFAULT_MODELS = {
   anthropic: 'claude-opus-5-5',
   openai: 'gpt-5-mini',
   gemini: 'gemini-2.5-flash',
+  vercel: 'openai/gpt-5-mini',
 } as const satisfies Settings['models']
 
 /** Only settings are kept in the browser (the name is from when the whole diary lived here). */
@@ -38,7 +39,7 @@ export const defaultSettings = (): Settings => ({
   lang: 'he',
   theme: 'system',
   provider: 'free',
-  keys: { anthropic: '', openai: '', gemini: '' },
+  keys: { anthropic: '', openai: '', gemini: '', vercel: '' },
   models: { ...DEFAULT_MODELS },
 })
 

@@ -70,7 +70,7 @@ describe('estimateFood', () => {
     const s = {
       ...defaultSettings(),
       provider: 'openai' as const,
-      keys: { anthropic: '', openai: 'sk-x', gemini: '' },
+      keys: { anthropic: '', openai: 'sk-x', gemini: '', vercel: '' },
     }
     vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(new Response('', { status: 401 }))
     await expect(estimateFood(s, 'egg')).rejects.toMatchObject({ code: 'key' })
@@ -82,18 +82,35 @@ describe('estimateFood', () => {
     const s = {
       ...defaultSettings(),
       provider: 'openai' as const,
-      keys: { anthropic: '', openai: 'sk-x', gemini: '' },
+      keys: { anthropic: '', openai: 'sk-x', gemini: '', vercel: '' },
     }
     const body = { choices: [{ message: { content: JSON.stringify({ items: [item] }) } }] }
     vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(Response.json(body))
     await expect(estimateFood(s, 'egg')).resolves.toHaveLength(1)
   })
 
+  it('asks the Vercel AI Gateway with its key and the chosen model', async () => {
+    const s = {
+      ...defaultSettings(),
+      provider: 'vercel' as const,
+      keys: { anthropic: '', openai: '', gemini: '', vercel: 'vck-x' },
+      models: { ...defaultSettings().models, vercel: 'anthropic/claude-sonnet-5-5' },
+    }
+    expect(hasKey(s)).toBe(true)
+    const body = { choices: [{ message: { content: JSON.stringify({ items: [item] }) } }] }
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(Response.json(body))
+    await expect(estimateFood(s, 'egg')).resolves.toHaveLength(1)
+    const [url, init] = fetchSpy.mock.calls[0] ?? []
+    expect(url).toBe('https://ai-gateway.vercel.sh/v1/chat/completions')
+    expect(new Headers(init?.headers).get('Authorization')).toBe('Bearer vck-x')
+    expect(JSON.parse(typeof init?.body === 'string' ? init.body : '{}').model).toBe('anthropic/claude-sonnet-5-5')
+  })
+
   it('maps network failures to AiError', async () => {
     const s = {
       ...defaultSettings(),
       provider: 'gemini' as const,
-      keys: { anthropic: '', openai: '', gemini: 'AIza' },
+      keys: { anthropic: '', openai: '', gemini: 'AIza', vercel: '' },
     }
     vi.spyOn(globalThis, 'fetch').mockRejectedValueOnce(new TypeError('Failed to fetch'))
     await expect(estimateFood(s, 'egg')).rejects.toBeInstanceOf(AiError)
@@ -101,7 +118,11 @@ describe('estimateFood', () => {
 })
 
 describe('recalculateFoods', () => {
-  const s = { ...defaultSettings(), provider: 'openai' as const, keys: { anthropic: '', openai: 'sk-x', gemini: '' } }
+  const s = {
+    ...defaultSettings(),
+    provider: 'openai' as const,
+    keys: { anthropic: '', openai: 'sk-x', gemini: '', vercel: '' },
+  }
   const reply = (n: number) =>
     Response.json({
       choices: [{ message: { content: JSON.stringify({ items: Array.from({ length: n }, () => item) }) } }],
@@ -127,7 +148,11 @@ describe('askAi', () => {
     const fetchSpy = vi
       .spyOn(globalThis, 'fetch')
       .mockResolvedValueOnce(Response.json({ choices: [{ message: { content: '**Good**\n- more fiber' } }] }))
-    const s = { ...defaultSettings(), provider: 'openai' as const, keys: { anthropic: '', openai: 'sk-x', gemini: '' } }
+    const s = {
+      ...defaultSettings(),
+      provider: 'openai' as const,
+      keys: { anthropic: '', openai: 'sk-x', gemini: '', vercel: '' },
+    }
     const system = askSystemPrompt('en', { totals: { kcal: 1234 } })
     const answer = await askAi(s, system, [{ role: 'user', text: 'How was today?' }])
     expect(answer).toBe('Good\n• more fiber')
@@ -144,7 +169,11 @@ describe('askAi', () => {
       .spyOn(globalThis, 'fetch')
       .mockResolvedValueOnce(Response.json({ choices: [{ message: { content: null, tool_calls: [call] } }] }))
       .mockResolvedValueOnce(Response.json({ choices: [{ message: { content: 'You ate 1200 kcal.' } }] }))
-    const s = { ...defaultSettings(), provider: 'openai' as const, keys: { anthropic: '', openai: 'sk-x', gemini: '' } }
+    const s = {
+      ...defaultSettings(),
+      provider: 'openai' as const,
+      keys: { anthropic: '', openai: 'sk-x', gemini: '', vercel: '' },
+    }
     const run = vi.fn<RunTool>().mockResolvedValue({ text: '{"kcal":1200}', isError: false })
     const answer = await askAi(s, 'sys', [{ role: 'user', text: 'Yesterday?' }], {
       tools: [{ name: 'get_day', description: 'd', inputSchema: { type: 'object' } }],
@@ -174,7 +203,11 @@ describe('askAi', () => {
       .mockResolvedValueOnce(
         sse('{"choices":[{"delta":{"content":"**Go"}}]}', '{"choices":[{"delta":{"content":"od**"}}]}', '[DONE]'),
       )
-    const s = { ...defaultSettings(), provider: 'openai' as const, keys: { anthropic: '', openai: 'sk-x', gemini: '' } }
+    const s = {
+      ...defaultSettings(),
+      provider: 'openai' as const,
+      keys: { anthropic: '', openai: 'sk-x', gemini: '', vercel: '' },
+    }
     const run = vi.fn<RunTool>().mockResolvedValue({ text: '{}', isError: false })
     const seen: string[] = []
     const answer = await askAi(

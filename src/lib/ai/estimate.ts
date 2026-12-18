@@ -14,6 +14,7 @@ import {
   sleep,
   hasKey,
   FREE_AI_URL,
+  VERCEL_AI_URL,
 } from './core'
 
 export interface AiImage {
@@ -277,6 +278,17 @@ export async function estimateFood(
       )
     case 'gemini':
       return estimateGemini(s, description, image, system)
+    case 'vercel':
+      return estimateOpenAiCompatible(
+        VERCEL_AI_URL,
+        s.keys.vercel,
+        s.models.vercel || 'openai/gpt-5-mini',
+        false,
+        s,
+        description,
+        image,
+        system,
+      )
     case 'free':
       return estimateOpenAiCompatible(FREE_AI_URL, undefined, 'free', false, s, description, undefined, system)
     default: {

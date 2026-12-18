@@ -74,14 +74,16 @@ export const profileSchema = z.object({
   customCalories: optionalOrUnset(num(500, 10000)),
 }) satisfies z.ZodMiniType<Profile>
 
-const providerStrings = z.partial(z.object({ anthropic: z.string(), openai: z.string(), gemini: z.string() }))
+const providerStrings = z.partial(
+  z.object({ anthropic: z.string(), openai: z.string(), gemini: z.string(), vercel: z.string() }),
+)
 
 /** Settings are merged onto defaults, so every field is optional and bad values are dropped. */
 export const settingsPatchSchema = z.partial(
   z.object({
     lang: z.enum(['en', 'he']),
     theme: z.enum(['system', 'light', 'dark']),
-    provider: z.enum(['anthropic', 'openai', 'gemini', 'free']),
+    provider: z.enum(['anthropic', 'openai', 'gemini', 'vercel', 'free']),
     keys: providerStrings,
     models: providerStrings,
   }),
@@ -92,7 +94,7 @@ export const syncedSettingsSchema = z.partial(
   z.object({
     lang: z.enum(['en', 'he']),
     theme: z.enum(['system', 'light', 'dark']),
-    provider: z.enum(['anthropic', 'openai', 'gemini', 'free']),
+    provider: z.enum(['anthropic', 'openai', 'gemini', 'vercel', 'free']),
     models: providerStrings,
   }),
 )

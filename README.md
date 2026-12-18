@@ -163,12 +163,13 @@ Add `--local` to any of these to work on the local development database (`npm ru
 
 The same provider and key answer the Insights chat.
 
-| Provider           | Key   | Photos | Notes                                                                                                                                               |
-| ------------------ | ----- | ------ | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Free (Cloudflare)  | none  | no     | Workers AI (`@cf/meta/llama-3.3-70b-instruct-fp8-fast`) through Kal's own server, signed in only; daily limit, less accurate                        |
-| Claude (Anthropic) | yours | yes    | default `claude-opus-5-5`; Sonnet 5.5 / Haiku 5.5 selectable (Haiku is far cheaper). Uses structured JSON output and server-side refusal fallbacks. |
-| OpenAI             | yours | yes    | model name editable (default `gpt-5-mini`)                                                                                                          |
-| Google Gemini      | yours | yes    | model name editable (default `gemini-2.5-flash`)                                                                                                    |
+| Provider           | Key   | Photos | Notes                                                                                                                                                             |
+| ------------------ | ----- | ------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Free (Cloudflare)  | none  | no     | Workers AI (`@cf/meta/llama-3.3-70b-instruct-fp8-fast`) through Kal's own server, signed in only; daily limit, less accurate                                      |
+| Claude (Anthropic) | yours | yes    | default `claude-opus-5-5`; Sonnet 5.5 / Haiku 5.5 selectable (Haiku is far cheaper). Uses structured JSON output and server-side refusal fallbacks.               |
+| OpenAI             | yours | yes    | model name editable (default `gpt-5-mini`)                                                                                                                        |
+| Google Gemini      | yours | yes    | model name editable (default `gemini-2.5-flash`)                                                                                                                  |
+| Vercel AI Gateway  | yours | yes    | `ai-gateway.vercel.sh/v1`, OpenAI-compatible; the model is `provider/model`, editable (default `openai/gpt-5-mini`); Vercel's free credit covers only some models |
 
 Keys are stored in `localStorage` (they never go to the Kal server) and sent straight from the browser to the provider. That's fine for a personal app; don't deploy it with a key baked in.
 

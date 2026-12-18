@@ -77,7 +77,7 @@ export interface Profile {
 /** The goal weight to show; none when maintaining. The saved value is kept for switching back. */
 export const goalWeight = (p: Profile | null) => (p && p.goal !== 'maintain' ? p.targetWeightKg : undefined)
 
-export type Provider = 'anthropic' | 'openai' | 'gemini' | 'free'
+export type Provider = 'anthropic' | 'openai' | 'gemini' | 'vercel' | 'free'
 export type Lang = 'en' | 'he'
 export type Theme = 'system' | 'light' | 'dark'
 
@@ -85,8 +85,8 @@ export interface Settings {
   lang: Lang
   theme: Theme
   provider: Provider
-  keys: { anthropic: string; openai: string; gemini: string }
-  models: { anthropic: string; openai: string; gemini: string }
+  keys: { anthropic: string; openai: string; gemini: string; vercel: string }
+  models: { anthropic: string; openai: string; gemini: string; vercel: string }
 }
 
 export interface EstimatedItem extends Macros {

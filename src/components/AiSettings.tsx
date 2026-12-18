@@ -4,7 +4,7 @@ import type { Provider } from '../types'
 import { TextField } from './Field'
 import { Select } from './Select'
 
-const PROVIDERS: Provider[] = ['free', 'anthropic', 'openai', 'gemini']
+const PROVIDERS: Provider[] = ['free', 'anthropic', 'openai', 'gemini', 'vercel']
 const CLAUDE_MODELS = ['claude-opus-5-5', 'claude-sonnet-5-5', 'claude-haiku-5-5']
 
 /** Provider, API key and model: shared by Settings and the Ask panel's key button. */
@@ -32,7 +32,15 @@ export function AiSettings() {
             ltr
             value={settings.keys[provider]}
             onChange={(v) => setSettings({ keys: { ...settings.keys, [provider]: v.trim() } })}
-            placeholder={provider === 'anthropic' ? 'sk-ant-…' : provider === 'openai' ? 'sk-…' : 'AIza…'}
+            placeholder={
+              provider === 'anthropic'
+                ? 'sk-ant-…'
+                : provider === 'openai'
+                  ? 'sk-…'
+                  : provider === 'vercel'
+                    ? 'vck_…'
+                    : 'AIza…'
+            }
           />
           {provider === 'anthropic' ? (
             <Select

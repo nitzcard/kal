@@ -14,6 +14,7 @@ import {
   REQUEST_TIMEOUT_MS,
   type GeminiPart,
   FREE_AI_URL,
+  VERCEL_AI_URL,
 } from './core'
 
 export interface ChatMessage {
@@ -399,6 +400,17 @@ export async function askAi(
       break
     case 'gemini':
       text = await geminiChat(s, system, messages, agent, partial)
+      break
+    case 'vercel':
+      text = await openAiChat(
+        VERCEL_AI_URL,
+        s.keys.vercel,
+        s.models.vercel || 'openai/gpt-5-mini',
+        system,
+        messages,
+        agent,
+        partial,
+      )
       break
     case 'free':
       text = await openAiChat(FREE_AI_URL, undefined, 'free', system, messages, undefined, partial)
