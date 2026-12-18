@@ -14,7 +14,7 @@ import { ErrorBoundary } from './components/ErrorBoundary'
 import { Toaster } from './components/Toast'
 import { DiaryGate } from './components/DiaryGate'
 import Diary from './pages/Diary'
-import { loadAddFood, loadChat } from './lib/lazyParts'
+import { loadAddFood, loadChat, loadRecalc } from './lib/lazyParts'
 
 // Only the diary is in the first download; every other page loads on first visit (or in the background, below).
 const loadWeight = () => import('./pages/Weight')
@@ -74,6 +74,7 @@ export default function App() {
         void Promise.all([
           loadAddFood(),
           loadChat(),
+          loadRecalc(),
           loadWeight(),
           loadStats(),
           loadResearch(),

@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vite-plus/test'
 import { AiError, hasKey } from './core'
 import { askAi, askSystemPrompt, plainAnswer, type RunTool } from './chat'
-import { estimateFood, parseItems } from './estimate'
+import { estimateFood, parseItems, recalculateFoods } from './estimate'
 import { defaultSettings } from '../../store'
 
 const item = {
@@ -97,6 +97,28 @@ describe('estimateFood', () => {
     }
     vi.spyOn(globalThis, 'fetch').mockRejectedValueOnce(new TypeError('Failed to fetch'))
     await expect(estimateFood(s, 'egg')).rejects.toBeInstanceOf(AiError)
+  })
+})
+
+describe('recalculateFoods', () => {
+  const s = { ...defaultSettings(), provider: 'openai' as const, keys: { anthropic: '', openai: 'sk-x', gemini: '' } }
+  const reply = (n: number) =>
+    Response.json({
+      choices: [{ message: { content: JSON.stringify({ items: Array.from({ length: n }, () => item) }) } }],
+    })
+
+  it('numbers the foods and asks for one item per line', async () => {
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(reply(2))
+    await expect(recalculateFoods(s, ['Egg — 2 large', 'Toast'])).resolves.toHaveLength(2)
+    // The request body is JSON, so the newline between the lines is escaped.
+    const body = fetchSpy.mock.calls[0]?.[1]?.body
+    expect(body).toEqual(expect.stringContaining('1. Egg — 2 large\\n2. Toast'))
+    expect(body).toEqual(expect.stringContaining('Return exactly 2 items'))
+  })
+
+  it('refuses an answer with a different number of foods', async () => {
+    vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(reply(3))
+    await expect(recalculateFoods(s, ['Egg', 'Toast'])).rejects.toMatchObject({ code: 'parse' })
   })
 })
 

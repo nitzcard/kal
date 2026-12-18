@@ -3,3 +3,4 @@
 
 export const loadChat = () => import('../components/Chat')
 export const loadAddFood = () => import('../pages/AddFood')
+export const loadRecalc = () => import('../pages/diary/RecalcSheet')

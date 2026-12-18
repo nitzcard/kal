@@ -66,6 +66,15 @@ Split the description (and photo, if one is attached) into separate food items. 
 Respond with JSON only, matching: {"items":[{"name":string,"amount":string,"grams":number,"kcal":number,"protein_g":number,"carbs_g":number,"fat_g":number,"fiber_g":number}]}`
 }
 
+function recalcPrompt(lang: Lang, count: number) {
+  return `${systemPrompt(lang)}
+
+This is a re-check of foods already logged in the diary. The message is a numbered list of ${count} foods, each with the portion as logged after "—".
+- Return exactly ${count} items, one per line, in the same order. Never split a line into several items, merge lines or drop one.
+- Keep each "name" and "amount" exactly as written in the line; when a line has no portion, assume a typical single adult portion and give it in "amount".
+- Estimate the nutrition of that exact portion as carefully as you can.`
+}
+
 /** Lenient number: models sometimes return "12.5" or "~120"; anything unusable becomes 0. */
 const looseNum = z.pipe(
   z.optional(z.unknown()),
@@ -128,7 +137,7 @@ const userText = (description: string, hasImage: boolean) =>
 
 /* ---------- Claude (Anthropic SDK) ---------- */
 
-async function estimateAnthropic(s: Settings, description: string, image?: AiImage) {
+async function estimateAnthropic(s: Settings, description: string, image?: AiImage, system = systemPrompt(s.lang)) {
   // Loaded on demand so the SDK stays out of the initial bundle.
   const { default: Anthropic } = await import('@anthropic-ai/sdk')
   const client = new Anthropic({ apiKey: s.keys.anthropic, dangerouslyAllowBrowser: true, timeout: REQUEST_TIMEOUT_MS })
@@ -141,7 +150,7 @@ async function estimateAnthropic(s: Settings, description: string, image?: AiIma
     const response = await client.beta.messages.create({
       model,
       max_tokens: 16000,
-      system: systemPrompt(s.lang),
+      system,
       messages: [{ role: 'user', content }],
       output_config: { effort: 'medium', format: { type: 'json_schema', schema: ITEM_SCHEMA } },
       ...(useFallback ? { betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default' as const } : {}),
@@ -171,6 +180,7 @@ async function estimateOpenAiCompatible(
   s: Settings,
   description: string,
   image?: AiImage,
+  system = systemPrompt(s.lang),
 ) {
   const userContent: unknown[] = [{ type: 'text', text: userText(description, !!image) }]
   if (image)
@@ -178,7 +188,7 @@ async function estimateOpenAiCompatible(
   const body = {
     model,
     messages: [
-      { role: 'system', content: systemPrompt(s.lang) },
+      { role: 'system', content: system },
       { role: 'user', content: userContent },
     ],
     response_format: strictSchema
@@ -211,7 +221,7 @@ async function estimateOpenAiCompatible(
 
 /* ---------- Google Gemini ---------- */
 
-async function estimateGemini(s: Settings, description: string, image?: AiImage) {
+async function estimateGemini(s: Settings, description: string, image?: AiImage, system = systemPrompt(s.lang)) {
   const model = s.models.gemini || 'gemini-2.5-flash'
   const parts: unknown[] = [{ text: userText(description, !!image) }]
   if (image) parts.unshift({ inline_data: { mime_type: image.mediaType, data: image.data } })
@@ -221,7 +231,7 @@ async function estimateGemini(s: Settings, description: string, image?: AiImage)
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'x-goog-api-key': s.keys.gemini },
       body: JSON.stringify({
-        systemInstruction: { parts: [{ text: systemPrompt(s.lang) }] },
+        systemInstruction: { parts: [{ text: system }] },
         contents: [{ role: 'user', parts }],
         generationConfig: { responseMimeType: 'application/json' },
       }),
@@ -244,11 +254,16 @@ async function estimateGemini(s: Settings, description: string, image?: AiImage)
 
 export const supportsImages = (s: Settings) => s.provider !== 'free'
 
-export async function estimateFood(s: Settings, description: string, image?: AiImage): Promise<EstimatedItem[]> {
+export async function estimateFood(
+  s: Settings,
+  description: string,
+  image?: AiImage,
+  system = systemPrompt(s.lang),
+): Promise<EstimatedItem[]> {
   if (!hasKey(s)) throw new AiError('nokey')
   switch (s.provider) {
     case 'anthropic':
-      return estimateAnthropic(s, description, image)
+      return estimateAnthropic(s, description, image, system)
     case 'openai':
       return estimateOpenAiCompatible(
         'https://api.openai.com/v1/chat/completions',
@@ -258,16 +273,29 @@ export async function estimateFood(s: Settings, description: string, image?: AiI
         s,
         description,
         image,
+        system,
       )
     case 'gemini':
-      return estimateGemini(s, description, image)
+      return estimateGemini(s, description, image, system)
     case 'free':
-      return estimateOpenAiCompatible(FREE_AI_URL, undefined, 'free', false, s, description)
+      return estimateOpenAiCompatible(FREE_AI_URL, undefined, 'free', false, s, description, undefined, system)
     default: {
       const unknown: never = s.provider
       throw new AiError('generic', `Unknown provider: ${String(unknown)}`)
     }
   }
+}
+
+/**
+ * Re-checks foods already in the diary: one line per food ("name — amount"), one estimate back per line, in the same
+ * order. The model keeps each line as one food, so the answers can be matched to the lines by position; an answer with
+ * a different count is refused rather than guessed at.
+ */
+export async function recalculateFoods(s: Settings, lines: readonly string[]): Promise<EstimatedItem[]> {
+  const list = lines.map((l, i) => `${i + 1}. ${l}`).join('\n')
+  const items = await estimateFood(s, list, undefined, recalcPrompt(s.lang, lines.length))
+  if (items.length !== lines.length) throw new AiError('parse', `expected ${lines.length} items, got ${items.length}`)
+  return items
 }
 
 /** Downscale a photo before upload: smaller payload, faster, cheaper. */

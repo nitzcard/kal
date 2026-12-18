@@ -6,7 +6,7 @@ import { computeTargets } from '../lib/tdee'
 import { MEALS, type FoodEntry, type Meal } from '../types'
 import { Icon } from '../components/ui'
 import { Sheet } from '../components/Sheet'
-import { loadAddFood } from '../lib/lazyParts'
+import { loadAddFood, loadRecalc } from '../lib/lazyParts'
 import { defaultMeal } from '../lib/meal'
 import { EditEntryForm } from './EntryForm'
 import { copyEntries } from '../lib/copy'
@@ -24,6 +24,7 @@ import { MealCard } from './diary/MealCard'
 import { DayThoughts } from './diary/DayThoughts'
 
 const AddFood = lazy(loadAddFood)
+const RecalcSheet = lazy(async () => ({ default: (await loadRecalc()).RecalcSheet }))
 
 export default function Diary({
   date,
@@ -44,6 +45,7 @@ export default function Diary({
   const [adding, setAdding] = useState<Meal | null>(null)
   const [editing, setEditing] = useState<FoodEntry | null>(null)
   const [asking, setAsking] = useState(false)
+  const [recalc, setRecalc] = useState(false)
   // Direction of the last user-initiated day change: 1 = forward (newer day), -1 = back.
   const [dir, setDir] = useState<1 | -1>(1)
 
@@ -188,12 +190,20 @@ export default function Diary({
             onEdit={setEditing}
           />
         ))}
-        {/* Today has nothing to copy to: +1 in a food's Edit entry logs it again. */}
-        {dayEntries.length > 0 && date !== today && (
-          <Button className="btn soft block" onPress={() => copyToToday(dayEntries)}>
-            <Icon name="copy" size={18} />
-            {t('copyDay')}
-          </Button>
+        {dayEntries.length > 0 && (
+          <div className="day-actions">
+            {/* Today has nothing to copy to: +1 in a food's Edit entry logs it again. */}
+            {date !== today && (
+              <Button className="btn soft" onPress={() => copyToToday(dayEntries)}>
+                <Icon name="copy" size={18} />
+                <span className="btn-label">{t('copyDay')}</span>
+              </Button>
+            )}
+            <Button className="btn soft" onPress={() => setRecalc(true)} aria-label={t('recalcDay')}>
+              <Icon name="sparkles" filled size={18} />
+              <span className="btn-label">{t('recalcShort')}</span>
+            </Button>
+          </div>
         )}
         <DayThoughts date={date} />
       </div>
@@ -206,6 +216,14 @@ export default function Diary({
         {adding && (
           <Suspense fallback={null}>
             <AddFood date={date} initialMeal={adding} onDone={() => setAdding(null)} />
+          </Suspense>
+        )}
+      </Sheet>
+
+      <Sheet open={recalc} onClose={() => setRecalc(false)} title={t('recalcDay')}>
+        {recalc && (
+          <Suspense fallback={null}>
+            <RecalcSheet entries={dayEntries} onDone={() => setRecalc(false)} />
           </Suspense>
         )}
       </Sheet>
