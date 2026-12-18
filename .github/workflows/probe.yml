@@ -1,0 +1,14 @@
+name: Probe
+on: workflow_dispatch
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          body='{"model":"openai","messages":[{"role":"user","content":"Say hi in Hebrew"}]}'
+          for u in https://text.pollinations.ai/openai https://gen.pollinations.ai/v1/chat/completions https://gen.pollinations.ai/openai; do
+            echo "== POST $u"; curl -s -m 60 -X POST "$u" -H 'Content-Type: application/json' -d "$body" -w '\nHTTP %{http_code}\n' | cut -c1-400
+          done
+          for u in "https://text.pollinations.ai/Say%20hi" "https://gen.pollinations.ai/text/Say%20hi" "https://text.pollinations.ai/models" "https://gen.pollinations.ai/v1/models" "https://gen.pollinations.ai/text/models"; do
+            echo "== GET $u"; curl -s -m 60 "$u" -w '\nHTTP %{http_code}\n' | cut -c1-400
+          done
