@@ -395,6 +395,30 @@ const en = {
   researchLinkCopied: 'Link copied',
   researchEmpty: 'No studies yet. New ones are added every day.',
   researchError: 'Couldn’t load the studies.',
+  researchGuide: 'How to read a study',
+  guideIntro: 'A few quick checks before you trust a result.',
+  guideTypeT: 'What kind of study',
+  guideTypeB:
+    'Strongest: a meta-analysis or systematic review (many studies together). Then a randomized trial. A study that only observes people shows a link, not a cause. Animal or lab studies say little about you.',
+  guideSizeT: 'How many, how long',
+  guideSizeB: 'More people and more weeks give a firmer answer. 12 people for 4 weeks is a hint, not proof.',
+  guideWhoT: 'Who was studied',
+  guideWhoB:
+    'Were they like you: age, sex, trained or not, healthy or sick? A result in athletes may not hold for beginners.',
+  guideControlT: 'Compared to what',
+  guideControlB:
+    'A good trial has a control group, people are put in groups at random, and ideally nobody knows who got what (blinded).',
+  guideEffectT: 'How big is the effect',
+  guideEffectB:
+    '“Significant” means probably not chance, not that it is big. Look at the numbers: 0.3 kg in 3 months hardly matters.',
+  guideRiskT: 'Relative or real risk',
+  guideRiskB: '“50% higher risk” can mean 2 in 1,000 became 3 in 1,000.',
+  guidePaidT: 'Who paid',
+  guidePaidB: 'A study paid for by the company that sells the product deserves a closer look.',
+  guideOneT: 'One study is not the last word',
+  guideOneB: 'Trust what many studies agree on. A single surprising result often doesn’t hold up.',
+  guideInKal:
+    'In Kal every card shows its type, a quality rating and how many studies or people it covers. Start with highly rated meta-analyses.',
   researchAbout: 'How studies are chosen',
   researchInfoSource: 'Every day, new studies are taken from PubMed, the US National Library of Medicine database.',
   researchInfoQuality:
@@ -808,6 +832,27 @@ const he: Record<DictKey, Msg> = {
   researchLinkCopied: 'הקישור הועתק',
   researchEmpty: 'אין עדיין מחקרים. מחקרים חדשים נוספים כל יום.',
   researchError: 'לא ניתן לטעון את המחקרים.',
+  researchGuide: 'איך לקרוא מחקר',
+  guideIntro: 'כמה בדיקות מהירות לפני שסומכים על תוצאה.',
+  guideTypeT: 'איזה סוג מחקר',
+  guideTypeB:
+    'החזק ביותר: מטא-אנליזה או סקירה שיטתית (הרבה מחקרים יחד). אחריהם ניסוי מבוקר אקראי. מחקר שרק מתבונן באנשים מראה קשר, לא סיבה. מחקרים בבעלי חיים או במעבדה אומרים מעט עליכם.',
+  guideSizeT: 'כמה משתתפים, כמה זמן',
+  guideSizeB: 'יותר משתתפים ויותר שבועות נותנים תשובה יציבה יותר. 12 איש במשך 4 שבועות זה רמז, לא הוכחה.',
+  guideWhoT: 'במי בדקו',
+  guideWhoB: 'האם הם דומים לכם: גיל, מין, מתאמנים או לא, בריאים או חולים? תוצאה אצל ספורטאים לא בהכרח נכונה למתחילים.',
+  guideControlT: 'בהשוואה למה',
+  guideControlB: 'בניסוי טוב יש קבוצת ביקורת, החלוקה לקבוצות אקראית, ועדיף שאף אחד לא יודע מי קיבל מה (סמיות).',
+  guideEffectT: 'כמה גדולה ההשפעה',
+  guideEffectB: '„מובהק” אומר שכנראה זה לא מקרה, לא שזה גדול. הסתכלו על המספרים: 0.3 ק״ג ב-3 חודשים כמעט לא משנה.',
+  guideRiskT: 'סיכון יחסי או אמיתי',
+  guideRiskB: '„סיכון גבוה ב-50%” יכול להיות 2 מתוך 1,000 שהפכו ל-3 מתוך 1,000.',
+  guidePaidT: 'מי מימן',
+  guidePaidB: 'מחקר שמימנה החברה שמוכרת את המוצר דורש מבט זהיר יותר.',
+  guideOneT: 'מחקר אחד הוא לא המילה האחרונה',
+  guideOneB: 'סמכו על מה שהרבה מחקרים מסכימים עליו. תוצאה מפתיעה אחת לרוב לא מחזיקה.',
+  guideInKal:
+    'ב-Kal כל כרטיס מראה את סוג המחקר, דירוג איכות וכמה מחקרים או משתתפים הוא כולל. התחילו ממטא-אנליזות עם דירוג גבוה.',
   researchAbout: 'איך נבחרים המחקרים',
   researchInfoSource: 'כל יום נאספים מחקרים חדשים מ-PubMed, מאגר הספרייה הלאומית לרפואה של ארה״ב.',
   researchInfoQuality:

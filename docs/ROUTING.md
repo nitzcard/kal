@@ -7,6 +7,7 @@ The app uses plain paths (no `#`). `src/lib/route.ts` reads and writes them; `sr
 | `/`                                                   | Diary                                                |
 | `/weight`, `/stats`, `/research`, `/ask`, `/settings` | The other tabs                                       |
 | `/research/<pmid>`                                    | One study (opens signed out)                         |
+| `/research/guide`                                     | How to read a study (opens signed out)               |
 | `/docs`, `/docs/<name>`                               | Hidden docs viewer (`/docs/SOURCES`, `/docs/README`) |
 
 ```mermaid

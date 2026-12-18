@@ -6,7 +6,7 @@ export type Tab = 'diary' | 'weight' | 'stats' | 'research' | 'settings' | 'ask'
 export const TABS: Tab[] = ['diary', 'weight', 'stats', 'research', 'ask', 'settings']
 
 /**
- * Where the app is: a page, plus one study (`/research/<pmid>`) or the hidden docs viewer (`/docs`, `/docs/<name>`).
+ * Where the app is: a page, plus one study (`/research/<pmid>`), the study guide (`/research/guide`) or the hidden docs viewer (`/docs`, `/docs/<name>`).
  * Plain paths (the History API). The Worker answers every path that isn't a file with the app (wrangler.jsonc
  * `not_found_handling`), so a reload or a shared link opens the same page.
  */
@@ -17,7 +17,8 @@ export interface Route {
 }
 
 export function parseRoute(pathname: string): Route {
-  const study = /^\/research\/(\d+)\/?$/.exec(pathname)?.[1] ?? null
+  // `study` is a PubMed id, or `guide` for the how-to-read-a-study page.
+  const study = /^\/research\/(\d+|guide)\/?$/.exec(pathname)?.[1] ?? null
   if (study) return { tab: 'research', study, docs: null }
   const docs = /^\/docs(?:\/(.*))?$/.exec(pathname)
   if (docs) {

@@ -122,4 +122,17 @@ describe('Research', () => {
     render(<Research />)
     expect(await screen.findByText('Not fetched yet')).toBeTruthy()
   })
+
+  it('links to the how-to-read-a-study guide, which opens at /research/guide', async () => {
+    fakeServer().research = [paper('1')]
+    render(<Research />)
+    expect((await screen.findByRole('link', { name: 'How to read a study' })).getAttribute('href')).toBe(
+      '/research/guide',
+    )
+    cleanup()
+    render(<Research pmid="guide" />)
+    expect(screen.getByRole('heading', { name: 'How to read a study' })).toBeTruthy()
+    expect(screen.getByText('Who paid')).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'All studies' }).getAttribute('href')).toBe('/research')
+  })
 })

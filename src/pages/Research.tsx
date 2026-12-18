@@ -14,6 +14,7 @@ import { InfoTip } from '../components/InfoTip'
 import { Meter } from '../components/Meter'
 import { PageTitle } from '../components/PageTitle'
 import { Icon } from '../components/ui'
+import { ResearchGuide } from './research/Guide'
 
 type Filter = ResearchTopic | 'all'
 type DesignFilter = ResearchPaper['design'] | 'all'
@@ -114,6 +115,11 @@ function CopyLinkButton({ pmid }: { pmid: string }) {
 
 /** Studies from the daily research job (scripts/research.ts), newest first, filtered by topic. */
 export default function Research({ pmid = null }: { pmid?: string | null }) {
+  if (pmid === 'guide') return <ResearchGuide />
+  return <Studies pmid={pmid} />
+}
+
+function Studies({ pmid }: { pmid: string | null }) {
   const { t, lang } = useT()
   const [data, setData] = useState<ResearchResponse | null>(null)
   const [failed, setFailed] = useState(false)
@@ -167,11 +173,14 @@ export default function Research({ pmid = null }: { pmid?: string | null }) {
           <ResearchInfo running={!!data?.running} onStarted={reload} />
         </InfoTip>
       </div>
-      {data && !data.running && (
-        <p className="muted small">
-          {data.fetchedAt ? t('researchLast', { when: formatDateTime(data.fetchedAt, lang) }) : t('researchNever')}
-        </p>
-      )}
+      <p className={`small ${css.underTitle}`}>
+        <span className="muted">
+          {data &&
+            !data.running &&
+            (data.fetchedAt ? t('researchLast', { when: formatDateTime(data.fetchedAt, lang) }) : t('researchNever'))}
+        </span>
+        <Link href="/research/guide">{t('researchGuide')}</Link>
+      </p>
 
       {pmid && (
         <Link className="small" href="/research">

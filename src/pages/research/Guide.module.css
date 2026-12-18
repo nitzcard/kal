@@ -1,0 +1,11 @@
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 14px 16px;
+  padding-inline-start: 34px;
+}
+.list p {
+  margin: 2px 0 0;
+}

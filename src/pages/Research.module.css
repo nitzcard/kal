@@ -50,3 +50,13 @@
   align-self: flex-start;
   color: var(--accent);
 }
+.underTitle {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 12px;
+  margin: 0;
+}
+.underTitle a {
+  color: var(--accent);
+}

@@ -9,6 +9,7 @@ describe('route', () => {
     expect(parseRoute('/settings')).toEqual({ tab: 'settings', study: null, docs: null })
     expect(parseRoute('/ask/')).toEqual({ tab: 'ask', study: null, docs: null })
     expect(parseRoute('/research/123')).toEqual({ tab: 'research', study: '123', docs: null })
+    expect(parseRoute('/research/guide')).toEqual({ tab: 'research', study: 'guide', docs: null })
     expect(parseRoute('/docs')).toEqual({ tab: 'diary', study: null, docs: '' })
     expect(parseRoute('/docs/SOURCES')).toEqual({ tab: 'diary', study: null, docs: 'SOURCES' })
     expect(parseRoute('/docs/%E0%A4%A')).toMatchObject({ docs: '%E0%A4%A' })
