@@ -42,6 +42,7 @@ import {
   topicQuery,
   type Candidate,
   UNCARDED_SQL,
+  HIGH_SQL,
 } from './researchLib.ts'
 
 const args = process.argv.slice(2)
@@ -195,14 +196,18 @@ const storedRows = z.array(z.object({ results: z.array(z.object({ data: z.string
  * Gives a card (English and Hebrew) to studies stored without one: on a busy day the free AI answers none, and the
  * study was kept bare, so the page showed only the English abstract line. The abstract is read from PubMed again.
  */
-async function mend() {
-  if (dryRun) return
-  const out = d1(['--json', '--command', UNCARDED_SQL])
+function storedPapers(sql: string): ResearchPaper[] {
+  const out = d1(['--json', '--command', sql])
   const rows = storedRows.parse(JSON.parse(out.slice(out.indexOf('[')))).flatMap((r) => r.results)
-  const bare = rows.flatMap((r) => {
+  return rows.flatMap((r) => {
     const p = researchPaperSchema.safeParse(JSON.parse(r.data))
     return p.success ? [p.data] : []
   })
+}
+
+async function mend() {
+  if (dryRun) return
+  const bare = storedPapers(UNCARDED_SQL)
   if (bare.length === 0) return
   log(`Mending ${bare.length} stored studies without a card`)
   const articles = await fetchArticles(bare.map((p) => p.pmid))
@@ -216,6 +221,27 @@ async function mend() {
     log(`${paper ? (goodEnough(card) ? '✓' : '✗ low') : '·'} mend ${p.pmid} ${p.title.slice(0, 80)}`)
     if (paper) runSql(cardSql(paper))
   }
+}
+
+/**
+ * Applies the code's quality bar (capCard) to stored studies rated high, so a stricter bar reaches the studies stored
+ * before it. Reads the abstracts from PubMed again; no AI, so it costs none of the free AI allowance.
+ */
+async function recheck() {
+  if (dryRun) return
+  const high = storedPapers(HIGH_SQL)
+  if (high.length === 0) return
+  const articles = await fetchArticles(high.map((p) => p.pmid))
+  let lowered = 0
+  for (const p of high) {
+    const article = articles.find((a) => a.pmid === p.pmid)
+    const c = article && evaluate(article, p.topics, p.added)
+    const paper = c && p.card ? toPaper(c, p.card) : null
+    if (!paper || (paper.card?.quality === 'high' && paper.studies === p.studies)) continue
+    runSql(cardSql(paper))
+    if (paper.card?.quality !== 'high') lowered++
+  }
+  log(`Recheck: ${lowered} of ${high.length} high-rated studies are now medium`)
 }
 
 async function main() {
@@ -257,6 +283,7 @@ async function main() {
     return
   }
   await mend()
+  await recheck()
   runSql(finishedSql(now()))
   log(`Stored ${papers.length} studies (${papers.filter((p) => p.card).length} with an AI card)`)
 }

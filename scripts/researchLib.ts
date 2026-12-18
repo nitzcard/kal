@@ -157,7 +157,29 @@ export function participants(text: string): number | undefined {
   return all.length > 0 ? Math.max(...all) : undefined
 }
 
-export const studiesPooled = (text: string) => largestCount(text, STUDIES)
+const UNITS = 'one two three four five six seven eight nine'.split(' ')
+const TEENS = 'ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen'.split(' ')
+const TENS = 'twenty thirty forty fifty sixty seventy eighty ninety'.split(' ')
+/** "Twenty-six studies" → "26 studies": abstracts often spell out the count at the start of a sentence. */
+function spelledToDigits(text: string): string {
+  return text.replaceAll(
+    /\b(?:(twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety)(?:[- ](one|two|three|four|five|six|seven|eight|nine))?|(ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen)|(one|two|three|four|five|six|seven|eight|nine))\b/gi,
+    (_m, tens?: string, unit?: string, teen?: string, single?: string) => {
+      if (teen) return String(10 + TEENS.indexOf(teen.toLowerCase()))
+      if (single) return String(1 + UNITS.indexOf(single.toLowerCase()))
+      return String(
+        20 + 10 * TENS.indexOf((tens ?? '').toLowerCase()) + (unit ? 1 + UNITS.indexOf(unit.toLowerCase()) : 0),
+      )
+    },
+  )
+}
+
+/**
+ * Studies pooled, spelled out or in digits. A year is not a count: "searched through June 2026 for interventional
+ * studies" once gave a review 2026 studies.
+ */
+export const studiesPooled = (text: string) =>
+  largestCount(spelledToDigits(text).replaceAll(/\b(19|20)\d\d\b/g, 'year'), STUDIES)
 
 /** The abstract's own conclusion: its "Conclusions" section, or the last two sentences of an unstructured one. */
 export function conclusionOf(a: Article): string {
@@ -285,15 +307,99 @@ export const SUMMARY_SYSTEM =
   'natural Hebrew; each has: "title" (a simple, catchy title of at most 10 words that says what was found, no jargon), ' +
   '"summary" (2 short plain sentences: who was studied and what was done), "conclusion" (1-2 sentences: the main ' +
   'result, with numbers when the abstract gives them), and "why" (one short sentence giving the reason for the ' +
-  'quality rating). "quality" is how far the result can be trusted: "high" for a large meta-analysis or large ' +
-  'well-run trial with clear results; "medium" for a smaller trial or review, or mixed results; "low" for few ' +
-  'people, short duration, unclear or weak results, animal or lab studies, or a likely conflict of interest. Do not add advice, do not ' +
-  'overstate, and say when the result was small or uncertain. Both "en" and "he" must have all four fields, none empty. ' +
+  'quality rating, naming the main weakness). "quality" is how far the result can be trusted, judged strictly, as an ' +
+  'evidence reviewer would (risk of bias, GRADE). Start from "medium". "high" only when all of these hold: randomized ' +
+  'trials (or a review of randomized trials only) against a real control (placebo, sham or another treatment, not ' +
+  'before vs after); trials of at least 100 people, or reviews whose studies average 50 or more; a review names a ' +
+  'risk-of-bias tool or GRADE; consistent results (low heterogeneity) with a plausible, not suspiciously large, effect; ' +
+  'follow-up long enough to matter. "low" for few people, very short duration, no control group, unclear or weak ' +
+  'results, a large effect from small unblinded trials, animal or lab studies, or a likely conflict of interest. You ' +
+  'see only the abstract: never assume what it does not say. If "Weak points" are listed, the study is not "high". ' +
+  'Do not add advice, do not overstate, and say when the result was small, short-term or uncertain. Both "en" and ' +
+  '"he" must have all four fields, none empty. ' +
   'Never put a double quote character inside a text value (write Hebrew abbreviations with ״).'
 
-export const summaryUser = (c: Candidate) =>
-  `Title: ${c.title}\nDesign: ${c.design}${c.n ? `\nPeople: ${c.n}` : ''}${c.studies ? `\nStudies pooled: ${c.studies}` : ''}` +
-  `\nJournal: ${c.journal}\n\nAbstract:\n${c.abstract.slice(0, 6000)}`
+export function summaryUser(c: Candidate) {
+  const weak = weaknesses(c)
+  return (
+    `Title: ${c.title}\nDesign: ${c.design}${c.n ? `\nPeople: ${c.n}` : ''}${c.studies ? `\nStudies pooled: ${c.studies}` : ''}` +
+    `\nJournal: ${c.journal}${weak.length > 0 ? `\nWeak points: ${weak.map((w) => w.en).join('; ')}` : ''}` +
+    `\n\nAbstract:\n${c.abstract.slice(0, 6000)}`
+  )
+}
+
+/* ---------- quality checks without AI ---------- */
+
+/** Trials smaller than this, or reviews whose studies average fewer people, are not rated high. */
+export const HIGH_RCT_N = 100
+export const HIGH_PER_STUDY = 50
+/** Heterogeneity (I²) from which pooled results count as inconsistent. */
+export const HIGH_I2 = 50
+
+const BIAS_CHECK =
+  /risk[- ]of[- ]bias|\bRoB\b|\bGRADE\b|certainty of (the )?evidence|quality of (the )?evidence|methodological quality|quality assessment|PEDro scale|PEDro score|Newcastle[- ]Ottawa|Jadad|AMSTAR/i
+const NON_RANDOM =
+  /non[- ]?randomi[sz]ed|quasi[- ]?(experimental|randomi[sz]ed)|observational|uncontrolled|single[- ]arm|pre[- ]?post|before[- ]and[- ]after|cohort stud|interventional studies|case series/i
+
+export type Weakness = { en: string; he: string }
+
+/**
+ * Weak points read from the abstract, the way an evidence reviewer downgrades (README → Daily research job): small
+ * studies, no risk-of-bias or GRADE check named, non-randomized studies pooled, inconsistent results, short-term
+ * results only. A study with any of them is never rated high, whatever the AI says.
+ */
+export function weaknesses(c: Candidate): Weakness[] {
+  const text = c.abstract
+  const review = c.design !== 'rct'
+  const out: Weakness[] = []
+  if (review && c.n !== undefined && c.studies !== undefined && c.n / c.studies < HIGH_PER_STUDY) {
+    const each = Math.round(c.n / c.studies)
+    out.push({ en: `small studies (about ${each} people each)`, he: `מחקרים קטנים (כ-${each} משתתפים בכל אחד)` })
+  }
+  if (!review && c.n !== undefined && c.n < HIGH_RCT_N)
+    out.push({ en: `a small trial (${c.n} people)`, he: `ניסוי קטן (${c.n} משתתפים)` })
+  if (review && NON_RANDOM.test(text))
+    out.push({ en: 'may include non-randomized studies', he: 'ייתכן שכולל מחקרים לא אקראיים' })
+  if (review && !BIAS_CHECK.test(text))
+    out.push({ en: 'no risk-of-bias or GRADE check named', he: 'לא מוזכרת הערכת סיכון להטיה או GRADE' })
+  const i2 = [...text.matchAll(/I\s*(?:²|2|\^2)\s*[=:]\s*(\d+(?:\.\d+)?)\s*%/g)].map((m) => Number(m[1]))
+  const worst = Math.round(Math.max(0, ...i2))
+  if (worst >= HIGH_I2)
+    out.push({
+      en: `results vary between studies (I² up to ${worst}%)`,
+      he: `התוצאות משתנות בין המחקרים (I² עד ${worst}%)`,
+    })
+  if (/short[- ]term/i.test(text) && !/long[- ]term|medium[- ]term/i.test(text))
+    out.push({ en: 'short-term results only', he: 'תוצאות לטווח קצר בלבד' })
+  return out
+}
+
+/** The card with the code's own bar applied: "high" with any weak point becomes "medium", and says why. */
+export function capCard(c: Candidate, card: ResearchCard): ResearchCard {
+  const weak = weaknesses(c)
+  if (card.quality !== 'high' || weak.length === 0) return card
+  const why = (lead: string, parts: string[], tail: string) =>
+    `${lead}: ${parts.join('; ')}. ${tail}`.slice(0, CARD_LIMITS.why)
+  return {
+    quality: 'medium',
+    en: {
+      ...card.en,
+      why: why(
+        'Medium, not high',
+        weak.map((w) => w.en),
+        'Judged from the abstract only.',
+      ),
+    },
+    he: {
+      ...card.he,
+      why: why(
+        'בינונית ולא גבוהה',
+        weak.map((w) => w.he),
+        'נשפט לפי התקציר בלבד.',
+      ),
+    },
+  }
+}
 
 /**
  * The AI sometimes writes a part longer than the page keeps (Hebrew runs long on a big review), which used to throw
@@ -364,7 +470,7 @@ const sqlString = (s: string) => `'${s.replaceAll("'", "''")}'`
 /** The finished study, checked against the same schema the server reads it with. */
 export function toPaper(c: Candidate, card: ResearchCard | null): ResearchPaper | null {
   const { abstract: _abstract, ...paper } = c
-  const r = researchPaperSchema.safeParse(card ? { ...paper, card } : paper)
+  const r = researchPaperSchema.safeParse(card ? { ...paper, card: capCard(c, card) } : paper)
   return r.success ? r.data : null
 }
 
@@ -389,6 +495,10 @@ export function insertSql(papers: ResearchPaper[]): string {
 /** Studies stored without an AI card (the free AI was busy that day): the ones the job tries again. */
 export const UNCARDED_SQL =
   "SELECT pmid, added, data FROM research WHERE json_extract(data, '$.card') IS NULL AND json_extract(data, '$.summary') IS NULL ORDER BY added DESC;"
+
+/** Stored studies rated high: the job checks them again against the code's bar (capCard), which needs no AI. */
+export const HIGH_SQL =
+  "SELECT pmid, added, data FROM research WHERE json_extract(data, '$.card.quality') = 'high' ORDER BY added DESC;"
 
 /** SQL that gives a stored study its card; a study the AI now rates low is removed, as at the first run. */
 export function cardSql(paper: ResearchPaper): string {

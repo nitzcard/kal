@@ -19,6 +19,7 @@ import {
   pickBest,
   pmidList,
   studiesPooled,
+  summaryUser,
   toPaper,
   topicQuery,
   xmlText,
@@ -201,6 +202,73 @@ describe('card', () => {
     expect(parseCard('{"quality": "high"}')).toBeNull()
     expect(parseCard(JSON.stringify({ ...CARD, quality: 'great' }))).toBeNull()
     expect(parseCard(JSON.stringify({ ...CARD, he: CARD.en }))).toBeNull()
+  })
+})
+
+/** PMID 43200482's abstract: a dry needling meta-analysis the AI used to rate high. */
+const NEEDLING = article({
+  pmid: '43200482',
+  title:
+    'Efficacy of dry needling for upper trapezius myofascial trigger points: A systematic review and meta-analysis.',
+  pubTypes: ['Systematic Review', 'Meta-Analysis'],
+  abstract: [
+    {
+      label: '',
+      text:
+        'PubMed, Scopus, CENTRAL, ScienceDirect, and PEDro were searched through June 2026 for interventional studies ' +
+        'evaluating DN for upper trapezius MTrPs. Subgroup, meta-regression, small-study-effect, and leave-one-out ' +
+        'sensitivity analyses were performed.',
+    },
+    {
+      label: '',
+      text:
+        'Twenty-six studies involving 613 participants were included; 20 contributed to quantitative synthesis. DN ' +
+        'reduced VAS (MD, -2.88; 95% CI, -3.14 to -2.61; I2\u202f=\u202f18.00%) and PSV (MD, -3.14; I2\u202f=\u202f64.37%).',
+    },
+    {
+      label: '',
+      text: 'DN was associated with short-term clinical improvement. Certainty was greatest for VAS and NDI.',
+    },
+  ],
+})
+
+describe('quality bar without AI', () => {
+  it('reads spelled-out study counts and ignores years', () => {
+    expect(
+      studiesPooled('searched through June 2026 for interventional studies. Twenty-six studies were included'),
+    ).toBe(26)
+  })
+
+  it('downgrades a high rating to medium and says why, from the abstract alone', () => {
+    const c = evaluate(NEEDLING, ['physio'], '2026-12-18')!
+    expect(c.studies).toBe(26)
+    const card = toPaper(c, { ...CARD, quality: 'high' })!.card!
+    expect(card.quality).toBe('medium')
+    expect(card.en.why).toBe(
+      'Medium, not high: small studies (about 24 people each); may include non-randomized studies; no risk-of-bias or ' +
+        'GRADE check named; results vary between studies (I² up to 64%); short-term results only. Judged from the ' +
+        'abstract only.',
+    )
+    expect(card.he.why).toContain('בינונית ולא גבוהה')
+    expect(summaryUser(c)).toContain('Weak points: small studies')
+  })
+
+  it('keeps high for a large, well-reported trial, and never raises or lowers other ratings', () => {
+    const big = evaluate(
+      article({ abstract: [{ label: '', text: 'We randomized 400 adults for 2 years. Lifting helped.' }] }),
+      ['training'],
+      '2026-12-18',
+    )!
+    expect(toPaper(big, { ...CARD, quality: 'high' })!.card!.quality).toBe('high')
+    const small = evaluate(
+      article({ abstract: [{ label: '', text: 'We randomized 60 adults. Lifting helped.' }] }),
+      ['training'],
+      '2026-12-18',
+    )!
+    expect(toPaper(small, { ...CARD, quality: 'high' })!.card!.en.why).toContain('a small trial (60 people)')
+    expect(toPaper(small, { ...CARD, quality: 'low' })!.card!.quality).toBe('low')
+    const medium = { ...CARD, quality: 'medium' as const }
+    expect(toPaper(small, medium)!.card).toEqual(medium)
   })
 })
 
