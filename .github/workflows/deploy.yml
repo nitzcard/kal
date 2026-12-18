@@ -1,9 +1,13 @@
-# Deploys the app to Cloudflare Workers on every push to main, once typecheck, lint and the unit tests pass.
+# Deploys the app to Cloudflare Workers after a push to main, once CI (ci.yml: typecheck, lint, unit tests, build
+# and e2e) has passed on that commit. The checks run only in CI, not again here, to save Actions minutes. When pushes
+# come quickly, CI cancels the older runs, so only the newest commit deploys.
 # Setup once: repo secrets CLOUDFLARE_API_TOKEN ("Edit Cloudflare Workers" template plus D1 Edit) and CLOUDFLARE_ACCOUNT_ID.
 name: Deploy
 
 on:
-  push:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
     branches: [main]
   workflow_dispatch:
 
@@ -13,10 +17,17 @@ concurrency:
 
 jobs:
   deploy:
+    # Only a CI run that passed on a push to main (not a pull request's run); a run by hand always deploys.
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
+        with:
+          # The commit CI checked, not whatever main is now.
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
 
       - uses: actions/setup-node@v7
         with:
@@ -24,12 +35,6 @@ jobs:
           cache: npm
 
       - run: npm ci --no-audit --no-fund
-
-      - name: Typecheck, lint, unit tests
-        run: |
-          npm run typecheck
-          npm run lint
-          npm test
 
       - run: npm run build
 
