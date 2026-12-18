@@ -171,6 +171,8 @@ The same provider and key answer the Insights chat.
 | Google Gemini      | yours | yes    | model name editable (default `gemini-2.5-flash`)                                                                                                                  |
 | Vercel AI Gateway  | yours | yes    | `ai-gateway.vercel.sh/v1`, OpenAI-compatible; the model is `provider/model`, editable (default `openai/gpt-5-mini`); Vercel's free credit covers only some models |
 
+The model box is not a list kept in the app: with a key entered, Settings asks the provider itself for its models (`src/lib/ai/models.ts`: Anthropic, OpenAI, Gemini and Vercel each have a list-models call) and shows them to pick from; with no key, or when the provider refuses or can't be reached, it is a plain text box with the default as its placeholder.
+
 Keys are stored in `localStorage` (they never go to the Kal server) and sent straight from the browser to the provider. That's fine for a personal app; don't deploy it with a key baked in.
 
 The free provider is the only one that goes through Kal: `POST /api/ai` (`worker/ai.ts`, signed in) runs the prompt on Cloudflare Workers AI through the Worker's `AI` binding (`wrangler.jsonc`), billed to the Cloudflare account's free daily allowance, and answers in the OpenAI shape the app already reads (streamed for the chat). Used-up allowance or a busy model answers 429 and the app says the free AI is busy. It replaced Pollinations' free endpoint, which Pollinations switched off in December 2026 (every request answered 400 "Invalid model or alias: openai/gpt-6-luna:classic"). Locally (`npm run dev`, e2e) the binding isn't connected, since it needs a Cloudflare sign-in; set `KAL_REMOTE_AI=1` with a signed-in wrangler to use it in dev.
