@@ -118,7 +118,7 @@ export function Chat({
   // The question box grows with its lines: the light/dark and feedback buttons above it (on a phone) move up with it.
   useEffect(() => {
     const box = end.current?.previousElementSibling?.querySelector('textarea')
-    if (!box) return undefined
+    if (!box || typeof ResizeObserver === 'undefined') return undefined
     const root = document.documentElement.style
     const grow = new ResizeObserver(() => {
       const extra = Math.max(0, Math.round(box.offsetHeight - parseFloat(getComputedStyle(box).minHeight)))
