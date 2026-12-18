@@ -30,13 +30,20 @@
   position: sticky;
   bottom: var(--ask-input-bottom, 0px); /* the Ask page lifts it above the floating nav */
   display: flex;
-  align-items: center;
+  align-items: flex-end;
   gap: 6px;
   padding-block: 8px;
   background: var(--ask-input-bg, var(--surface));
 }
 .input > :first-child {
   flex: 1;
+}
+/* One line to start, grows with Shift+Enter or wrapping up to 5 lines, then scrolls. */
+.box textarea {
+  field-sizing: content;
+  min-height: 46px;
+  max-height: calc(5lh + 23px);
+  overflow-y: auto;
 }
 
 .note {

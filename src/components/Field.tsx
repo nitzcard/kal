@@ -26,6 +26,7 @@ export function TextField({
   className,
   onKeyDown,
   onFocusChange,
+  enterKeyHint,
 }: {
   label: string
   value: string
@@ -46,6 +47,8 @@ export function TextField({
   className?: string
   onKeyDown?: (e: KeyboardEvent) => void
   onFocusChange?: (focused: boolean) => void
+  /** The label of a phone keyboard's Enter key. */
+  enterKeyHint?: 'send' | 'done' | 'go' | 'next' | 'search' | 'enter'
 }) {
   // Usernames and passwords are always left-to-right too.
   const dir = ltr || (type && type !== 'text') ? 'ltr' : value ? 'auto' : undefined
@@ -64,12 +67,13 @@ export function TextField({
     >
       <Label className={hideLabel ? 'sr-only' : undefined}>{label}</Label>
       {rows ? (
-        <TextArea className={s.input} dir={dir} rows={rows} placeholder={placeholder} />
+        <TextArea className={s.input} dir={dir} rows={rows} placeholder={placeholder} enterKeyHint={enterKeyHint} />
       ) : (
         <Input
           className={s.input}
           dir={dir}
           placeholder={placeholder}
+          enterKeyHint={enterKeyHint}
           {...(type === 'username' || ltr ? { autoCapitalize: 'none', autoCorrect: 'off', spellCheck: false } : {})}
         />
       )}

@@ -77,6 +77,9 @@ export function Chat({
     }
   }
   const messages = items.filter((x) => 'role' in x)
+  const submit = () => {
+    if (!busy) void send(draft, messages)
+  }
 
   // The first question goes out once, when the sheet opens.
   const asked = useRef(false)
@@ -109,6 +112,23 @@ export function Chat({
       window.removeEventListener('resize', follow)
       form?.removeEventListener('focusin', follow)
       form?.removeEventListener('focusout', follow)
+    }
+  }, [])
+
+  // The question box grows with its lines: the light/dark and feedback buttons above it (on a phone) move up with it.
+  useEffect(() => {
+    const box = end.current?.previousElementSibling?.querySelector('textarea')
+    if (!box) return undefined
+    const root = document.documentElement.style
+    const grow = new ResizeObserver(() => {
+      const extra = Math.max(0, Math.round(box.offsetHeight - parseFloat(getComputedStyle(box).minHeight)))
+      if (extra) root.setProperty('--ask-input-grow', `${extra}px`)
+      else root.removeProperty('--ask-input-grow')
+    })
+    grow.observe(box)
+    return () => {
+      grow.disconnect()
+      root.removeProperty('--ask-input-grow')
     }
   }, [])
 
@@ -156,7 +176,7 @@ export function Chat({
         className={s.input}
         onSubmit={(e) => {
           e.preventDefault()
-          if (!busy) void send(draft, messages)
+          submit()
         }}
       >
         <TextField
@@ -165,6 +185,15 @@ export function Chat({
           value={draft}
           onChange={setDraft}
           placeholder={t('askPlaceholder')}
+          rows={1}
+          className={s.box}
+          enterKeyHint="send"
+          // Enter sends; Shift+Enter starts a new line (the box grows with it). Not while an IME is composing a word.
+          onKeyDown={(e) => {
+            if (e.key !== 'Enter' || e.shiftKey || e.nativeEvent.isComposing) return
+            e.preventDefault()
+            submit()
+          }}
         />
         {/* Keeps the focus (and a phone's keyboard) in the field, so the layout doesn't jump under the finger. */}
         <Button

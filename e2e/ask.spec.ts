@@ -56,3 +56,21 @@ test('a failed answer shows a plain message above the input, not under it', asyn
     expect(e.y).toBeGreaterThanOrEqual(0)
   }).toPass()
 })
+
+test('Shift+Enter starts a new line in the question, Enter sends it', async ({ signedIn: page }) => {
+  await page
+    .getByRole('navigation')
+    .getByRole('link', { name: t('askNav') })
+    .click()
+  const box = page.getByRole('textbox', { name: t('askLabel') })
+  const oneLine = (await box.boundingBox())!.height
+  await box.pressSequentially('שורה ראשונה')
+  await box.press('Shift+Enter')
+  await box.pressSequentially('שורה שנייה')
+  await expect(box).toHaveValue('שורה ראשונה\nשורה שנייה')
+  expect((await box.boundingBox())!.height).toBeGreaterThan(oneLine) // the box grows with the text
+  await box.press('Enter')
+  await expect(box).toHaveValue('')
+  await expect(page.getByText(ANSWER)).toBeVisible()
+  expect((await box.boundingBox())!.height).toBe(oneLine)
+})

@@ -1907,9 +1907,10 @@ textarea::placeholder {
   box-shadow: var(--shadow-lg);
   color: var(--text);
 }
-/* Ask AI has its input (and send button) right above the nav, in the same corner: the pair sits above it. */
+/* Ask AI has its input (and send button) right above the nav, in the same corner: the pair sits above it, and rises as
+   the input grows to more lines (--ask-input-grow, set by src/components/Chat.tsx). */
 .quick.above-input {
-  bottom: calc(var(--nav-h) + 26px + 56px + env(safe-area-inset-bottom));
+  bottom: calc(var(--nav-h) + 26px + 56px + var(--ask-input-grow, 0px) + env(safe-area-inset-bottom));
 }
 :root[data-keyboard] .quick {
   display: none;
