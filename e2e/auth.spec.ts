@@ -40,3 +40,16 @@ test('a signed-out visitor sees the sign-in form, and only Research is open', as
   await expect(nav.getByRole('link', { name: t('navResearch') })).toBeEnabled()
   await expect(nav.getByRole('link', { name: t('navSettings') })).toBeDisabled()
 })
+
+test('a new visitor gets Hebrew and can switch language before signing in', async ({ page }) => {
+  await page.goto('/')
+  await expect(page.getByRole('heading', { level: 1, name: t('signInTitle') })).toBeVisible()
+  await expect(page.locator('html')).toHaveAttribute('dir', 'rtl')
+  await page.getByRole('button', { name: 'English' }).click()
+  await expect(page.getByRole('heading', { level: 1, name: 'Sign in to Kal' })).toBeVisible()
+  await expect(page.locator('html')).toHaveAttribute('dir', 'ltr')
+  await page.reload()
+  await expect(page.getByRole('heading', { level: 1, name: 'Sign in to Kal' })).toBeVisible()
+  await page.getByRole('button', { name: 'עברית' }).click()
+  await expect(page.getByRole('heading', { level: 1, name: t('signInTitle') })).toBeVisible()
+})

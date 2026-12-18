@@ -91,6 +91,19 @@ describe('App smoke test', () => {
     expect((await screen.findByRole('alert')).textContent).toBe('Wrong username or password.')
   })
 
+  it('switches the language from the sign-in screen', async () => {
+    fakeServer().intercept((_, path) => (path === '/api/diary' ? new Response(null, { status: 401 }) : undefined))
+    render(<App />)
+    await screen.findByLabelText('Username')
+    fireEvent.click(screen.getByRole('button', { name: 'עברית' }))
+    expect(await screen.findByRole('heading', { name: 'התחברות לקל' })).toBeTruthy()
+    expect(document.documentElement.dir).toBe('rtl')
+    expect(useStore.getState().settings.lang).toBe('he')
+    fireEvent.click(screen.getByRole('button', { name: 'English' }))
+    expect(await screen.findByRole('heading', { name: 'Sign in to Kal' })).toBeTruthy()
+    expect(document.documentElement.dir).toBe('ltr')
+  })
+
   it('offers a retry when the server cannot be reached', async () => {
     const server = fakeServer()
     let down = true

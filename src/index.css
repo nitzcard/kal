@@ -165,6 +165,12 @@ h3 {
 .card-title {
   font-size: 1rem;
 }
+.sign-in-head {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+}
 h2.plain {
   font: inherit;
   letter-spacing: normal;

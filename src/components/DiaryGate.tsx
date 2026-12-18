@@ -64,6 +64,18 @@ export function DiaryGate({ children, openSignedOut = false }: { children: React
   )
 }
 
+/** Switches the app between Hebrew and English before sign-in, when the Settings tab is out of reach. */
+function LangSwitch() {
+  const lang = useStore((s) => s.settings.lang)
+  const setSettings = useStore((s) => s.setSettings)
+  const other = lang === 'he' ? 'en' : 'he'
+  return (
+    <Button className="btn soft small" onPress={() => setSettings({ lang: other })}>
+      <span lang={other}>{other === 'he' ? 'עברית' : 'English'}</span>
+    </Button>
+  )
+}
+
 const errorText = {
   invalid: 'signInInvalid',
   locked: 'signInLocked',
@@ -106,7 +118,10 @@ function SignIn() {
           if (!busy) void submit()
         }}
       >
-        <h1 className="card-title">{t(creating ? 'registerTitle' : 'signInTitle')}</h1>
+        <div className="sign-in-head">
+          <h1 className="card-title">{t(creating ? 'registerTitle' : 'signInTitle')}</h1>
+          <LangSwitch />
+        </div>
         <p className="muted">{t('signInBody')}</p>
         <TextField
           label={t('username')}
