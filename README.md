@@ -185,9 +185,7 @@ Topics: nutrition, gym, and physio, which covers physiotherapy, sports injuries,
 
 `.github/workflows/cleanup.yml` deletes workflow runs older than 14 days every Sunday, so the Actions tab and logs don't pile up. Migration `0008` cleared the studies stored in the old format; the next fetch refills them.
 
-`.github/workflows/research.yml` runs `scripts/research.ts` every day at 03:17 UTC (or by hand from the Actions tab, with how many days to look back).
-
-**Paused since 2026-12-18** to save GitHub Actions minutes: the daily schedule is commented out, and the job runs only when started from the Actions tab with **Run now** ticked, so the app's **Fetch now** button starts a run that is skipped at once (no minutes). The Worker's 15-minute mend cron still runs (it is Cloudflare, not Actions). To turn it back on, uncomment the `schedule` lines in `research.yml` and delete the job's `if: inputs.manual` line. It uses no paid AI and no keys beyond the Cloudflare secrets `deploy.yml` already has (the token also needs **Workers AI: Read**).
+`.github/workflows/research.yml` runs `scripts/research.ts` every day at 03:17 UTC (or by hand from the Actions tab, with how many days to look back). It uses no paid AI and no keys beyond the Cloudflare secrets `deploy.yml` already has (the token also needs **Workers AI: Read**).
 
 1. **Find:** asks PubMed (NCBI E-utilities, free) for studies whose MeSH headings were added in the last 3 days, once per topic: nutrition, gym (training), physio. It searches by indexing date (`datetype=mhda`), so each study's topic, design and "Humans" tag are already known. The overlap with yesterday's run is skipped (already stored).
 2. **Filter, without AI** (`scripts/researchLib.ts`):

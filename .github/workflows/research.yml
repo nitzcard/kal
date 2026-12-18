@@ -3,20 +3,14 @@
 # and store them in D1 for the Research page (scripts/research.ts). Run it by hand from the Actions tab (e.g. 14 days to fill the page).
 name: Research
 
-# PAUSED (2026-12-18) to save GitHub Actions minutes. To turn it back on: uncomment the two schedule lines and
-# delete the `if:` line on the job below (it skips runs the app's Refresh button starts, which then cost no minutes).
 on:
-  # schedule:
-  #   - cron: '17 3 * * *'
+  schedule:
+    - cron: '17 3 * * *'
   workflow_dispatch:
     inputs:
       days:
         description: 'Days to look back (1–60)'
         default: '3'
-      manual:
-        description: 'Run now (research is paused; only a run with this ticked does any work)'
-        type: boolean
-        default: false
 
 permissions:
   contents: read
@@ -27,7 +21,6 @@ concurrency:
 
 jobs:
   research:
-    if: inputs.manual
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
