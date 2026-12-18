@@ -19,12 +19,16 @@
   line-height: 1.5;
   margin: 0;
 }
+/* The person's own messages sit on the right in both languages (the line start in Hebrew, the end in English). */
 .user {
   align-self: flex-end;
   max-width: 85%;
   padding: 8px 12px;
   border-radius: var(--radius-sm);
   background: var(--surface-2);
+}
+:global([dir='rtl']) .user {
+  align-self: flex-start;
 }
 .input {
   position: sticky;

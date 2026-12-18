@@ -11,6 +11,10 @@ test('ask the AI a question and get an answer', async ({ signedIn: page }) => {
   await page.getByRole('textbox', { name: t('askLabel') }).fill('כמה חלבון אכלתי היום?')
   await send.click()
   await expect(page.getByText(ANSWER)).toBeVisible()
+  // Hebrew: the person's own message sits at the line start (right), like a native chat.
+  const mine = (await page.getByText('כמה חלבון אכלתי היום?').boundingBox())!
+  const answer = (await page.getByText(ANSWER).boundingBox())!
+  expect(mine.x + mine.width).toBeCloseTo(answer.x + answer.width, -1)
 })
 
 test('on a phone the keyboard hides the nav and the input rests on it', async ({ signedIn: page, isMobile }) => {
