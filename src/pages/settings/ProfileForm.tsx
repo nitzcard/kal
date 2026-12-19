@@ -85,7 +85,7 @@ export function ProfileForm() {
           label={t('firstWeight')}
           value={firstWeight}
           onChange={setFirstWeight}
-          step="0.1"
+          step="0.01"
           suffix={t('kg')}
         />
       )}

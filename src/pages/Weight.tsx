@@ -47,7 +47,7 @@ export default function WeightPage() {
         validationErrors={errors}
         onSubmit={(e) => {
           e.preventDefault()
-          const row = weightEntrySchema.safeParse({ date, kg: kg === '' ? NaN : Math.round(kg * 10) / 10 })
+          const row = weightEntrySchema.safeParse({ date, kg: kg === '' ? NaN : Math.round(kg * 100) / 100 })
           if (!check(e.currentTarget, row.success ? {} : { kg: t('errWeight') })) return
           if (row.success && row.data.date <= today) setWeight(row.data.date, row.data.kg)
         }}
@@ -68,9 +68,9 @@ export default function WeightPage() {
             name="kg"
             value={kg}
             onChange={setKg}
-            step="0.1"
+            step="0.01"
             suffix={t('kg')}
-            placeholder={last ? n(last.kg, 1) : ''}
+            placeholder={last ? n(last.kg, 2, 1) : ''}
           />
         </div>
         <Button className="btn primary block" type="submit">
@@ -118,7 +118,7 @@ export default function WeightPage() {
                 <li key={w.date}>
                   <span>{formatWithYear(w.date, lang)}</span>
                   <span className="num">
-                    {n(w.kg, 1)} {t('kg')}
+                    {n(w.kg, 2, 1)} {t('kg')}
                   </span>
                   <span className="muted num small">
                     {t('trend')} {n(w.trend, 1)}

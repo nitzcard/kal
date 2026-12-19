@@ -106,7 +106,7 @@ export function WeightChart({ data, goal }: { data: { date: string; kg: number; 
         ...(goal ? [{ label: `${t('goalWeight')} ${n(goal, 1)}`, mark: 'dash' as const, color: 'var(--muted)' }] : []),
       ]}
       columns={[t('date'), `${t('weightTitle')} (${t('kg')})`, `${t('trend')} (${t('kg')})`]}
-      rows={() => data.toReversed().map((d) => [formatWithYear(d.date, lang), n(d.kg, 1), n(d.trend, 1)])}
+      rows={() => data.toReversed().map((d) => [formatWithYear(d.date, lang), n(d.kg, 2, 1), n(d.trend, 1)])}
     >
       <ResponsiveContainer width="100%" height={240}>
         <ComposedChart data={rows} accessibilityLayer={false} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
@@ -126,7 +126,10 @@ export function WeightChart({ data, goal }: { data: { date: string; kg: number; 
           <Tooltip
             {...tooltipStyle}
             labelFormatter={(v) => formatShort(toKey(new Date(Number(v))), lang)}
-            formatter={(v, name) => [`${n(Number(v), 1)} ${t('kg')}`, name === 'trend' ? t('trend') : t('weightTitle')]}
+            formatter={(v, name) => [
+              `${n(Number(v), name === 'trend' ? 1 : 2, 1)} ${t('kg')}`,
+              name === 'trend' ? t('trend') : t('weightTitle'),
+            ]}
           />
           {goal && <ReferenceLine y={goal} stroke="var(--muted)" strokeDasharray="4 4" />}
           <Line

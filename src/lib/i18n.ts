@@ -966,15 +966,18 @@ export function translate(lang: 'en' | 'he', key: DictKey, params?: Record<strin
 
 const formatters = new Map<string, Intl.NumberFormat>()
 
-/** Locale number format; non-finite values render as an em dash instead of "NaN". */
-function formatNumber(lang: 'en' | 'he', v: number, digits = 0) {
+/**
+ * Locale number format; non-finite values render as an em dash instead of "NaN".
+ * `digits` is the most decimals shown, `minDigits` the fewest (defaults to `digits`).
+ */
+function formatNumber(lang: 'en' | 'he', v: number, digits = 0, minDigits = digits) {
   if (!Number.isFinite(v)) return '—'
-  const id = `${lang}:${digits}`
+  const id = `${lang}:${digits}:${minDigits}`
   let f = formatters.get(id)
   if (!f) {
     f = new Intl.NumberFormat(lang === 'he' ? 'he-IL' : 'en-US', {
       maximumFractionDigits: digits,
-      minimumFractionDigits: digits,
+      minimumFractionDigits: minDigits,
     })
     formatters.set(id, f)
   }
@@ -990,7 +993,7 @@ export function useT() {
     () => ({
       lang,
       t: (key: DictKey, params?: Record<string, string | number>) => translate(lang, key, params),
-      n: (v: number, digits = 0) => formatNumber(lang, v, digits),
+      n: (v: number, digits = 0, minDigits = digits) => formatNumber(lang, v, digits, minDigits),
     }),
     [lang],
   )
