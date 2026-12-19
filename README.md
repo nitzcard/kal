@@ -226,3 +226,7 @@ Run it yourself with `npm run research -- --dry-run` (print only), `--local` (lo
 - `src/pages/settings/` — the Settings page's parts: profile form, data (export/import/erase), feedback
 - `src/pages/addFood/` — the Add food sheet's parts: Search and Describe tabs, result rows, portion pickers, pasted links, history; pure helpers in `food.ts`
 - `scripts/research.ts` / `scripts/researchLib.ts` — the daily research job (network and storing / pure filtering, parsing and SQL, unit-tested)
+
+## License
+
+Copyright (C) 2026 Nitzan Bar. Source-available under the [MIT License with the Commons Clause](LICENSE): you may use, change and share it, but not sell it. No warranty. The Rubik font files in `public/fonts` stay under the SIL Open Font License.
