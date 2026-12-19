@@ -1,6 +1,7 @@
 /**
- * Small built-in database of common foods, values per 100 g (approximate,
- * based on typical USDA / Israeli Ministry of Health figures).
+ * Small built-in database of common foods, values per 100 g. Israeli foods follow the Ministry of
+ * Health's Tzameret database (schnitzel = code 818, home fried chicken breast; pita 1955; challah 1958;
+ * hummus 1640; tahini 1887 / 1898; falafel 1650; labneh 8689); the rest are USDA figures.
  * [english, hebrew, kcal, protein, carbs, fat, typical serving in grams, fiber]
  */
 type Row = [string, string, number, number, number, number, number, number]
@@ -10,7 +11,7 @@ const ROWS: Row[] = [
   ['Egg white', 'חלבון ביצה', 52, 10.9, 0.7, 0.2, 33, 0],
   ['Chicken breast, cooked', 'חזה עוף מבושל', 165, 31, 0, 3.6, 150, 0],
   ['Chicken thigh, cooked', 'פרגית צלויה', 209, 26, 0, 10.9, 150, 0],
-  ['Schnitzel, fried', 'שניצל מטוגן', 260, 18, 14, 15, 150, 0.8],
+  ['Schnitzel, fried', 'שניצל מטוגן', 270, 25.7, 18.3, 9.3, 150, 1.2],
   ['Beef, lean ground, cooked', 'בשר בקר טחון רזה מבושל', 250, 26, 0, 15, 120, 0],
   ['Steak, sirloin, cooked', 'סטייק סינטה', 271, 25, 0, 19, 200, 0],
   ['Salmon, cooked', 'סלמון', 206, 22, 0, 12.4, 150, 0],
@@ -26,19 +27,19 @@ const ROWS: Row[] = [
   ['Potato, boiled', 'תפוח אדמה מבושל', 87, 1.9, 20, 0.1, 150, 1.8],
   ['Sweet potato, baked', 'בטטה אפויה', 90, 2, 20.7, 0.2, 150, 3.3],
   ['French fries', 'צ׳יפס', 312, 3.4, 41, 15, 120, 3.8],
-  ['Pita bread', 'פיתה', 275, 9.1, 55.7, 1.2, 80, 2.2],
+  ['Pita bread', 'פיתה', 242, 8.5, 50.2, 0.8, 100, 1.9],
   ['White bread', 'לחם לבן', 265, 9, 49, 3.2, 30, 2.7],
   ['Whole-wheat bread', 'לחם מלא', 247, 13, 41, 3.4, 30, 6],
-  ['Challah', 'חלה', 290, 8, 50, 6, 50, 2],
-  ['Hummus', 'חומוס (ממרח)', 177, 7.9, 14.3, 9.6, 60, 6],
-  ['Tahini (prepared)', 'טחינה מוכנה', 330, 9, 10, 28, 30, 5],
-  ['Tahini paste, raw', 'טחינה גולמית', 595, 17, 21, 54, 15, 9.3],
-  ['Falafel ball', 'פלאפל', 333, 13.3, 31.8, 17.8, 17, 4.9],
+  ['Challah', 'חלה', 253, 8, 50, 2.1, 50, 3.3],
+  ['Hummus', 'חומוס (ממרח)', 269, 10.8, 12, 17.6, 60, 7.1],
+  ['Tahini (prepared)', 'טחינה מוכנה', 272, 7.1, 10.5, 23.2, 30, 5.7],
+  ['Tahini paste, raw', 'טחינה גולמית', 665, 24, 2, 60, 15, 11],
+  ['Falafel ball', 'פלאפל', 269, 7.7, 24.8, 13.3, 16, 5.9],
   ['Shakshuka', 'שקשוקה', 110, 6, 6, 7, 250, 1.5],
   ['Israeli salad', 'סלט ישראלי', 45, 1, 5, 2.5, 150, 1.5],
   ['Cottage cheese 5%', 'קוטג׳ 5%', 98, 11, 3, 5, 250, 0],
   ['White cheese 5%', 'גבינה לבנה 5%', 90, 9, 4, 5, 250, 0],
-  ['Labneh', 'לבנה', 160, 6, 4, 13, 40, 0],
+  ['Labneh 5%', 'לבנה 5%', 93, 8, 4, 5, 40, 0],
   ['Yellow cheese 28%', 'גבינה צהובה 28%', 350, 25, 0.5, 28, 25, 0],
   ['Feta / Bulgarian cheese', 'גבינה בולגרית', 250, 15, 2, 20, 30, 0],
   ['Greek yogurt 0%', 'יוגורט יווני 0%', 59, 10.3, 3.6, 0.4, 170, 0],
