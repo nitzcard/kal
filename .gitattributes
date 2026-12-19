@@ -1,0 +1,2 @@
+# LF on every machine: the format check fails on CRLF
+* text=auto eol=lf
