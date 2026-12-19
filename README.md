@@ -6,6 +6,8 @@ _kal_ — Hebrew for “light / easy”, and it sounds like “cal”. Icon sour
 
 A mobile-first calorie & macro diary with weight tracking and a TDEE that learns from your own data. Hebrew (RTL, the default) and English. The diary is saved to your account on the server (Cloudflare D1), so it's the same on every device; the browser keeps only settings.
 
+![Kal on a phone: the diary, Israeli food search, weight trend and measured TDEE](docs/screenshots/showcase.png)
+
 ```bash
 npm install
 npm run db:migrate:local                       # once, and after adding a migration: set up the local D1 database
@@ -16,6 +18,7 @@ npm run deploy   # apply D1 migrations, then deploy to Cloudflare Workers (pushi
 npm run user -- add dana   # reset a password or add an account by hand (see "Managing accounts")
 npm run check    # format + lint + typecheck + tests + build — the same gate CI runs (staged files are also formatted/linted on commit, and `git push` runs the whole check first)
 npm run e2e      # end-to-end tests in a real browser (first time: npx playwright install chromium)
+SCREENSHOTS=1 npx playwright test e2e/screenshots.spec.ts --project=iphone-17   # phone screenshots of a demo diary → docs/screenshots/
 ```
 
 ## Quality gates
