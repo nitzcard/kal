@@ -105,12 +105,13 @@ export async function handleApi(req: Request, env: Env): Promise<Response> {
 
     // Shared studies, no personal data: readable without signing in.
     if (route === 'GET /api/research') {
-      const { fetchedAt, running } = await db.loadResearchRun(env.DB)
+      const { fetchedAt, running, mend } = await db.loadResearchRun(env.DB)
       const runsUrl = env.GITHUB_REPO ? `https://github.com/${env.GITHUB_REPO}/actions/workflows/research.yml` : null
       return json({
         papers: await db.loadResearch(env.DB),
         fetchedAt,
         running,
+        mend,
         runsUrl,
         canRefresh: !!env.GITHUB_TOKEN,
       } satisfies ResearchResponse)

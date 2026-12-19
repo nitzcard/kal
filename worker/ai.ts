@@ -52,7 +52,7 @@ export function readMessages(raw: unknown): { messages: FreeMessage[]; stream: b
 }
 
 /** Workers AI's "used up today's free allowance" and "too many requests" errors: the app says the free AI is busy. */
-const BUSY = /\b(3036|4006|3040)\b|neurons|capacity|rate.?limit|too many/i
+export const BUSY = /\b(3036|4006|3040)\b|neurons|capacity|rate.?limit|too many/i
 
 const answerSchema = z.object({ response: z.optional(z.unknown()) })
 

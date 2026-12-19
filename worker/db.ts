@@ -222,6 +222,8 @@ const runRow = z.object({
   stage: z.nullable(z.string()),
   percent: z.nullable(z.number()),
   progress_at: z.nullable(z.string()),
+  mend_at: z.nullable(z.string()),
+  mend_note: z.nullable(z.string()),
 })
 
 /**
@@ -230,16 +232,19 @@ const runRow = z.object({
  */
 export async function loadResearchRun(db: D1Database, now = Date.now()) {
   const row = await db
-    .prepare('SELECT fetched_at, requested_at, stage, percent, progress_at FROM research_run WHERE id = 1')
+    .prepare(
+      'SELECT fetched_at, requested_at, stage, percent, progress_at, mend_at, mend_note FROM research_run WHERE id = 1',
+    )
     .first()
   const r = runRow.safeParse(row)
-  if (!r.success) return { fetchedAt: null, requestedAt: null, running: null }
-  const { fetched_at, requested_at, stage, percent, progress_at } = r.data
+  if (!r.success) return { fetchedAt: null, requestedAt: null, running: null, mend: null }
+  const { fetched_at, requested_at, stage, percent, progress_at, mend_at, mend_note } = r.data
   const live = stage && stage !== 'done' && progress_at && now - Date.parse(progress_at) < JOB_STALE_MS
   return {
     fetchedAt: fetched_at,
     requestedAt: requested_at,
     running: live ? { stage, percent: percent ?? 0 } : null,
+    mend: mend_at ? { at: mend_at, note: mend_note ?? '' } : null,
   }
 }
 

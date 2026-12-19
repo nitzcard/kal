@@ -137,4 +137,47 @@ describe('research mend (cron)', () => {
     expect(left).toEqual(['41000003'])
     expect(binding.run).not.toHaveBeenCalled()
   })
+
+  it('moves a study the AI keeps failing on to the back, notes why, and stops when the allowance is used up', async () => {
+    const { d1, sqlite } = memoryD1()
+    const bare = (pmid: string, added: string) => ({
+      pmid,
+      added,
+      date: '2026-12-10',
+      title: 'Protein and muscle: a meta-analysis.',
+      journal: 'J',
+      design: 'meta',
+      topics: ['nutrition'],
+      studies: 20,
+      conclusion: 'x',
+    })
+    for (const p of [bare('41000010', '2026-12-18'), bare('41000011', '2026-12-17')])
+      sqlite
+        .prepare('INSERT INTO research (pmid, added, data) VALUES (?, ?, ?)')
+        .run(p.pmid, p.added, JSON.stringify(p))
+    const xml = async (pmids: string[]) =>
+      `<PubmedArticleSet>${pmids.map((id) => XML(id).replace(/<\/?PubmedArticleSet>/g, '')).join('')}</PubmedArticleSet>`
+    // The newest one gets an answer that is never usable.
+    const broken = ai(() => ({ response: 'no JSON here' }))
+    expect(await mendResearch({ DB: d1, AI: broken }, 1, xml)).toBe(0)
+    const run = sqlite.prepare('SELECT mend_note FROM research_run WHERE id = 1').get()
+    expect(String(run?.['mend_note'])).toMatch(/^0 of 1 mended; 41000010: unusable answer/)
+    // The next run tries the other one first.
+    const asked: string[] = []
+    const fetchPubmed = async (pmids: string[]) => {
+      asked.push(...pmids)
+      return xml(pmids)
+    }
+    expect(await mendResearch({ DB: d1, AI: ai(() => ({ response: JSON.stringify(CARD) })) }, 1, fetchPubmed)).toBe(1)
+    expect(asked).toEqual(['41000011'])
+    // Out of today's allowance: noted, and the study is not counted as failed.
+    const busy = ai(() => {
+      throw new Error('4006: you have used up your daily free allocation of 10,000 neurons')
+    })
+    expect(await mendResearch({ DB: d1, AI: busy }, 4, xml)).toBe(0)
+    const after = sqlite.prepare('SELECT mend_tries FROM research WHERE pmid = ?').get('41000010')
+    expect(after?.['mend_tries']).toBe(1)
+    const res = await (await import('./db')).loadResearchRun(d1)
+    expect(res.mend?.note).toMatch(/AI busy: 4006/)
+  })
 })

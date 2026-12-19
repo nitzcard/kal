@@ -18,6 +18,8 @@ export interface ResearchResponse {
   fetchedAt: string | null
   /** Where the job is now, or null when none is running. */
   running: { stage: string; percent: number } | null
+  /** When the Worker last tried to give bare studies a card (worker/mend.ts), and what came of it. */
+  mend?: { at: string; note: string } | null
   /** The job's runs page on GitHub, where its log is, or null when not configured. */
   runsUrl: string | null
   /** Whether this server may start the job. */
