@@ -14,6 +14,9 @@ describe('parseAmountQuery', () => {
     ['1½ כוסות חלב', 'חלב', 1.5, 'cup'],
     ['2 ביצים', 'ביצים', 2, null],
     ['two eggs', 'eggs', 2, null],
+    ['2 פרוסות חלה', 'חלה', 2, 'slice'],
+    ['פרוסת לחם', 'לחם', 1, 'slice'],
+    ['3 יחידות במבה', 'במבה', 3, 'piece'],
   ])('%s', (q, term, count, unit) => {
     expect(parseAmountQuery(q)).toEqual({ term, want: { count, unit } })
   })
@@ -42,5 +45,14 @@ describe('wantedGrams', () => {
     expect(wantedGrams({ count: 2, unit: null }, egg, 55, 'he')).toEqual({ grams: 110, portion: egg[0] })
     expect(wantedGrams({ count: 200, unit: null }, egg, 55, 'he')).toEqual({ grams: 200, portion: null })
     expect(wantedGrams({ count: 150, unit: 'g' }, [], 100, 'he')).toEqual({ grams: 150, portion: null })
+  })
+
+  it("counts slices in the food's own slice, else its first portion, else its serving", () => {
+    const slice = { label: 'פרוסה', grams: 30 }
+    expect(wantedGrams({ count: 2, unit: 'slice' }, [slice], 50, 'he')).toEqual({ grams: 60, portion: slice })
+    expect(wantedGrams({ count: 2, unit: 'slice' }, [], 50, 'he')).toEqual({
+      grams: 100,
+      portion: { label: 'פרוסה', grams: 50 },
+    })
   })
 })

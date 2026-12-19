@@ -79,13 +79,18 @@ describe('Default amount', () => {
     expect(useStore.getState().entries).toMatchObject([{ amount: '250 g' }])
   })
 
-  it('starts on the weight eaten last time', () => {
+  it('shows a food eaten before once, and its pencil starts on the portion eaten last time', () => {
     const old = { id: 'a', date: '2026-12-04', meal: 'lunch', name: 'Cottage cheese 5%', source: 'db' } as const
     useStore.setState({
-      entries: [{ ...old, amount: '1 tub (180 g)', kcal: 1, protein: 0, carbs: 0, fat: 0, createdAt: 1 }],
+      entries: [{ ...old, amount: '1 tub (180 g)', kcal: 180, protein: 0, carbs: 0, fat: 0, createdAt: 1 }],
     })
-    pickCottage()
-    expect(useStore.getState().entries.at(-1)).toMatchObject({ amount: '180 g' })
+    render(<AddFood date="2026-12-05" initialMeal="lunch" />)
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'cottage' } })
+    // The built-in food of the same name is not listed again under the history row.
+    expect(screen.getAllByRole('button', { name: /^Cottage cheese 5%/ })).toHaveLength(1)
+    fireEvent.click(screen.getByRole('button', { name: 'Set amount: Cottage cheese 5%' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Add' }))
+    expect(useStore.getState().entries.at(-1)).toMatchObject({ amount: '1 tub (180 g)', kcal: 180 })
   })
 })
 
@@ -103,6 +108,31 @@ describe('History in Search', () => {
     expect(screen.queryByRole('button', { name: /^Salmon/ })).toBeNull()
     fireEvent.click(screen.getAllByRole('button', { name: /^Cottage cheese 5%/ })[0]!)
     expect(useStore.getState().entries.at(-1)).toMatchObject({ date: '2026-12-05', amount: '180 g', kcal: 176 })
+  })
+})
+
+describe('Counted foods', () => {
+  const challah = { id: 'c', date: '2026-12-04', meal: 'lunch', name: 'Challah', source: 'ai', createdAt: 1 } as const
+  const values = { kcal: 240, protein: 6, carbs: 45, fat: 3.6 }
+
+  it('counts a food logged in slices one slice at a time', () => {
+    useStore.setState({ entries: [{ ...challah, ...values, amount: '3 slices' }] })
+    render(<AddFood date="2026-12-05" initialMeal="lunch" />)
+    fireEvent.click(screen.getByRole('button', { name: 'Set amount: Challah' }))
+    expect(screen.getByRole('textbox', { name: 'slices' })).toHaveProperty('value', '3')
+    fireEvent.click(screen.getByRole('radio', { name: '2' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Add' }))
+    expect(useStore.getState().entries.at(-1)).toMatchObject({ amount: '2 slices', kcal: 160 })
+  })
+
+  it('opens the amount typed in search, ready to confirm', () => {
+    useStore.setState({ entries: [{ ...challah, ...values, amount: '3 slices' }] })
+    render(<AddFood date="2026-12-05" initialMeal="lunch" />)
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: '1 slice challah' } })
+    fireEvent.click(screen.getByRole('button', { name: /^Challah/ }))
+    expect(useStore.getState().entries).toHaveLength(1)
+    fireEvent.click(screen.getByRole('button', { name: 'Add' }))
+    expect(useStore.getState().entries.at(-1)).toMatchObject({ amount: '1 slice', kcal: 80 })
   })
 })
 

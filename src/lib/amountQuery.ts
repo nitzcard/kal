@@ -3,7 +3,7 @@
  * The search looks for the food alone; the amount page then starts on that amount, turned into grams.
  */
 
-export type AmountUnit = 'g' | 'tbsp' | 'tsp' | 'cup' | 'handful'
+export type AmountUnit = 'g' | 'tbsp' | 'tsp' | 'cup' | 'handful' | 'slice' | 'piece'
 
 export interface WantedAmount {
   count: number
@@ -17,6 +17,8 @@ const UNITS: [AmountUnit, RegExp][] = [
   ['tbsp', /^(?:כף|כפות|tbsp|tbs|tablespoons?)$/iu],
   ['cup', /^(?:כוס|כוסות|cups?)$/iu],
   ['handful', /^(?:חופן|חופנים|חופני|handfuls?)$/iu],
+  ['slice', /^(?:פרוסה|פרוסות|פרוסת|slices?)$/iu],
+  ['piece', /^(?:יחידה|יחידות|חתיכה|חתיכות|חתיכת|pieces?|units?)$/iu],
   ['g', /^(?:גרם|ג['׳’]?|גר['׳’]?|g|gr|grams?)$/iu],
 ]
 
@@ -84,11 +86,16 @@ export function parseAmountQuery(q: string): { term: string; want: WantedAmount 
   return { term, want: { count: count ?? 1, unit } }
 }
 
-/** Typical weights when the food lists no such portion of its own. */
-export const UNIT_GRAMS: Record<Exclude<AmountUnit, 'g'>, number> = { tbsp: 15, tsp: 5, cup: 240, handful: 30 }
+type Measure = Exclude<AmountUnit, 'g' | 'slice' | 'piece'>
+type Portioned = Exclude<AmountUnit, 'g'>
+
+/** Typical weights when the food lists no such portion of its own; a slice or piece is the food's own serving. */
+export const UNIT_GRAMS: Record<Measure, number> = { tbsp: 15, tsp: 5, cup: 240, handful: 30 }
 
 /** What a typical portion is called, as Tzameret names it. */
-const UNIT_LABEL: Record<Exclude<AmountUnit, 'g'>, [en: string, he: string]> = {
+const UNIT_LABEL: Record<Portioned, [en: string, he: string]> = {
+  slice: ['slice', 'פרוסה'],
+  piece: ['unit', 'יחידה'],
   tbsp: ['tbsp', 'כף'],
   tsp: ['tsp', 'כפית'],
   cup: ['cup', 'כוס'],
@@ -96,7 +103,9 @@ const UNIT_LABEL: Record<Exclude<AmountUnit, 'g'>, [en: string, he: string]> = {
 }
 
 /** The portion label words that mean each unit, to find the food's own weight for it. */
-const PORTION_WORD: Record<Exclude<AmountUnit, 'g'>, RegExp> = {
+const PORTION_WORD: Record<Portioned, RegExp> = {
+  slice: /^(?:פרוסה|slice)(?:$|\s)/iu,
+  piece: /^(?:יחידה|unit|piece)(?:$|\s)/iu,
   tbsp: /^(?:כף|tbsp)(?:$|\s)/iu,
   tsp: /^(?:כפית|tsp)(?:$|\s)/iu,
   cup: /^(?:כוס|cup)(?:$|\s|,)/iu,
@@ -108,7 +117,8 @@ const BARE_GRAMS_FROM = 10
 
 /**
  * The grams the wanted amount comes to for this food, and the portion it is counted in: the food's own when it lists
- * one (Tzameret's tbsp of tahini), else a typical one, which the caller adds to the food's list.
+ * one (Tzameret's tbsp of tahini, its slice of bread), else a typical one, which the caller adds to the food's list. A
+ * slice or piece the food doesn't list is its first portion, else its usual serving.
  */
 export function wantedGrams(
   want: WantedAmount,
@@ -125,7 +135,11 @@ export function wantedGrams(
   }
   const unit = want.unit
   const label = UNIT_LABEL[unit][lang === 'he' ? 1 : 0]
-  const own = portions.find((p) => p.label === label) ??
-    portions.find((p) => PORTION_WORD[unit].test(p.label)) ?? { label, grams: UNIT_GRAMS[unit] }
+  const typical =
+    unit === 'slice' || unit === 'piece'
+      ? (portions.find((p) => !p.pack) ?? { label, grams: serving })
+      : { label, grams: UNIT_GRAMS[unit] }
+  const own =
+    portions.find((p) => p.label === label) ?? portions.find((p) => PORTION_WORD[unit].test(p.label)) ?? typical
   return { grams: round(want.count * own.grams), portion: own }
 }

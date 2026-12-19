@@ -3,19 +3,19 @@ import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
 import { useStore } from '../../store'
 import { useT } from '../../lib/i18n'
 import { matchesFood, searchFoods } from '../../lib/foods'
-import type { HistoryFood } from '../../lib/history'
+import { historyKey } from '../../lib/history'
 import { searchOff, type OffProduct } from '../../lib/off'
 import { isLink } from '../../lib/pageFood'
 import { searchTzameret, type TzFood } from '../../lib/tzameret'
 import { canScan } from '../../lib/barcode'
-import { parseAmountQuery, type WantedAmount } from '../../lib/amountQuery'
+import { parseAmountQuery } from '../../lib/amountQuery'
 import type { Meal } from '../../types'
 import { Icon } from '../../components/ui'
 import { SearchField } from '../../components/Field'
 import { Button } from '../../components/Button'
 import { InfoTip } from '../../components/InfoTip'
 import { BarcodeScanner } from '../../components/BarcodeScanner'
-import type { NewFood, Per100 } from './food'
+import { amountStep, type AmountStep, type NewFood, type Per100 } from './food'
 import { LinkResult } from './LinkResult'
 import { HistoryList, MyFoods, ResultList } from './rows'
 import { useHistory } from './useHistory'
@@ -29,8 +29,7 @@ export function SearchTab({
   meal,
   counts,
   onAdd,
-  onPick,
-  onCount,
+  onStep,
   onDescribe,
   banner,
 }: {
@@ -38,10 +37,8 @@ export function SearchTab({
   counts: ReadonlyMap<string, number>
   banner: ReactNode
   onAdd: (i: NewFood) => void
-  /** Opens the amount page for a food with values per 100 g, on the amount typed before the food ("2 כפות"). */
-  onPick: (food: Per100, want?: WantedAmount) => void
-  /** Opens the amount page for a history food without a known weight, counted in its own portion. */
-  onCount: (food: HistoryFood) => void
+  /** Opens the amount page, on the amount typed before the food ("2 כפות") when there is one. */
+  onStep: (step: AmountStep) => void
   onDescribe: (text: string) => void
 }) {
   const { t, lang } = useT()
@@ -60,7 +57,9 @@ export function SearchTab({
   const amount = parseAmountQuery(q)
   const want = amount?.want
   const food = amount?.term ?? q
-  const pick = (f: Per100) => onPick(f, want)
+  const pick = (f: Per100) => onStep(want ? { food: f, want } : { food: f })
+  /** A logged or saved food: to its amount page, in its own unit, on the typed amount. */
+  const open = (f: NewFood & { id?: string }) => onStep(amountStep(f, want))
 
   const local: Per100[] = useMemo(
     () =>
@@ -165,6 +164,22 @@ export function SearchTab({
     source: 'off',
   }))
 
+  // One row per food: a name already shown (history first, then my foods, built-in, Tzameret, online) is left out of
+  // later sources, so the same food never shows twice, once by weight and once by count.
+  const shown = new Set<string>()
+  const once = <T extends { name: string }>(rows: T[]) =>
+    rows.filter((r) => {
+      const k = historyKey(r)
+      if (shown.has(k)) return false
+      shown.add(k)
+      return true
+    })
+  const historyRows = once(history.rows)
+  const mineRows = once(mine)
+  const localRows = once(local)
+  const tzShown = once(tzRows)
+  const onlineShown = once(onlineRows)
+
   return (
     <div className="tab-body">
       <div className="search-row">
@@ -205,7 +220,7 @@ export function SearchTab({
             key={q.trim()}
             url={q.trim()}
             counts={counts}
-            onPick={onPick}
+            onPick={(f) => onStep({ food: f })}
             onAdd={(i) => {
               onAdd(i)
               reset('')
@@ -213,35 +228,36 @@ export function SearchTab({
             onDescribe={onDescribe}
           />
         )}
-        {history.rows.length > 0 && (
+        {historyRows.length > 0 && (
           <HistoryList
-            rows={history.rows}
+            rows={historyRows}
             onHide={history.hide}
             counts={counts}
-            onPick={pick}
-            onCount={onCount}
+            confirm={!!want}
+            onOpen={open}
             onAdd={(i) => {
               onAdd(i)
               reset('')
             }}
           />
         )}
-        {mine.length > 0 && (
+        {mineRows.length > 0 && (
           <MyFoods
-            rows={mine}
+            rows={mineRows}
             counts={counts}
-            onPick={pick}
+            confirm={!!want}
+            onOpen={open}
             onAdd={(i) => {
               onAdd(i)
               reset('')
             }}
           />
         )}
-        {local.length > 0 && <ResultList title={t('builtIn')} rows={local} counts={counts} onPick={pick} />}
-        {tzRows.length > 0 && <ResultList title={t('tzameret')} rows={tzRows} counts={counts} onPick={pick} />}
+        {localRows.length > 0 && <ResultList title={t('builtIn')} rows={localRows} counts={counts} onPick={pick} />}
+        {tzShown.length > 0 && <ResultList title={t('tzameret')} rows={tzShown} counts={counts} onPick={pick} />}
         {tzFailed && <p className="muted small">{t('tzameretFailed')}</p>}
         {/* An empty Open Food Facts answer hides the section: the other sources already show what was found. */}
-        {(busy || error || onlineRows.length > 0) && (
+        {(busy || error || onlineShown.length > 0) && (
           <div>
             <h3 className="list-title">
               {t('online')}
@@ -250,8 +266,8 @@ export function SearchTab({
             <p className={busy ? 'muted small' : 'sr-only'} role="status">
               {busy
                 ? t('searching', { src: t('online') })
-                : onlineRows.length
-                  ? t('resultsFound', { n: onlineRows.length })
+                : onlineShown.length
+                  ? t('resultsFound', { n: onlineShown.length })
                   : ''}
             </p>
             {error && (
@@ -259,7 +275,7 @@ export function SearchTab({
                 {error}
               </p>
             )}
-            {onlineRows.length > 0 && <ResultList rows={onlineRows} counts={counts} onPick={pick} />}
+            {onlineShown.length > 0 && <ResultList rows={onlineShown} counts={counts} onPick={pick} />}
           </div>
         )}
         {auto &&
@@ -267,11 +283,11 @@ export function SearchTab({
           !error &&
           online !== null &&
           tzFound.term === tzTerm &&
-          !history.rows.length &&
-          !mine.length &&
-          !local.length &&
-          !tzRows.length &&
-          !onlineRows.length && <p className="muted small">{t('noResults')}</p>}
+          !historyRows.length &&
+          !mineRows.length &&
+          !localRows.length &&
+          !tzShown.length &&
+          !onlineShown.length && <p className="muted small">{t('noResults')}</p>}
       </div>
     </div>
   )

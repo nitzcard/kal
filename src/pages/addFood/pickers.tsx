@@ -9,6 +9,7 @@ import { Button } from '../../components/Button'
 import { Chips } from '../../components/Chips'
 import { scaleMacros } from '../../lib/macros'
 import { wantedGrams, type WantedAmount } from '../../lib/amountQuery'
+import { countedText } from '../../lib/countedAmount'
 import { lastGrams, portionAmount, startPortion, type NewFood, type Per100 } from './food'
 
 /** The amount page's top line: back to the search, and the food's name (with brand or barcode under it). */
@@ -27,54 +28,64 @@ function PageHead({ name, note, onBack }: { name: string; note?: string; onBack:
   )
 }
 
-/** A page value given per serving with no weight: choose how many servings were eaten. */
+/**
+ * Values for one serving or unit with no weight: choose how many were eaten. A counted unit ("פרוסה") is counted in itself,
+ * so 2 is 2 slices; a unit that is a whole portion ("גמבה בינונית אחת") is counted as servings of it.
+ */
 export function ServingPicker({
   name,
   values,
   unit,
+  start = 1,
   onBack,
   onAdd,
 }: {
   name: string
+  /** The values of one. */
   values: Macros
-  /** What one serving is called when it is not just "1 serving" (a history row's own amount). */
-  unit?: string
+  /** One unit's name in both numbers, or a whole portion's own amount (a history row's), else "1 serving". */
+  unit?: string | { one: string; many: string }
+  /** How many to start on. */
+  start?: number
   onBack: () => void
   onAdd: (i: NewFood & { amount: string }) => void
 }) {
   const { t, n } = useT()
-  const [count, setCount] = useState<number | ''>(1)
+  const [count, setCount] = useState<number | ''>(start)
   const f = count || 0
   const m = scaleMacros(values, f)
+  const label = typeof unit === 'object' ? unit.many : t('servings')
+  const amount = (c: number) =>
+    typeof unit === 'object'
+      ? countedText(c, unit, n)
+      : c === 1
+        ? (unit ?? t('oneServing'))
+        : unit
+          ? `${n(c)} × ${unit}`
+          : t('servingsN', { n: n(c) })
   return (
     <div className="tab-body">
-      <PageHead name={name} onBack={onBack} />
+      <PageHead
+        name={name}
+        note={typeof unit === 'object' ? `${countedText(1, unit, n)} · ${n(values.kcal)} ${t('kcal')}` : undefined}
+        onBack={onBack}
+      />
       <Chips
-        label={t('servings')}
+        label={label}
         value={count === '' ? null : `s${count}`}
         onChange={(v) => setCount(Number(v.slice(1)))}
-        options={[0.5, 1, 1.5, 2, 3].map((c) => ({ value: `s${c}`, label: n(c, Number.isInteger(c) ? 0 : 1) }))}
+        options={[...new Set([0.5, 1, 1.5, 2, 3, start])]
+          .toSorted((a, b) => a - b)
+          .map((c) => ({ value: `s${c}`, label: n(c, Number.isInteger(c) ? 0 : 1) }))}
       />
-      <NumberField label={t('servings')} value={count} onChange={setCount} step="0.5" />
+      <NumberField label={label} value={count} onChange={setCount} step="0.5" />
       <div className="portion-summary">
         <strong className="big num">{n(m.kcal)}</strong> <span className="muted">{t('kcal')}</span>
       </div>
       <Button
         className="btn primary block"
         isDisabled={!count}
-        onPress={() =>
-          onAdd({
-            ...m,
-            name,
-            amount:
-              count === 1
-                ? (unit ?? t('oneServing'))
-                : unit
-                  ? `${n(Number(count))} × ${unit}`
-                  : t('servingsN', { n: n(Number(count)) }),
-            source: 'manual',
-          })
-        }
+        onPress={() => onAdd({ ...m, name, amount: amount(Number(count)), source: 'manual' })}
       >
         {t('add')}
       </Button>
@@ -122,7 +133,10 @@ export function PortionPicker({
       void portionsTzameret(food.tzCode, lang, ctrl.signal).then(
         (fetched) => {
           if (ctrl.signal.aborted) return
-          const { wanted, rows } = withWanted(want, fetched, food.serving, lang)
+          // The portion the food was last logged in (a history row's slice) stays first, beside Tzameret's own.
+          const own = food.portions ?? []
+          const all = [...own, ...fetched.filter((p) => !own.some((o) => o.label === p.label))]
+          const { wanted, rows } = withWanted(want, all, food.serving, lang)
           setPortions(rows)
           if (touched.current) return
           // The typed amount, now in the food's own portion (its own tablespoon); else the usual portion.
@@ -140,7 +154,7 @@ export function PortionPicker({
         () => {},
       )
     return () => ctrl.abort()
-  }, [food.tzCode, food.serving, want, lang, last])
+  }, [food.tzCode, food.serving, food.portions, want, lang, last])
 
   const chooseGrams = (g: number | '') => {
     touched.current = true

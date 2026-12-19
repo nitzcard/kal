@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vite-plus/test'
-import { byWeight, lastGrams, pageRow, startPortion } from './food'
+import { amountStep, byWeight, lastGrams, pageRow, startPortion } from './food'
 import type { FoodEntry } from '../../types'
 
 describe('byWeight', () => {
@@ -69,5 +69,28 @@ describe('lastGrams', () => {
     })
     expect(lastGrams([e('150 g', 1), e('1 tub (250 g)', 2)], 'Yogurt')).toBe(250)
     expect(lastGrams([], 'Yogurt')).toBeUndefined()
+  })
+})
+
+describe('amountStep', () => {
+  const challah = { name: 'חלה פשוטה', kcal: 240, protein: 6, carbs: 45, fat: 3.6, fiber: 2.4, source: 'ai' as const }
+  it('counts a food logged in slices in slices: one slice is one, and it starts on the slices eaten', () => {
+    const step = amountStep({ ...challah, amount: '3 פרוסות' })
+    expect(step).toMatchObject({
+      counted: { values: { kcal: 80, protein: 2 }, unit: { one: 'פרוסה', many: 'פרוסות' }, start: 3 },
+    })
+  })
+  it('starts on the count typed in search', () => {
+    const want = { count: 2, unit: 'slice' as const }
+    expect(amountStep({ ...challah, amount: '3 פרוסות' }, want)).toMatchObject({ counted: { start: 2 } })
+  })
+  it('offers a weighed unit as a portion of the food per 100 g', () => {
+    const step = amountStep({ ...challah, amount: '3 פרוסות (90 g)' })
+    expect(step).toMatchObject({ food: { serving: 90, portions: [{ label: 'פרוסה', grams: 30 }] } })
+  })
+  it('counts an amount with no unit in servings of it', () => {
+    expect(amountStep({ ...challah, amount: 'גמבה בינונית אחת' })).toMatchObject({
+      counted: { values: { kcal: 240 }, unit: 'גמבה בינונית אחת', start: 1 },
+    })
   })
 })

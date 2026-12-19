@@ -1,4 +1,3 @@
-import type { WantedAmount } from '../lib/amountQuery'
 import { useMemo, useState } from 'react'
 import { useStore } from '../store'
 import { uid } from '../lib/uid'
@@ -15,9 +14,8 @@ import { Sheet } from '../components/Sheet'
 import EntryForm, { EditEntryForm } from './EntryForm'
 import { AiTab } from './addFood/AiTab'
 import { SearchTab } from './addFood/SearchTab'
-import type { NewFood, Per100 } from './addFood/food'
+import type { AmountStep, NewFood } from './addFood/food'
 import { PortionPicker, ServingPicker } from './addFood/pickers'
-import type { HistoryFood } from '../lib/history'
 import { useBackClose } from '../lib/backClose'
 
 type Mode = 'search' | 'ai' | 'manual'
@@ -53,8 +51,8 @@ export default function AddFood({
     for (const e of mine) m.set(e.name, (m.get(e.name) ?? 0) + 1)
     return m
   }, [mine])
-  /** The amount page: a picked search result (grams) or a history food without a weight (servings). */
-  const [step, setStep] = useState<{ food: Per100; want?: WantedAmount } | { counted: HistoryFood } | null>(null)
+  /** The amount page: a picked search result (grams), or a logged food without a weight (counted in its unit). */
+  const [step, setStep] = useState<AmountStep | null>(null)
   /** Bumped after the amount page adds, so Search starts over with an empty box. */
   const [searchKey, setSearchKey] = useState(0)
   /** Page text handed to Describe when a link had no values the app could read. */
@@ -144,8 +142,9 @@ export default function AddFood({
         ) : (
           <ServingPicker
             name={step.counted.name}
-            values={step.counted}
-            unit={step.counted.amount}
+            values={step.counted.values}
+            unit={step.counted.unit}
+            start={step.counted.start}
             onBack={back}
             onAdd={(i) => added1({ ...i, source: step.counted.source })}
           />
@@ -176,8 +175,7 @@ export default function AddFood({
                   meal={meal}
                   counts={counts}
                   onAdd={(i) => add([i])}
-                  onPick={(food, want) => setStep({ food, want })}
-                  onCount={(counted) => setStep({ counted })}
+                  onStep={setStep}
                   onDescribe={(text) => {
                     setAiText(text)
                     setAiCount((c) => c + 1)

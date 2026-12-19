@@ -1,12 +1,11 @@
 import { useStore } from '../../store'
 import { useT } from '../../lib/i18n'
-import { builtIn } from '../../lib/foods'
 import { toast } from '../../lib/toast'
 import { gramsIn, type HistoryFood } from '../../lib/history'
 import type { SavedFood } from '../../types'
 import { Icon } from '../../components/ui'
 import { Button } from '../../components/Button'
-import { byWeight, type NewFood, type Per100 } from './food'
+import type { NewFood, Per100 } from './food'
 
 /** "×2" on a food's row once it was added more than once while the sheet is open. */
 export function AddedCount({ n }: { n?: number }) {
@@ -55,23 +54,36 @@ export function ResultList({
   )
 }
 
-/** Saved foods. A tap adds one as it was saved; one with a known weight also has a pencil for the gram picker. */
+/**
+ * Saved foods. A tap adds one as it was saved, or opens its amount page on the amount typed in search; one with a known
+ * weight also has a pencil for the gram picker.
+ */
 export function MyFoods({
   rows,
   counts,
-  onPick,
+  confirm,
+  onOpen,
   onAdd,
 }: {
   rows: SavedFood[]
   counts: ReadonlyMap<string, number>
-  onPick: (r: Per100) => void
+  /** An amount was typed in search: a tap opens the amount page on it, to confirm, instead of adding. */
+  confirm: boolean
+  onOpen: (f: NewFood & { id?: string }) => void
   onAdd: (i: NewFood) => void
 }) {
   const { t, n } = useT()
   const saveFood = useStore((s) => s.saveFood)
   const deleteFood = useStore((s) => s.deleteFood)
 
+  const saved = (f: SavedFood): NewFood & { id: string } => {
+    const { id, name, kcal, protein, carbs, fat, fiber = 0 } = f
+    // A weight saved apart from the amount ("1 bowl", 250 g) is the amount page's to start on.
+    const amount = f.grams && !gramsIn(f.amount) ? `${f.amount ? `${f.amount} ` : ''}(${f.grams} g)` : f.amount
+    return { id, name, amount, kcal, protein, carbs, fat, fiber, source: 'ai' }
+  }
   const press = (f: SavedFood) => {
+    if (confirm) return onOpen(saved(f))
     const { name, amount, kcal, protein, carbs, fat, fiber = 0 } = f
     onAdd({ name, amount, kcal, protein, carbs, fat, fiber, source: 'ai' })
   }
@@ -107,7 +119,7 @@ export function MyFoods({
               <Button
                 className="icon-btn circle"
                 aria-label={`${t('setAmount')}: ${f.name}`}
-                onPress={() => onPick(byWeight(f.id, f.name, f, f.grams!, 'ai'))}
+                onPress={() => onOpen(saved(f))}
               >
                 <Icon name="pencil" size={18} />
               </Button>
@@ -122,20 +134,24 @@ export function MyFoods({
   )
 }
 
-/** A tap logs the food again with the same portion. */
+/**
+ * A tap logs the food again with the same portion, or opens its amount page on the amount typed in search; the pencil
+ * opens the amount page.
+ */
 export function HistoryList({
   rows,
   counts,
-  onPick,
-  onCount,
+  confirm,
+  onOpen,
   onAdd,
   onHide,
 }: {
   rows: HistoryFood[]
   onHide: (e: HistoryFood, at?: number) => void
   counts: ReadonlyMap<string, number>
-  onPick: (r: Per100) => void
-  onCount: (e: HistoryFood) => void
+  /** An amount was typed in search: a tap opens the amount page on it, to confirm, instead of adding. */
+  confirm: boolean
+  onOpen: (e: HistoryFood) => void
   onAdd: (i: NewFood) => void
 }) {
   const { t, n } = useT()
@@ -147,48 +163,39 @@ export function HistoryList({
     <div>
       <h3 className="list-title">{t('history')}</h3>
       <ul className="results">
-        {rows.map((e) => {
-          const grams = gramsIn(e.amount)
-          return (
-            <li key={e.id} className="saved-row">
-              <Button
-                className="entry"
-                onPress={() => {
-                  const { name, amount, kcal, protein, carbs, fat, fiber, source } = e
-                  onAdd({ name, amount, kcal, protein, carbs, fat, fiber, source })
-                }}
-              >
-                <span className="entry-main">
-                  <span className="entry-title">
-                    <span className="entry-name">{e.name}</span>
-                    <AddedCount n={counts.get(e.name)} />
-                  </span>
-                  <span className="muted small">
-                    {e.amount && (
-                      <>
-                        <bdi>{e.amount}</bdi> ·{' '}
-                      </>
-                    )}
-                    {n(e.kcal)} {t('kcal')}
-                  </span>
+        {rows.map((e) => (
+          <li key={e.id} className="saved-row">
+            <Button
+              className="entry"
+              onPress={() => {
+                if (confirm) return onOpen(e)
+                const { name, amount, kcal, protein, carbs, fat, fiber, source } = e
+                onAdd({ name, amount, kcal, protein, carbs, fat, fiber, source })
+              }}
+            >
+              <span className="entry-main">
+                <span className="entry-title">
+                  <span className="entry-name">{e.name}</span>
+                  <AddedCount n={counts.get(e.name)} />
                 </span>
-              </Button>
-              <Button
-                className="icon-btn circle"
-                aria-label={`${t('setAmount')}: ${e.name}`}
-                onPress={() => {
-                  if (!grams) return onCount(e)
-                  onPick({ ...byWeight(`h-${e.id}`, e.name, e, grams, e.source), tzCode: builtIn(e.name)?.tzCode })
-                }}
-              >
-                <Icon name="pencil" size={18} />
-              </Button>
-              <Button className="icon-btn small" aria-label={t('removeFromHistory')} onPress={() => remove(e)}>
-                <Icon name="trash" size={16} />
-              </Button>
-            </li>
-          )
-        })}
+                <span className="muted small">
+                  {e.amount && (
+                    <>
+                      <bdi>{e.amount}</bdi> ·{' '}
+                    </>
+                  )}
+                  {n(e.kcal)} {t('kcal')}
+                </span>
+              </span>
+            </Button>
+            <Button className="icon-btn circle" aria-label={`${t('setAmount')}: ${e.name}`} onPress={() => onOpen(e)}>
+              <Icon name="pencil" size={18} />
+            </Button>
+            <Button className="icon-btn small" aria-label={t('removeFromHistory')} onPress={() => remove(e)}>
+              <Icon name="trash" size={16} />
+            </Button>
+          </li>
+        ))}
       </ul>
     </div>
   )

@@ -247,3 +247,25 @@ test('an amount typed before the food starts the amount page on it, in grams', a
   await sheet.getByRole('button', { name: t('add'), exact: true }).click()
   await expect(sheet.getByRole('button', { name: `${t('editEntry')}: ${HUMMUS.name}` })).toContainText('75')
 })
+
+test('a food logged in slices is counted in slices, on the amount typed in search', async ({
+  signedIn: page,
+}, info) => {
+  const sheet = await openAddFood(page)
+  await sheet.getByRole('tab', { name: t('tabManual') }).click()
+  await sheet.getByRole('textbox', { name: t('name') }).fill('חלה פשוטה')
+  await sheet.getByRole('textbox', { name: t('amount') }).fill('3 פרוסות')
+  await sheet.getByRole('textbox', { name: t('calories') }).fill('240')
+  await sheet.getByRole('button', { name: t('save') }).click()
+  await sheet.getByRole('tab', { name: t('tabSearch') }).click()
+
+  // "2 פרוסות חלה" finds the food once, and a tap opens its amount page on 2 slices, to confirm.
+  await sheet.getByRole('searchbox').fill('2 פרוסות חלה')
+  await expect(sheet.getByRole('button', { name: /^חלה פשוטה/ })).toHaveCount(1)
+  await sheet.getByRole('button', { name: /^חלה פשוטה/ }).click()
+  await expect(sheet.getByRole('textbox', { name: 'פרוסות' })).toHaveValue('2')
+  await expect(sheet.getByText('160', { exact: true })).toBeVisible()
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/${info.project.name}-slices.png` })
+  await sheet.getByRole('button', { name: t('add'), exact: true }).click()
+  await expect(sheet.getByRole('button', { name: `${t('editEntry')}: חלה פשוטה` }).first()).toBeVisible()
+})
