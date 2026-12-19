@@ -2108,3 +2108,11 @@ a.card[data-hovered] {
     border-color: color-mix(in srgb, var(--accent) 35%, transparent);
   }
 }
+
+/* A count of pieces whose weight of one is unknown: a note and the AI, on one line. */
+.piece-unknown {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}

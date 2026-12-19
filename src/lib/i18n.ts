@@ -85,6 +85,8 @@ const en = {
   aiNoKey: 'Add an API key in Settings, or switch to the free AI service.',
   aiAbout: 'About the AI provider',
   searchAbout: 'About search results',
+  pieceUnknown: 'Weight of one unknown: type the grams',
+  pieceEstimate: 'Estimate with AI',
   searchInfoOrder:
     'In order: your history (this meal’s foods first, then the most frequent and recent), My foods, built-in foods, then Tzameret, the Israeli Ministry of Health database.',
   searchInfoOnline:
@@ -564,6 +566,8 @@ const he: Record<DictKey, Msg> = {
   aiNoKey: 'הוסיפו מפתח API בהגדרות, או עברו לשירות ה-AI החינמי.',
   aiAbout: 'על ספק ה-AI',
   searchAbout: 'על תוצאות החיפוש',
+  pieceUnknown: 'משקל יחידה לא ידוע: הזינו גרמים',
+  pieceEstimate: 'הערכה ב-AI',
   searchInfoOrder:
     'לפי הסדר: ההיסטוריה שלך (קודם מאכלי הארוחה הזו, אחר כך הנפוצים והאחרונים), המאכלים שלי, מאכלים מובנים, ואז צמרת, מאגר משרד הבריאות.',
   searchInfoOnline: 'Open Food Facts (מוצרים וברקודים) נבדק תוך כדי הקלדה ומוצג בקבוצה נפרדת מתחת לשאר.',

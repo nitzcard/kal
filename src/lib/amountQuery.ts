@@ -115,31 +115,51 @@ const PORTION_WORD: Record<Portioned, RegExp> = {
 /** Large bare numbers are grams ("200 אורז"), small ones a count of the food's portion ("2 ביצים"). */
 const BARE_GRAMS_FROM = 10
 
+/** Spoons, cups and plates measure a food; a bare count ("5 קשיו") is of pieces, not of them. */
+const MEASURE =
+  /^(?:כוס|כף|כפית|חופן|ספל|מצקת|צלחת|קערית)|\b(?:cup|tbsp|tsp|handful|mug|ladle|plate|bowl|glass|scoop)\b/iu
+
+/** Whether the amount is a count of pieces: "5 קשיו", "3 יחידות". */
+export const countsPieces = (want?: WantedAmount) =>
+  !!want && (want.unit === 'piece' || (want.unit === null && want.count < BARE_GRAMS_FROM))
+
 /**
  * The grams the wanted amount comes to for this food, and the portion it is counted in: the food's own when it lists
- * one (Tzameret's tbsp of tahini, its slice of bread), else a typical one, which the caller adds to the food's list. A
- * slice or piece the food doesn't list is its first portion, else its usual serving.
+ * one (Tzameret's tbsp of tahini, its slice of bread), else a typical one, which the caller adds to the food's list.
+ * A count of pieces ("5 קשיו") is in the food's own unit, else a typical piece of it (`piece`, 1.5 g of cashew), else
+ * (a bare number only) its first portion, else its serving when it has a real one. Grams are null when the weight of
+ * one is unknown.
  */
 export function wantedGrams(
   want: WantedAmount,
   portions: readonly { label: string; grams: number; pack?: true }[],
-  serving: number,
+  serving: number | null,
   lang: string,
-): { grams: number; portion: { label: string; grams: number } | null } {
+  piece: number | null = null,
+): { grams: number | null; portion: { label: string; grams: number } | null } {
   const round = (g: number) => Math.round(g * 10) / 10
-  if (want.unit === 'g') return { grams: round(want.count), portion: null }
-  if (want.unit === null) {
-    if (want.count >= BARE_GRAMS_FROM) return { grams: round(want.count), portion: null }
-    const own = portions.find((p) => !p.pack) ?? portions[0]
-    return { grams: round(want.count * (own?.grams ?? serving)), portion: own ?? null }
+  if (want.unit === 'g' || (want.unit === null && want.count >= BARE_GRAMS_FROM))
+    return { grams: round(want.count), portion: null }
+  const label = (unit: Portioned) => UNIT_LABEL[unit][lang === 'he' ? 1 : 0]
+  const counted = (p: { label: string; grams: number } | null | undefined) =>
+    p ? { grams: round(want.count * p.grams), portion: p } : null
+  if (countsPieces(want)) {
+    const own = portions.find((p) => !p.pack && !MEASURE.test(p.label))
+    const typical = piece ? { label: label('piece'), grams: piece } : null
+    const measure = want.unit === null ? portions.find((p) => !p.pack) : undefined
+    const result = counted(own) ?? counted(typical) ?? counted(measure)
+    if (result) return result
+    if (serving === null) return { grams: null, portion: null }
+    return want.unit === null
+      ? { grams: round(want.count * serving), portion: null }
+      : { grams: round(want.count * serving), portion: { label: label('piece'), grams: serving } }
   }
-  const unit = want.unit
-  const label = UNIT_LABEL[unit][lang === 'he' ? 1 : 0]
+  const unit = want.unit ?? 'piece'
   const typical =
     unit === 'slice' || unit === 'piece'
-      ? (portions.find((p) => !p.pack) ?? { label, grams: serving })
-      : { label, grams: UNIT_GRAMS[unit] }
+      ? (portions.find((p) => !p.pack) ?? (serving === null ? null : { label: label(unit), grams: serving }))
+      : { label: label(unit), grams: UNIT_GRAMS[unit] }
   const own =
-    portions.find((p) => p.label === label) ?? portions.find((p) => PORTION_WORD[unit].test(p.label)) ?? typical
-  return { grams: round(want.count * own.grams), portion: own }
+    portions.find((p) => p.label === label(unit)) ?? portions.find((p) => PORTION_WORD[unit].test(p.label)) ?? typical
+  return counted(own) ?? { grams: null, portion: null }
 }

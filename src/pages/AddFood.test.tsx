@@ -136,6 +136,34 @@ describe('Counted foods', () => {
   })
 })
 
+describe('A count typed in search', () => {
+  const cashew = { id: 'k', date: '2026-12-04', meal: 'snack', name: 'קשיו', source: 'ai', createdAt: 1 } as const
+
+  it('counts nuts logged by weight in pieces of a typical weight', () => {
+    // Logged as 5 g before: "5 קשיו" is 5 pieces of 1.5 g, not 5 times the 5 g.
+    useStore.setState({ entries: [{ ...cashew, amount: '5 g', kcal: 30, protein: 1, carbs: 1.5, fat: 2.5 }] })
+    render(<AddFood date="2026-12-05" initialMeal="snack" />)
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: '5 קשיו' } })
+    fireEvent.click(screen.getByRole('button', { name: /^קשיו/ }))
+    expect(screen.getByRole('textbox', { name: 'Grams' })).toHaveProperty('value', '7.5')
+    fireEvent.click(screen.getByRole('button', { name: 'Add' }))
+    expect(useStore.getState().entries.at(-1)).toMatchObject({ amount: '5 units (7.5 g)', kcal: 45 })
+  })
+
+  it('offers the AI when the weight of one is unknown', async () => {
+    // Tzameret lists the food per 100 g, with no unit to count it in.
+    const food = { Code: 9999, shmmitzrach: 'פירות יער', english_name: 'Mystery berries', food_energy: 50 }
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (url) =>
+      Response.json({ result: { records: (typeof url === 'string' ? url : '').includes('c3cb0630') ? [food] : [] } }),
+    )
+    render(<AddFood date="2026-12-05" initialMeal="snack" />)
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: '3 mystery berries' } })
+    fireEvent.click(await screen.findByRole('button', { name: /^Mystery berries/ }, { timeout: 2000 }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Estimate with AI' }))
+    expect(screen.getByRole('textbox', { name: /what did you eat/i })).toHaveProperty('value', '3 Mystery berries')
+  })
+})
+
 describe('Adding the same food again', () => {
   it('shows ×N on its row and in the Added bar', () => {
     const old = { date: '2026-12-04', meal: 'lunch', source: 'db', protein: 0, carbs: 0, fat: 0 } as const

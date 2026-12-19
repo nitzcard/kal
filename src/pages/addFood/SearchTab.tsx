@@ -148,7 +148,14 @@ export function SearchTab({
     return () => clearTimeout(timer)
   }, [pending])
 
-  const tzRows: Per100[] = tz.map((f) => ({ ...f, key: `tz-${f.id}`, serving: 100, source: 'db', tzCode: f.id }))
+  const tzRows: Per100[] = tz.map((f) => ({
+    ...f,
+    key: `tz-${f.id}`,
+    serving: 100,
+    servingUnknown: true,
+    source: 'db',
+    tzCode: f.id,
+  }))
 
   const onlineRows: Per100[] = (online ?? []).map((p) => ({
     key: `off-${p.id}`,
@@ -161,6 +168,7 @@ export function SearchTab({
     fat: p.fat,
     fiber: p.fiber,
     serving: p.serving ?? 100,
+    ...(p.serving ? {} : { servingUnknown: true as const }),
     source: 'off',
   }))
 

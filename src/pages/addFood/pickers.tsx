@@ -1,16 +1,17 @@
 import { useEffect, useRef, useState } from 'react'
 import { useStore } from '../../store'
 import { useT } from '../../lib/i18n'
-import { portionsTzameret, type TzPortion } from '../../lib/tzameret'
+import { portionsTzameret, searchTzameret, type TzPortion } from '../../lib/tzameret'
 import type { Macros } from '../../types'
 import { Icon, MacroLines } from '../../components/ui'
 import { NumberField } from '../../components/Field'
 import { Button } from '../../components/Button'
 import { Chips } from '../../components/Chips'
 import { scaleMacros } from '../../lib/macros'
-import { wantedGrams, type WantedAmount } from '../../lib/amountQuery'
+import { countsPieces, wantedGrams, type WantedAmount } from '../../lib/amountQuery'
+import { typicalPiece } from '../../lib/pieceWeight'
 import { countedText } from '../../lib/countedAmount'
-import { lastGrams, portionAmount, startPortion, type NewFood, type Per100 } from './food'
+import { gramsText, lastGrams, portionAmount, startPortion, type NewFood, type Per100 } from './food'
 
 /** The amount page's top line: back to the search, and the food's name (with brand or barcode under it). */
 function PageHead({ name, note, onBack }: { name: string; note?: string; onBack: () => void }) {
@@ -94,10 +95,24 @@ export function ServingPicker({
 }
 
 /** The food's portions, with the typed amount's typical one (a tablespoon of 15 g) added when the food lists none. */
-function withWanted(want: WantedAmount | undefined, rows: TzPortion[], serving: number, lang: string) {
-  const wanted = want && wantedGrams(want, rows, serving, lang)
+function withWanted(want: WantedAmount | undefined, rows: TzPortion[], food: Per100, lang: string) {
+  const piece = countsPieces(want) ? typicalPiece(food.name) : null
+  const wanted = want && wantedGrams(want, rows, food.servingUnknown ? null : food.serving, lang, piece)
   const portion = wanted?.portion ?? null
   return { wanted, rows: portion && !rows.includes(portion) ? [...rows, portion] : rows }
+}
+
+/** A unit Tzameret weighs one of ("יחידה", "יחידה בינונית"), not a spoon, plate or package. */
+const isUnit = (p: TzPortion) => !p.pack && /^(?:יחידה|unit|(?:very )?(?:small|medium|large) unit)/iu.test(p.label)
+
+/**
+ * The food's portions in Tzameret: by its code, or, for a count of pieces of a food with no code and no weight of one
+ * (a logged "קשיו"), the units of the food Tzameret finds by its name.
+ */
+async function fetchPortions(food: Per100, lang: string, signal: AbortSignal) {
+  if (food.tzCode) return portionsTzameret(food.tzCode, lang, signal)
+  const [found] = await searchTzameret(food.name, lang, signal)
+  return found ? (await portionsTzameret(found.id, lang, signal)).filter(isUnit) : []
 }
 
 export function PortionPicker({
@@ -105,15 +120,18 @@ export function PortionPicker({
   want,
   onBack,
   onAdd,
+  onEstimate,
 }: {
   food: Per100
   /** The amount typed before the food in search ("2 כפות"): the page starts on it, in grams. */
   want?: WantedAmount
   onBack: () => void
   onAdd: (i: NewFood & { amount: string }) => void
+  /** Asks the AI about the typed amount, when the weight of one piece is unknown. */
+  onEstimate?: () => void
 }) {
   const { t, n, lang } = useT()
-  const [first] = useState(() => withWanted(want, food.portions ?? [], food.serving, lang))
+  const [first] = useState(() => withWanted(want, food.portions ?? [], food, lang))
   const [portions, setPortions] = useState<TzPortion[]>(first.rows)
   /** The weight logged the last time this food was eaten. */
   const [last] = useState(() => lastGrams(useStore.getState().entries, food.name))
@@ -121,28 +139,38 @@ export function PortionPicker({
   const [portion, setPortion] = useState<TzPortion | null>(() =>
     first.wanted ? first.wanted.portion : startPortion(food.portions ?? [], last),
   )
-  const [grams, setGrams] = useState<number | ''>(first.wanted?.grams ?? last ?? portion?.grams ?? food.serving)
+  const [grams, setGrams] = useState<number | ''>(
+    first.wanted ? (first.wanted.grams ?? '') : (last ?? portion?.grams ?? food.serving),
+  )
+  /** A count of pieces whose weight of one isn't known (yet): Tzameret is still asked, then the AI is offered. */
+  const [unknown, setUnknown] = useState(first.wanted?.grams === null)
+  const [looking, setLooking] = useState(
+    () =>
+      !!food.tzCode || (countsPieces(want) && !typicalPiece(food.name) && !(food.portions ?? []).some((p) => !p.pack)),
+  )
   const touched = useRef(false)
   /** How many of the chosen portion the grams make (2 × 35 g = 2), 0 when they are not a whole number of it. */
   const count = portion && grams ? Math.round((grams / portion.grams) * 100) / 100 : 0
   const unit = portion && count >= 1 && Number.isInteger(count) ? portion : null
 
   useEffect(() => {
+    if (!looking) return undefined
     const ctrl = new AbortController()
-    if (food.tzCode)
-      void portionsTzameret(food.tzCode, lang, ctrl.signal).then(
+    void fetchPortions(food, lang, ctrl.signal)
+      .then(
         (fetched) => {
           if (ctrl.signal.aborted) return
           // The portion the food was last logged in (a history row's slice) stays first, beside Tzameret's own.
           const own = food.portions ?? []
           const all = [...own, ...fetched.filter((p) => !own.some((o) => o.label === p.label))]
-          const { wanted, rows } = withWanted(want, all, food.serving, lang)
+          const { wanted, rows } = withWanted(want, all, food, lang)
           setPortions(rows)
+          setUnknown(wanted?.grams === null)
           if (touched.current) return
           // The typed amount, now in the food's own portion (its own tablespoon); else the usual portion.
           if (wanted) {
             setPortion(wanted.portion)
-            setGrams(wanted.grams)
+            setGrams(wanted.grams ?? '')
             return
           }
           const start = startPortion(rows, last)
@@ -153,8 +181,10 @@ export function PortionPicker({
         },
         () => {},
       )
+      .finally(() => !ctrl.signal.aborted && setLooking(false))
     return () => ctrl.abort()
-  }, [food.tzCode, food.serving, food.portions, want, lang, last])
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- asked once, when the page opens
+  }, [])
 
   const chooseGrams = (g: number | '') => {
     touched.current = true
@@ -174,7 +204,7 @@ export function PortionPicker({
           chooseGrams(p ? p.grams : Number(v.slice(1)))
         }}
         options={[
-          ...portions.map((p, i) => ({ value: `p${i}`, label: `${p.label} · ${n(p.grams)} ${t('g')}` })),
+          ...portions.map((p, i) => ({ value: `p${i}`, label: `${p.label} · ${gramsText(p.grams, n)} ${t('g')}` })),
           ...[...new Set([food.serving, 50, 100, 150, 200])]
             .toSorted((a, b) => a - b)
             .map((g) => ({
@@ -184,6 +214,16 @@ export function PortionPicker({
         ]}
       />
       <NumberField label={t('grams')} value={grams} onChange={chooseGrams} suffix={t('g')} />
+      {unknown && !looking && (
+        <div className="piece-unknown">
+          <span className="muted small">{t('pieceUnknown')}</span>
+          {onEstimate && (
+            <Button className="btn soft small" onPress={onEstimate}>
+              <Icon name="spark" size={16} /> {t('pieceEstimate')}
+            </Button>
+          )}
+        </div>
+      )}
       <div className="portion-summary">
         <div>
           <strong className="big num">{n(m.kcal)}</strong> <span className="muted">{t('kcal')}</span>

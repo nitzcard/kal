@@ -269,3 +269,34 @@ test('a food logged in slices is counted in slices, on the amount typed in searc
   await sheet.getByRole('button', { name: t('add'), exact: true }).click()
   await expect(sheet.getByRole('button', { name: `${t('editEntry')}: חלה פשוטה` }).first()).toBeVisible()
 })
+
+test('a bare count of a countable food ("5 קשיו") opens on 5 pieces, or offers the AI when one has no weight', async ({
+  signedIn: page,
+}, info) => {
+  // Tzameret weighs one cashew at 1.5 g; the berries list no unit.
+  await page.route('https://data.gov.il/**', (route) => {
+    const url = decodeURIComponent(route.request().url())
+    const cashew = url.includes('8847')
+    if (url.includes('755d28c0'))
+      return route.fulfill({ json: { result: { records: cashew ? [{ mida: '100', mishkal: '1.5' }] : [] } } })
+    const rows = url.includes('קשיו')
+      ? [{ Code: '8847', shmmitzrach: 'אגוזי קשיו, קלויים', food_energy: '580', protein: '15', total_fat: '47' }]
+      : [{ Code: '9100', shmmitzrach: 'פירות יער', food_energy: '50', carbohydrates: '12' }]
+    return route.fulfill({ json: { result: { records: rows } } })
+  })
+  const sheet = await openAddFood(page)
+  await sheet.getByRole('searchbox').fill('5 קשיו')
+  await sheet.getByRole('button', { name: /^אגוזי קשיו/ }).click()
+  await expect(sheet.getByRole('textbox', { name: t('grams') })).toHaveValue('7.5')
+  await expect(sheet.getByText('44', { exact: true })).toBeVisible()
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/${info.project.name}-cashew.png` })
+  await sheet.getByRole('button', { name: t('add'), exact: true }).click()
+  await expect(sheet.getByRole('button', { name: `${t('editEntry')}: אגוזי קשיו, קלויים` })).toBeVisible()
+
+  await sheet.getByRole('searchbox').fill('3 פירות יער')
+  await sheet.getByRole('button', { name: /^פירות יער/ }).click()
+  await expect(sheet.getByRole('textbox', { name: t('grams') })).toHaveValue('')
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/${info.project.name}-unknown.png` })
+  await sheet.getByRole('button', { name: t('pieceEstimate') }).click()
+  await expect(sheet.getByRole('textbox', { name: t('aiLabel') })).toHaveValue('3 פירות יער')
+})

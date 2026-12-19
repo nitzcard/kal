@@ -15,6 +15,8 @@ export interface Per100 extends Macros {
   brand?: string
   barcode?: string
   serving: number
+  /** The serving is only a stand-in (Tzameret's 100 g), not a portion people eat: a count isn't made of it. */
+  servingUnknown?: true
   source: FoodSource
   /** Named portions (1 egg, 1 tbsp…) offered beside grams; the first is chosen to start with. */
   portions?: TzPortion[]
@@ -63,11 +65,20 @@ export function lastGrams(entries: FoodEntry[], name: string) {
 }
 
 /** How a portion reads: "2 pitas (120 g)" when the grams are a whole number of the named portion, else "120 g". */
-export function portionAmount(grams: number, portion: TzPortion | null, n: (v: number) => string, g: string) {
+/** Grams as written: to a tenth under 10 g (1.5 g of cashew), whole above. */
+export const gramsText = (grams: number, n: (v: number, digits?: number, minDigits?: number) => string) =>
+  n(grams, grams < 10 ? 1 : 0, 0)
+
+export function portionAmount(
+  grams: number,
+  portion: TzPortion | null,
+  n: (v: number, digits?: number, minDigits?: number) => string,
+  g: string,
+) {
   const count = portion ? Math.round((grams / portion.grams) * 100) / 100 : 0
   return portion && count >= 1 && Number.isInteger(count)
-    ? `${countedText(count, unitForms(portion.label, 1), n)} (${n(grams)} ${g})`
-    : `${n(grams)} ${g}`
+    ? `${countedText(count, unitForms(portion.label, 1), n)} (${gramsText(grams, n)} ${g})`
+    : `${gramsText(grams, n)} ${g}`
 }
 
 /** What the amount page opens on: a food per 100 g (grams and portions), or one counted in its unit or servings. */

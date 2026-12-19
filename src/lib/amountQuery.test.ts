@@ -55,4 +55,20 @@ describe('wantedGrams', () => {
       portion: { label: 'פרוסה', grams: 50 },
     })
   })
+
+  it("counts pieces in the food's own unit, else a typical piece, never its spoon or serving", () => {
+    const cashew = [{ label: 'יחידה', grams: 1.5 }]
+    expect(wantedGrams({ count: 5, unit: null }, cashew, null, 'he')).toEqual({ grams: 7.5, portion: cashew[0] })
+    expect(wantedGrams({ count: 5, unit: null }, [], 50, 'he', 1.5)).toEqual({
+      grams: 7.5,
+      portion: { label: 'יחידה', grams: 1.5 },
+    })
+    const spoons = [{ label: 'כף', grams: 15 }]
+    expect(wantedGrams({ count: 5, unit: 'piece' }, spoons, null, 'he', 1.5)).toMatchObject({ grams: 7.5 })
+  })
+
+  it('leaves the grams open when the weight of one is unknown', () => {
+    expect(wantedGrams({ count: 5, unit: null }, [], null, 'he')).toEqual({ grams: null, portion: null })
+    expect(wantedGrams({ count: 3, unit: 'piece' }, [], null, 'en')).toEqual({ grams: null, portion: null })
+  })
 })

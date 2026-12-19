@@ -129,6 +129,13 @@ export default function AddFood({
     setSearchKey((k) => k + 1)
   }
   const back = () => setStep(null)
+  /** To the AI tab, with the text to estimate. */
+  const describe = (text: string) => {
+    setStep(null)
+    setAiText(text)
+    setAiCount((c) => c + 1)
+    setMode('ai')
+  }
   // Back (the phone's button or gesture) on the amount page returns to the search, not out of Add food.
   useBackClose(step !== null, back)
 
@@ -138,7 +145,13 @@ export default function AddFood({
           it, so Back returns to the same results. */}
       {step &&
         ('food' in step ? (
-          <PortionPicker food={step.food} want={step.want} onBack={back} onAdd={added1} />
+          <PortionPicker
+            food={step.food}
+            want={step.want}
+            onBack={back}
+            onAdd={added1}
+            onEstimate={step.want && (() => describe(`${step.want?.count ?? 1} ${step.food.name}`))}
+          />
         ) : (
           <ServingPicker
             name={step.counted.name}
@@ -176,11 +189,7 @@ export default function AddFood({
                   counts={counts}
                   onAdd={(i) => add([i])}
                   onStep={setStep}
-                  onDescribe={(text) => {
-                    setAiText(text)
-                    setAiCount((c) => c + 1)
-                    setMode('ai')
-                  }}
+                  onDescribe={describe}
                   banner={mode === 'search' ? addedBar : null}
                 />
               ),
