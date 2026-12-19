@@ -14,6 +14,7 @@ import { toast } from '../lib/toast'
 import { Button } from '../components/Button'
 import { DateButton } from '../components/DatePicker'
 import { PageTitle } from '../components/PageTitle'
+import { QuickActions } from '../components/QuickActions'
 import { InstallBanner } from '../components/InstallBanner'
 import { AskSheet } from '../components/AskSheet'
 import { dayReport } from '../lib/insights'
@@ -143,6 +144,7 @@ export default function Diary({
         >
           <Icon name="next" />
         </Button>
+        <QuickActions />
       </header>
 
       {!profile && (

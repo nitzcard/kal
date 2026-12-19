@@ -20,7 +20,7 @@ export function Toaster() {
 }
 
 /**
- * Keeps `--toast-h` on <html> at the toast's height while it shows, so the round buttons over the nav lift above it
+ * Keeps `--toast-h` on <html> at the toast's height while it shows, so the round + button over the nav lifts above it
  * (src/index.css), as a phone app's buttons make room for a snackbar.
  */
 function ToastItem({ toast }: { toast: QueuedToast<ToastMessage> }) {

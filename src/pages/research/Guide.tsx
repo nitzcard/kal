@@ -1,6 +1,7 @@
 import { Link } from 'react-aria-components'
 import { useT, type DictKey } from '../../lib/i18n'
 import { PageTitle } from '../../components/PageTitle'
+import { QuickActions } from '../../components/QuickActions'
 import css from './Guide.module.css'
 
 type Item = [title: DictKey, body: DictKey]
@@ -58,7 +59,10 @@ export function ResearchGuide() {
   const { t } = useT()
   return (
     <div className="page">
-      <PageTitle>{t('researchGuide')}</PageTitle>
+      <div className="row">
+        <PageTitle>{t('researchGuide')}</PageTitle>
+        <QuickActions />
+      </div>
       <Link className="small" href="/research">
         {t('researchShowAll')}
       </Link>

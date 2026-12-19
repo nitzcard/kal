@@ -14,6 +14,7 @@ import { Select } from '../components/Select'
 import { InfoTip } from '../components/InfoTip'
 import { Meter } from '../components/Meter'
 import { PageTitle } from '../components/PageTitle'
+import { QuickActions } from '../components/QuickActions'
 import { Icon } from '../components/ui'
 import { ResearchGuide } from './research/Guide'
 
@@ -196,6 +197,7 @@ function Studies({ pmid }: { pmid: string | null }) {
         <InfoTip label={t('researchAbout')}>
           <ResearchInfo running={!!data?.running} onStarted={reload} />
         </InfoTip>
+        <QuickActions />
       </div>
       <p className={`small ${css.underTitle}`}>
         <span className="muted">

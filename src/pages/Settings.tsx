@@ -7,6 +7,7 @@ import { toast } from '../lib/toast'
 import { useInstall } from '../lib/install'
 import { Button } from '../components/Button'
 import { PageTitle } from '../components/PageTitle'
+import { QuickActions } from '../components/QuickActions'
 import { Segmented } from '../components/Segmented'
 import { McpConnect } from '../components/McpConnect'
 import { AiSettings } from '../components/AiSettings'
@@ -26,7 +27,10 @@ export default function SettingsPage() {
 
   return (
     <div className="page">
-      <PageTitle>{t('settingsTitle')}</PageTitle>
+      <div className="row">
+        <PageTitle>{t('settingsTitle')}</PageTitle>
+        <QuickActions />
+      </div>
 
       <ProfileForm key={profileKey} />
 

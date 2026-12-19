@@ -17,6 +17,7 @@ import { Button } from '../components/Button'
 import { Disclosure } from '../components/Disclosure'
 import { Meter } from '../components/Meter'
 import { PageTitle } from '../components/PageTitle'
+import { QuickActions } from '../components/QuickActions'
 import { CaloriesChart, TdeeChart } from '../components/Charts'
 import { WeightCard } from './stats/WeightCard'
 import { AskSheet } from '../components/AskSheet'
@@ -106,10 +107,12 @@ export default function Stats({ openDay }: { openDay: (d: string) => void }) {
     <div className="page">
       <div className="row">
         <PageTitle>{t('statsTitle')}</PageTitle>
-        <Button className="btn soft small ask-star" onPress={() => setAsking(true)}>
-          <Icon name="sparkles" filled size={16} />
-          {t('askTrends')}
-        </Button>
+        <QuickActions>
+          <Button className="btn soft small ask-star" onPress={() => setAsking(true)}>
+            <Icon name="sparkles" filled size={16} />
+            <span className="ask-star-label">{t('askTrends')}</span>
+          </Button>
+        </QuickActions>
       </div>
 
       <section className="card tdee-card">

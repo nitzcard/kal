@@ -15,9 +15,6 @@
 :global(:root[data-keyboard]) :global(.main):has(.page) {
   --ask-input-bottom: 0px;
 }
-.gear {
-  margin-inline-start: auto;
-}
 @media (min-width: 900px) {
   :global(.main):has(.page) {
     --ask-input-bottom: 0px;

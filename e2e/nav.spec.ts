@@ -23,16 +23,22 @@ test('the + button does not cover the navigation', async ({ signedIn: page }) =>
   expect(overlaps).toBe(false)
 })
 
-test('the round quick buttons keep off the navigation and sit right above the + button', async ({ signedIn: page }) => {
-  const overlap = (a: { x: number; y: number; width: number; height: number }, b: typeof a) =>
-    a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height
-  const nav = await page.getByRole('navigation').boundingBox()
-  const fab = await page.getByRole('button', { name: t('addFood'), exact: true }).boundingBox()
-  const theme = await page.locator('.quick').boundingBox()
-  expect(nav && fab && theme).toBeTruthy()
-  if (!nav || !fab || !theme) return
-  // On a phone the bar runs along the bottom and the pair floats above it; beside a side bar they keep out of it.
-  expect(overlap(theme, nav)).toBe(false)
-  expect(theme.y + theme.height).toBeLessThanOrEqual(fab.y)
-  expect(Math.abs(theme.x + theme.width / 2 - (fab.x + fab.width / 2))).toBeLessThan(2)
+test('light/dark and feedback sit in the title row on every page and scroll away with it', async ({
+  signedIn: page,
+}) => {
+  const nav = page.getByRole('navigation')
+  for (const key of ['navDiary', 'navStats', 'navResearch', 'askNav', 'navSettings'] as const) {
+    await nav.getByRole('link', { name: t(key) }).click()
+    await expect(page).toHaveTitle(new RegExp(`^${t(key)}`))
+    const quick = page.locator('.quick')
+    const theme = quick.getByRole('button', { name: t('toDarkMode') })
+    const feedback = quick.getByRole('button', { name: t('feedback') })
+    const [a, b] = [await theme.boundingBox(), await feedback.boundingBox()]
+    expect(a && b).toBeTruthy()
+    if (!a || !b) return
+    // Near the top of the page, in the flow: nothing fixed over the content.
+    expect(a.y).toBeLessThan(120)
+    expect(Math.abs(a.y - b.y)).toBeLessThan(2)
+    await expect(quick).not.toHaveCSS('position', 'fixed')
+  }
 })

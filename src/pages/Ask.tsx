@@ -9,6 +9,7 @@ import { Button } from '../components/Button'
 import { Chat } from '../components/Chat'
 import { AiSettings } from '../components/AiSettings'
 import { PageTitle } from '../components/PageTitle'
+import { QuickActions } from '../components/QuickActions'
 import { Sheet } from '../components/Sheet'
 import { Icon } from '../components/ui'
 import s from './Ask.module.css'
@@ -26,9 +27,11 @@ export default function Ask({ goSettings }: { goSettings: () => void }) {
     <div className={`page ${s.page}`}>
       <div className="row">
         <PageTitle>{t('askPanelTitle')}</PageTitle>
-        <Button className={`icon-btn ${s.gear}`} aria-label={t('askKey')} onPress={() => setConfig(true)}>
-          <Icon name="gear" />
-        </Button>
+        <QuickActions>
+          <Button className="icon-btn" aria-label={t('askKey')} onPress={() => setConfig(true)}>
+            <Icon name="gear" />
+          </Button>
+        </QuickActions>
       </div>
       <Chat
         data={() => {

@@ -1,5 +1,4 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
-import { QuickActions } from './components/QuickActions'
 import { I18nProvider, Link, RouterProvider } from 'react-aria-components'
 import { useStore } from './store'
 import { useT } from './lib/i18n'
@@ -193,7 +192,6 @@ export default function App() {
               </Link>
             ))}
           </nav>
-          {!signedOut && <QuickActions aboveInput={tab === 'ask' && docs === null} />}
           <main className="main">
             <ErrorBoundary key={docs === null ? tab : 'docs'}>
               {docs !== null ? (

@@ -128,7 +128,7 @@ test('presentation screenshots on a demo diary', async ({ page }) => {
   // no install banner, and no floating theme / feedback buttons over the content
   await page.addInitScript(() => localStorage.setItem('kal-install-dismissed', '1'))
   const shot = (name: string) =>
-    page.screenshot({ path: `docs/screenshots/${name}.png`, style: '.quick { display: none !important }' })
+    page.screenshot({ path: `docs/screenshots/${name}.png`, style: '.quick-btn { display: none !important }' })
 
   await page.goto('/')
   await expect(page.getByRole('heading', { level: 1, name: t('navDiary') })).toBeVisible()

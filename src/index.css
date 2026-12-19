@@ -1577,7 +1577,7 @@ textarea::placeholder {
 /* ---------- toast ---------- */
 /* One compact line in the app's colours turned inside out (dark on the light theme, light on the dark), so it reads
    over any screen. Like a phone app's snackbar it has one place: at the bottom, centred, just above the nav; the round
-   buttons in that corner lift to make room while it shows (--toast-h, src/components/Toast.tsx). Over a sheet, where
+   + button in that corner lifts to make room while it shows (--toast-h, src/components/Toast.tsx). Over a sheet, where
    the nav is covered, it sits just above the sheet's bottom button; with the keyboard it rests right on top of it. */
 .toast-region {
   position: fixed;
@@ -1592,10 +1592,10 @@ textarea::placeholder {
   :root:has([role='dialog']) .toast-region {
     bottom: calc(var(--nav-h) + 16px + env(safe-area-inset-bottom));
   }
-  :is(.fab, .quick) {
+  .fab {
     transition: translate 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
   }
-  :root[style*='--toast-h'] :is(.fab, .quick) {
+  :root[style*='--toast-h'] .fab {
     translate: 0 calc(-1 * (var(--toast-h) + 10px));
   }
 }
@@ -1984,9 +1984,6 @@ textarea::placeholder {
     animation: none;
   }
 }
-.row > .page-title ~ .ask-star {
-  margin-inline-start: auto;
-}
 
 /* Feedback: the screenshot checkbox, with a small preview of what will be sent at its end. */
 .shot-row {
@@ -2002,51 +1999,45 @@ textarea::placeholder {
   border: 1px solid var(--border);
 }
 
-/* Light/dark and feedback (src/components/QuickActions.tsx): two round buttons in a column on the right, the side a thumb
-   rests on (RTL and LTR alike), level with the + button's column. Where the diary's + button is, they sit above it. They
-   step aside with the keyboard, like the nav. */
+/* Light/dark and feedback (src/components/QuickActions.tsx): two plain icons at the end of the title row, after the
+   page's own controls there. In the flow of the page, so they never float over its content. */
 .quick {
-  position: fixed;
-  z-index: 21;
-  right: calc(max(20px, calc((100vw - 680px) / 2 + 20px)) + 6px);
-  bottom: calc(var(--nav-h) + 26px + env(safe-area-inset-bottom));
   display: flex;
-  flex-direction: column-reverse;
-  gap: 8px;
+  align-items: center;
+  gap: 2px;
+  margin-inline-start: auto;
 }
-:root:has(.fab) .quick {
-  bottom: calc(var(--nav-h) + 26px + 60px + 12px + env(safe-area-inset-bottom));
+.quick > .ask-star {
+  margin-inline-end: 4px;
+}
+/* The narrowest phones (iPhone SE) have no room for the Insights label beside the title and the two icons: the
+   sparkles alone, the label left for screen readers. */
+@media (max-width: 359px) {
+  .quick > .ask-star {
+    padding-inline: 10px;
+  }
+  .quick > .ask-star .ask-star-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
 }
 .quick .quick-btn {
-  width: 48px;
-  height: 48px;
+  width: 38px;
+  height: 38px;
   border-radius: 50%;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  box-shadow: var(--shadow-lg);
-  color: var(--text);
+  color: var(--muted);
 }
-/* Ask AI has its input (and send button) right above the nav, in the same corner: the pair sits above it, and rises as
-   the input grows to more lines (--ask-input-grow, set by src/components/Chat.tsx). */
-.quick.above-input {
-  bottom: calc(var(--nav-h) + 26px + 56px + var(--ask-input-grow, 0px) + env(safe-area-inset-bottom));
+.row > .page-title ~ .quick .quick-btn {
+  position: relative;
+  top: 2px;
 }
-:root[data-keyboard] .quick {
-  display: none;
-}
-/* Wide screens: in the + button's column, in the empty space beside the side bar (never over it, where they hid
-   Settings in Hebrew), above the + where it is. */
-@media (min-width: 900px) {
-  .quick,
-  :root:has(.fab) .quick,
-  .quick.above-input {
-    bottom: 32px;
-    right: auto;
-    inset-inline-start: calc(max(264px, calc(max(264px, calc((100vw - 680px) / 2 + 132px)) / 2 + 110px)) + 6px);
-  }
-  :root:has(.fab) .quick {
-    bottom: calc(32px + 60px + 12px);
-  }
+.date-nav .quick .quick-btn {
+  background: none;
+  border: 0;
 }
 
 /* Spinner in the space the estimate rows will fill, so the sheet keeps its height while the AI works. */
