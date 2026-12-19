@@ -58,6 +58,26 @@ describe('free AI (/api/ai)', () => {
     expect(text.trimEnd().endsWith('data: [DONE]')).toBe(true)
   })
 
+  it('keeps tokens Workers AI sends as numbers (2255 kcal was shown as 5)', async () => {
+    const binding = ai(() =>
+      streamOf(
+        'data: {"response":"אכלת "}\n\n',
+        'data: {"response":225}\n\n',
+        'data: {"response":"5 קלוריות ו-"}\n\n',
+        'data: {"response":30}\n\n',
+        'data: {"response":".5"}\n\n',
+        'data: {"response":0}\n\n',
+        'data: [DONE]\n\n',
+      ),
+    )
+    const res = await freeChat(binding, { messages: [{ role: 'user', content: 'hi' }], stream: true })
+    const parts = (await res.text())
+      .split('\n\n')
+      .filter((l) => l.startsWith('data: {'))
+      .map((l) => JSON.parse(l.slice(6)).choices[0].delta.content)
+    expect(parts.join('')).toBe('אכלת 2255 קלוריות ו-30.50')
+  })
+
   it("says busy (429) when today's free allowance is used up", async () => {
     const binding = ai(() => {
       throw new Error('4006: you have used up your daily free allocation of 10,000 neurons')

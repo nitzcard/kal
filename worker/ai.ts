@@ -62,13 +62,14 @@ export async function askAi(ai: AiBinding, messages: FreeMessage[]): Promise<str
   const response = out.success ? out.data.response : undefined
   // A model asked for JSON may hand back the parsed object instead of its text.
   if (response && typeof response === 'object') return JSON.stringify(response)
-  return typeof response === 'string' ? response : ''
+  return typeof response === 'string' || typeof response === 'number' ? String(response) : ''
 }
 
 const encoder = new TextEncoder()
 const chunk = (content: string) =>
   encoder.encode(`data: ${JSON.stringify({ choices: [{ index: 0, delta: { content } }] })}\n\n`)
-const tokenSchema = z.object({ response: z.optional(z.string()) })
+/** Workers AI sends a token that is all digits ("225" of 2255) as a JSON number, so a number is text too. */
+const tokenSchema = z.object({ response: z.optional(z.union([z.string(), z.number()])) })
 
 /** Workers AI's stream (`data: {"response": "…"}` lines) as OpenAI chunks, so the app's reader takes it unchanged. */
 export function toOpenAiStream(source: ReadableStream<Uint8Array>): ReadableStream<Uint8Array> {
@@ -83,7 +84,8 @@ export function toOpenAiStream(source: ReadableStream<Uint8Array>): ReadableStre
       if (!data || data === '[DONE]') continue
       try {
         const t = tokenSchema.safeParse(JSON.parse(data))
-        if (t.success && t.data.response) controller.enqueue(chunk(t.data.response))
+        const token = t.success && t.data.response !== undefined ? String(t.data.response) : ''
+        if (token) controller.enqueue(chunk(token))
       } catch {
         // a broken line: skip it
       }
