@@ -1,7 +1,8 @@
 // @vitest-environment node
 import { describe, expect, it, vi } from 'vite-plus/test'
 import { freeChat, FREE_MODEL, MAX_PROMPT_CHARS, readMessages, type AiBinding } from './ai'
-import { mendResearch } from './mend'
+import { mendResearch, recountResearch } from './mend'
+import { COUNT_VERSION } from '../scripts/researchLib'
 import { memoryD1 } from './test/memoryD1'
 
 type Run = (model: string, inputs: Record<string, unknown>) => Promise<unknown>
@@ -179,5 +180,50 @@ describe('research mend (cron)', () => {
     expect(after?.['mend_tries']).toBe(1)
     const res = await (await import('./db')).loadResearchRun(d1)
     expect(res.mend?.note).toMatch(/AI busy: 4006/)
+  })
+})
+
+describe('research recount (cron)', () => {
+  const stored = (pmid: string, over: Record<string, unknown>) => ({
+    pmid,
+    added: '2026-12-17',
+    date: '2026-12-10',
+    title: 'Protein and muscle: a meta-analysis.',
+    journal: 'J',
+    design: 'meta',
+    topics: ['nutrition'],
+    conclusion: 'x',
+    ...over,
+  })
+  const read = (sqlite: ReturnType<typeof memoryD1>['sqlite'], pmid: string) =>
+    JSON.parse(String(sqlite.prepare('SELECT data FROM research WHERE pmid = ?').get(pmid)?.['data']))
+
+  it('reads the counts again, and drops a card that cites a wrong one so the mend writes a new one', async () => {
+    const { d1, sqlite } = memoryD1()
+    const wrong = { ...CARD, en: { ...CARD.en, summary: 'A review of 2 participants.' } }
+    const rows = [
+      // "over 2 million participants" once read as 2: the card says 2, so it goes.
+      stored('41000011', { n: 2, studies: 20, card: wrong }),
+      // Wrong count, but the card never gives it: the card stays.
+      stored('41000012', { n: 2, studies: 20, card: CARD }),
+      // Already right: only marked as read.
+      stored('41000013', { n: 900, studies: 20, card: CARD }),
+    ]
+    for (const p of rows)
+      sqlite
+        .prepare('INSERT INTO research (pmid, added, data) VALUES (?, ?, ?)')
+        .run(p.pmid, p.added, JSON.stringify(p))
+    const xml = rows.map((p) => XML(p.pmid).replace(/<\/?PubmedArticleSet>/g, '')).join('')
+    const fetchPubmed = vi.fn<(pmids: string[]) => Promise<string>>(
+      async () => `<PubmedArticleSet>${xml}</PubmedArticleSet>`,
+    )
+    expect(await recountResearch({ DB: d1 }, 20, fetchPubmed)).toBe(3)
+    expect(read(sqlite, '41000011')).toMatchObject({ n: 900, studies: 20, counted: COUNT_VERSION })
+    expect(read(sqlite, '41000011').card).toBeUndefined()
+    expect(read(sqlite, '41000012')).toMatchObject({ n: 900, card: { en: { title: 'Protein helps' } } })
+    expect(read(sqlite, '41000013')).toMatchObject({ n: 900, counted: COUNT_VERSION })
+    // Everything is read now: the next run asks PubMed nothing.
+    expect(await recountResearch({ DB: d1 }, 20, fetchPubmed)).toBe(0)
+    expect(fetchPubmed).toHaveBeenCalledTimes(1)
   })
 })

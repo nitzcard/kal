@@ -136,6 +136,8 @@ export const researchPaperSchema = z.object({
   n: optionalOrUnset(z.int().check(z.positive())),
   /** Studies pooled (reviews and meta-analyses), read from the abstract. */
   studies: optionalOrUnset(z.int().check(z.positive())),
+  /** Version of the count reading (scripts/researchCounts.ts) that gave `n` and `studies`; older ones are re-read. */
+  counted: optionalOrUnset(z.int().check(z.positive())),
   /** The abstract's own conclusion, in English. */
   conclusion: text(4000),
   /** Plain-language summary from the free AI; missing when it was unavailable. */

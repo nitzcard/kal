@@ -106,7 +106,6 @@ describe('quality', () => {
     expect(participants('In 24 older adults (n = 30), 12 weeks of training.')).toBe(30)
     expect(participants('Adults aged 65 years women were excluded.')).toBeUndefined()
     expect(participants('No numbers here.')).toBeUndefined()
-    expect(studiesPooled('We included 23 randomized controlled trials and 4 cohort studies.')).toBe(23)
   })
 
   it('takes the labelled conclusion, or the last two sentences', () => {

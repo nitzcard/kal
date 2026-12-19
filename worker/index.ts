@@ -18,7 +18,7 @@ import {
 import type { DiaryResponse, ResearchResponse } from '../src/lib/apiContract'
 import type { PageFood } from '../src/lib/pageFood'
 import { freeChat, type AiBinding } from './ai'
-import { mendResearch } from './mend'
+import { mendResearch, recountResearch } from './mend'
 import { pickLang, withPreview } from './share'
 import { publicUrl, readPage } from './page'
 import { authenticate, login, logout, register } from './auth'
@@ -300,8 +300,14 @@ export default {
     if (study?.[1] && req.method === 'GET') return studyPage(req, env, study[1])
     return env.ASSETS.fetch(req)
   },
-  // Every 15 minutes: give a card to a few studies stored without one (./mend).
+  // Every 15 minutes: re-count studies read by an older count reading, then give a card to a few studies stored
+  // without one (./mend), including those whose counts just changed.
   async scheduled(_event, env, ctx) {
-    ctx.waitUntil(mendResearch(env).then(() => undefined))
+    ctx.waitUntil(
+      recountResearch(env)
+        .catch(() => 0)
+        .then(() => mendResearch(env))
+        .then(() => undefined),
+    )
   },
 } satisfies ExportedHandler<Env>

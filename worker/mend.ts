@@ -4,6 +4,7 @@
  * this mends a few at a time, so the page is translated within the hour without any key or token.
  */
 import {
+  COUNT_VERSION,
   evaluate,
   parseArticles,
   parseCard,
@@ -11,12 +12,15 @@ import {
   SUMMARY_SYSTEM,
   summaryUser,
   toPaper,
+  type Candidate,
 } from '../scripts/researchLib.ts'
-import { researchPaperSchema, type ResearchCard } from '../src/schema'
+import { researchPaperSchema, type ResearchCard, type ResearchPaper } from '../src/schema'
 import { askAi, BUSY, type AiBinding } from './ai'
 
 /** Studies per cron run: each is one PubMed read and up to two AI answers, well inside a Worker's limits. */
 export const MEND_PER_RUN = 4
+/** Studies re-counted per cron run: one PubMed read for all of them and no AI. */
+export const RECOUNT_PER_RUN = 20
 
 /**
  * The bare studies: the least tried first, then the newest. A study the AI keeps failing on goes to the back, so it
@@ -29,6 +33,10 @@ async function bareStudies(db: D1Database, limit: number) {
     )
     .bind(limit)
     .all<{ data: string }>()
+  return papersOf(results)
+}
+
+function papersOf(results: { data: string }[]) {
   return results.flatMap((r) => {
     try {
       const p = researchPaperSchema.safeParse(JSON.parse(r.data))
@@ -138,4 +146,60 @@ async function readPubmed(pmids: string[]): Promise<string> {
   })
   if (!res.ok) throw new Error(`PubMed ${res.status}`)
   return res.text()
+}
+
+/** Whether a text the AI wrote gives a number that was read wrong ("2 participants" for 2 million). */
+function cites(texts: (string | undefined)[], wrong: (number | undefined)[]) {
+  const nums = wrong.filter((v): v is number => v !== undefined)
+  return texts.some(
+    (t) =>
+      t !== undefined &&
+      nums.some((v) => new RegExp(`(^|[^\\d.,])(${v}|${v.toLocaleString('en-US')})(?![\\d]|[.,]\\d)`).test(t)),
+  )
+}
+
+/**
+ * The stored study with its counts read again. Its card stays (the quality cap applied again) unless it cites a
+ * number that changed: then it goes, and `mendResearch` writes a new one from the right numbers.
+ */
+export function recounted(p: ResearchPaper, c: Candidate): ResearchPaper | null {
+  const wrong = [c.n === p.n ? undefined : p.n, c.studies === p.studies ? undefined : p.studies]
+  const card = p.card && !cites([...Object.values(p.card.en), ...Object.values(p.card.he)], wrong) ? p.card : null
+  const summary = p.summary && !cites([p.summary.en, p.summary.he], wrong) ? p.summary : undefined
+  const paper = toPaper(c, card)
+  if (!paper) return null
+  return !paper.card && summary ? { ...paper, summary } : paper
+}
+
+/**
+ * Reads people and studies again for stored studies counted by an older reading (COUNT_VERSION), up to `limit` a
+ * run (see `recounted`); one that no longer passes the quality bar goes, as in `mendResearch`. Returns how many were
+ * read.
+ */
+export async function recountResearch(
+  env: { DB: D1Database },
+  limit = RECOUNT_PER_RUN,
+  fetchPubmed: (pmids: string[]) => Promise<string> = readPubmed,
+): Promise<number> {
+  const { results } = await env.DB.prepare(
+    "SELECT data FROM research WHERE coalesce(json_extract(data, '$.counted'), 0) < ?1 ORDER BY added DESC LIMIT ?2",
+  )
+    .bind(COUNT_VERSION, limit)
+    .all<{ data: string }>()
+  const stored = papersOf(results)
+  if (stored.length === 0) return 0
+  const articles = parseArticles(await fetchPubmed(stored.map((p) => p.pmid)))
+  if (articles.length === 0) return 0
+  for (const p of stored) {
+    const article = articles.find((a) => a.pmid === p.pmid)
+    const c = article && evaluate(article, p.topics, p.added)
+    if (article && !c) {
+      await env.DB.prepare('DELETE FROM research WHERE pmid = ?1').bind(p.pmid).run()
+      continue
+    }
+    const paper = c ? recounted(p, c) : { ...p, counted: COUNT_VERSION }
+    if (!paper) continue
+    await env.DB.prepare('UPDATE research SET data = ?1 WHERE pmid = ?2').bind(JSON.stringify(paper), p.pmid).run()
+  }
+  return stored.length
 }

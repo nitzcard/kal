@@ -11,6 +11,7 @@ import {
   type ResearchPaper,
   type ResearchTopic,
 } from '../src/schema.ts'
+import { COUNT_VERSION, participants, studiesPooled } from './researchCounts.ts'
 
 /**
  * Each topic as a PubMed query over MeSH headings. The job searches by the day MeSH headings were added
@@ -119,67 +120,7 @@ export function designOf(pubTypes: string[]): ResearchPaper['design'] | null {
   return null
 }
 
-/** Words that can sit between a number and "participants" without it stopping being a head count. */
-const SKIP_UNIT = /^(years?|y|yrs?|weeks?|wk|months?|days?|hours?|h|minutes?|min|kg|g|mg|cm|%)$/i
-const PEOPLE =
-  /^(participants?|patients?|adults?|subjects?|individuals?|men|women|males?|females?|athletes?|people|persons?|volunteers?|children|adolescents?|players?|runners?|cyclists?|students?|survivors?|residents?|infants?|girls?|boys?)$/i
-const STUDIES = /^(studies|trials|rcts|articles|papers|cohorts)$/i
-
-/** The largest number in the text followed (within three words) by a word matching `noun`. */
-function largestCount(text: string, noun: RegExp): number | undefined {
-  const words = text.replaceAll(/[()[\],;:]/g, (c) => (c === ',' ? ',' : ' ')).split(/\s+/)
-  let best: number | undefined
-  for (let i = 0; i < words.length; i++) {
-    const w = words[i] ?? ''
-    const m = /^(?:n=)?(\d{1,3}(?:,\d{3})+|\d+)$/i.exec(w)
-    if (!m) continue
-    const value = Number((m[1] ?? '').replaceAll(',', ''))
-    if (!Number.isSafeInteger(value) || value <= 0) continue
-    for (let j = i + 1; j <= i + 4 && j < words.length; j++) {
-      const next = (words[j] ?? '').replace(/[.]$/, '')
-      if (noun.test(next)) {
-        best = Math.max(best ?? 0, value)
-        break
-      }
-      if (SKIP_UNIT.test(next) || /\d/.test(next)) break
-    }
-  }
-  return best
-}
-
-/** Head count: "n = 120", "120 participants", "1,204 older adults". */
-export function participants(text: string): number | undefined {
-  const explicit = [...text.matchAll(/\bn\s*=\s*(\d{1,3}(?:,\d{3})+|\d+)/gi)].map((m) =>
-    Number((m[1] ?? '').replaceAll(',', '')),
-  )
-  const counted = largestCount(text, PEOPLE)
-  const all = [...explicit, ...(counted === undefined ? [] : [counted])].filter((v) => v > 0)
-  return all.length > 0 ? Math.max(...all) : undefined
-}
-
-const UNITS = 'one two three four five six seven eight nine'.split(' ')
-const TEENS = 'ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen'.split(' ')
-const TENS = 'twenty thirty forty fifty sixty seventy eighty ninety'.split(' ')
-/** "Twenty-six studies" → "26 studies": abstracts often spell out the count at the start of a sentence. */
-function spelledToDigits(text: string): string {
-  return text.replaceAll(
-    /\b(?:(twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety)(?:[- ](one|two|three|four|five|six|seven|eight|nine))?|(ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen)|(one|two|three|four|five|six|seven|eight|nine))\b/gi,
-    (_m, tens?: string, unit?: string, teen?: string, single?: string) => {
-      if (teen) return String(10 + TEENS.indexOf(teen.toLowerCase()))
-      if (single) return String(1 + UNITS.indexOf(single.toLowerCase()))
-      return String(
-        20 + 10 * TENS.indexOf((tens ?? '').toLowerCase()) + (unit ? 1 + UNITS.indexOf(unit.toLowerCase()) : 0),
-      )
-    },
-  )
-}
-
-/**
- * Studies pooled, spelled out or in digits. A year is not a count: "searched through June 2026 for interventional
- * studies" once gave a review 2026 studies.
- */
-export const studiesPooled = (text: string) =>
-  largestCount(spelledToDigits(text).replaceAll(/\b(19|20)\d\d\b/g, 'year'), STUDIES)
+export { COUNT_VERSION, participants, studiesPooled } from './researchCounts.ts'
 
 /** The abstract's own conclusion: its "Conclusions" section, or the last two sentences of an unstructured one. */
 export function conclusionOf(a: Article): string {
@@ -211,9 +152,9 @@ export function evaluate(a: Article, topics: ResearchTopic[], added: string): Ca
   if (!design || topics.length === 0) return null
   if (WEAK_TITLE.test(a.title) || ANIMAL_TITLE.test(a.title)) return null
   const text = abstractText(a)
-  const n = participants(text)
-  if (design === 'rct' && n !== undefined && n < MIN_RCT_N) return null
   const studies = design === 'rct' ? undefined : studiesPooled(text)
+  const n = participants(text, design !== 'rct', studies)
+  if (design === 'rct' && n !== undefined && n < MIN_RCT_N) return null
   if (studies !== undefined && studies < MIN_POOLED) return null
   const conclusion = conclusionOf(a).slice(0, 4000)
   if (!conclusion) return null
@@ -227,6 +168,7 @@ export function evaluate(a: Article, topics: ResearchTopic[], added: string): Ca
     topics,
     ...(n === undefined ? {} : { n }),
     ...(studies === undefined ? {} : { studies }),
+    counted: COUNT_VERSION,
     conclusion,
     abstract: text,
   }
@@ -315,6 +257,9 @@ export const SUMMARY_SYSTEM =
   'follow-up long enough to matter. "low" for few people, very short duration, no control group, unclear or weak ' +
   'results, a large effect from small unblinded trials, animal or lab studies, or a likely conflict of interest. You ' +
   'see only the abstract: never assume what it does not say. If "Weak points" are listed, the study is not "high". ' +
+  '"People" and "Studies pooled" are read from the abstract by a program and can be wrong: when the abstract says ' +
+  'otherwise, follow the abstract, and never give the number of studies, centres or researchers as the number of ' +
+  'people. ' +
   'Do not add advice, do not overstate, and say when the result was small, short-term or uncertain. Both "en" and ' +
   '"he" must have all four fields, none empty. ' +
   'Never put a double quote character inside a text value (write Hebrew abbreviations with ״).'
