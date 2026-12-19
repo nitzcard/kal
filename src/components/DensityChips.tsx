@@ -3,8 +3,8 @@ import { foodDensity } from '../lib/density'
 import type { Macros } from '../types'
 
 /**
- * A food's calories and protein per gram of it (src/lib/density.ts), as small chips at the end of its row:
- * "1g:2.7cal 💪×0.26". Left out without the food's weight. `kcal={false}` where the row already gives calories per 100 g.
+ * A food's calories per gram and its protein in 100 g against 10 g (src/lib/density.ts), as small chips at the end
+ * of its row: "1g:2.7cal 💪×2.6". Left out without the food's weight. `kcal={false}` where the row already gives calories per 100 g.
  */
 export function DensityChips({
   m,
@@ -32,7 +32,7 @@ export function DensityChips({
         <span className="density-chip protein num">
           <span aria-hidden="true">💪</span>
           <span className="sr-only">{t('proteinPerGram')} </span>
-          <bdi dir="ltr">×{n(d.protein, 2)}</bdi>
+          <bdi dir="ltr">×{n(d.protein, 1)}</bdi>
         </span>
       )}
     </span>

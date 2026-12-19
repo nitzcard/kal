@@ -2,9 +2,9 @@ import { describe, expect, it } from 'vite-plus/test'
 import { foodDensity } from './density'
 
 describe('food density per gram', () => {
-  it('gives calories and protein per gram of the food', () => {
+  it('gives calories per gram, and protein in 100 g against 10 g', () => {
     // Schnitzel, 175 g: 270 kcal and 25.7 g protein per 100 g.
-    expect(foodDensity({ kcal: 472.5, protein: 45 }, 175)).toEqual({ kcal: 2.7, protein: 0.26 })
+    expect(foodDensity({ kcal: 472.5, protein: 45 }, 175)).toEqual({ kcal: 2.7, protein: 2.6 })
   })
 
   it('does not depend on the portion', () => {
