@@ -126,6 +126,11 @@ const en = {
   kcalPerGram: '1g:{n}cal',
   kcalPerGramLong: '{n} kcal per gram',
   proteinPerGram: 'Protein in 100 g, ×1 = 10 g:',
+  densityAbout: 'What the chips on a food mean',
+  densityInfoKcal: 'Calories in each gram of the food: 100 g of it is 270 kcal.',
+  densityInfoProtein:
+    'Protein in 100 g of the food, counted in tens of grams (1 = 10 g): here 26 g of protein in 100 g. 2 or more is a rich source.',
+  densityInfoWeight: 'Shown when the amount has a weight in grams; the same at any portion.',
   grams: 'Grams',
   name: 'Name',
   amount: 'Amount',
@@ -608,6 +613,11 @@ const he: Record<DictKey, Msg> = {
   kcalPerGram: '1g:{n}cal',
   kcalPerGramLong: '{n} קק״ל לגרם',
   proteinPerGram: 'חלבון ב-100 ג׳, ×1 = 10 ג׳:',
+  densityAbout: 'מה אומרים התגים ליד מזון',
+  densityInfoKcal: 'קלוריות בכל גרם של המזון: 100 ג׳ ממנו הם 270 קק״ל.',
+  densityInfoProtein:
+    'חלבון ב-100 ג׳ של המזון, בעשרות גרמים (1 = 10 ג׳): כאן 26 ג׳ חלבון ב-100 ג׳. 2 ומעלה זה מקור עשיר.',
+  densityInfoWeight: 'מוצג כשבכמות יש משקל בגרמים; זהה בכל גודל מנה.',
   grams: 'גרמים',
   name: 'שם',
   amount: 'כמות',

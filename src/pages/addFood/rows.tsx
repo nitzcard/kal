@@ -5,7 +5,7 @@ import { gramsIn, type HistoryFood } from '../../lib/history'
 import type { SavedFood } from '../../types'
 import { Icon } from '../../components/ui'
 import { Button } from '../../components/Button'
-import { DensityChips } from '../../components/DensityChips'
+import { DensityChips, DensityInfo } from '../../components/DensityChips'
 import type { NewFood, Per100 } from './food'
 
 /** "×2" on a food's row once it was added more than once while the sheet is open. */
@@ -168,7 +168,10 @@ export function HistoryList({
   }
   return (
     <div>
-      <h3 className="list-title">{t('history')}</h3>
+      <h3 className="list-title with-info">
+        {t('history')}
+        <DensityInfo />
+      </h3>
       <ul className="results">
         {rows.map((e) => (
           <li key={e.id} className="saved-row">

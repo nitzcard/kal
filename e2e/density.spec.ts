@@ -1,4 +1,4 @@
-import { expect, HUMMUS, openAddFood, test } from './fixtures'
+import { expect, HUMMUS, openAddFood, t, test } from './fixtures'
 
 const shot = (name: string, project: string) => process.env.SHOTS && `${process.env.SHOTS}/${project}-${name}.png`
 
@@ -31,11 +31,25 @@ test('food rows show calories per gram and protein in 100 g against 10 g', async
   const diary = shot('diary', info.project.name)
   if (diary) await page.screenshot({ path: diary })
 
+  // One (i) on the first meal with food explains them.
+  await page
+    .getByRole('main')
+    .getByRole('button', { name: t('densityAbout') })
+    .click()
+  const tip = page.getByRole('dialog', { name: t('densityAbout') })
+  await expect(tip).toContainText(t('densityInfoProtein'))
+  const tipShot = shot('info', info.project.name)
+  if (tipShot) await page.screenshot({ path: tipShot })
+  await tip.getByRole('button', { name: t('close') }).click()
+  await expect(tip).toBeHidden()
+
   const sheet = await openAddFood(page)
   // History rows carry the weight in their amount.
   await expect(sheet.locator('.entry').filter({ hasText: 'חזה עוף' }).locator('.density-chip.kcal')).toContainText(
     '1g:1.7cal',
   )
+  const history = shot('history', info.project.name)
+  if (history) await page.screenshot({ path: history })
   // A search result already says per 100 g: protein only. Hummus: 8 g in 100 g.
   await sheet.getByRole('searchbox').fill('חומוס')
   const result = sheet.locator('.entry').filter({ hasText: HUMMUS.name })

@@ -72,6 +72,8 @@ export default function Diary({
   // Days with food, marked in the calendar.
   const loggedDays = useMemo(() => new Set(entries.map((e) => e.date)), [entries])
   const totals = sumMacros(dayEntries)
+  // The (i) for the food chips sits on the first meal with food.
+  const firstMeal = MEALS.find((m) => dayEntries.some((e) => e.meal === m))
   const targets = useMemo(() => computeTargets(profile, entries, weights, date), [profile, entries, weights, date])
 
   const labelOf = (d: string) =>
@@ -191,6 +193,7 @@ export default function Diary({
             entries={dayEntries.filter((e) => e.meal === meal)}
             onAdd={() => setAdding(meal)}
             onEdit={setEditing}
+            info={meal === firstMeal}
           />
         ))}
         {dayEntries.length > 0 && (

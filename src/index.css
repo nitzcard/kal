@@ -2153,3 +2153,13 @@ a.card[data-hovered] {
 .density-chip.protein {
   color: var(--teal);
 }
+/* A list title with an (i) at its end, on the title's own line. */
+.list-title.with-info {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+/* The (i) overhangs the title's line instead of making it taller. */
+.list-title.with-info .icon-btn {
+  margin-block: -10px;
+}

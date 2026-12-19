@@ -3,7 +3,7 @@ import { groupSame } from '../../lib/group'
 import type { FoodEntry, Meal } from '../../types'
 import { Icon, MacroLines } from '../../components/ui'
 import { Button } from '../../components/Button'
-import { DensityChips } from '../../components/DensityChips'
+import { DensityChips, DensityInfo } from '../../components/DensityChips'
 import { gramsIn } from '../../lib/history'
 
 /** One meal of the day: its head adds food, its rows open the entry. The same food twice is one row, "Egg ×2". */
@@ -13,6 +13,7 @@ export function MealCard({
   entries,
   onAdd,
   onEdit,
+  info,
 }: {
   meal: Meal
   /** The meal's name inside a sentence ("lunch" in English). */
@@ -20,6 +21,8 @@ export function MealCard({
   entries: FoodEntry[]
   onAdd: () => void
   onEdit: (e: FoodEntry) => void
+  /** The (i) explaining the chips, at the end of the title row: on the day's first meal with food. */
+  info?: boolean
 }) {
   const { t, n } = useT()
   const kcal = entries.reduce((s, e) => s + e.kcal, 0)
@@ -37,6 +40,7 @@ export function MealCard({
             <Icon name="plus" size={20} />
           </span>
         </Button>
+        {info && <DensityInfo />}
       </h2>
       {entries.length > 0 && (
         <ul className="entries">

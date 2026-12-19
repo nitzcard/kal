@@ -1,6 +1,7 @@
 import { useT } from '../lib/i18n'
 import { foodDensity } from '../lib/density'
 import type { Macros } from '../types'
+import { InfoTip } from './InfoTip'
 
 /**
  * A food's calories per gram and its protein in 100 g against 10 g (src/lib/density.ts), as small chips at the end
@@ -36,5 +37,42 @@ export function DensityChips({
         </span>
       )}
     </span>
+  )
+}
+
+/** What the chips mean, with the two chips as they look on a row. */
+export function DensityLegend() {
+  const { t } = useT()
+  return (
+    <>
+      <p className="small">
+        <span className="density">
+          <span className="density-chip kcal num">
+            <bdi dir="ltr">{t('kcalPerGram', { n: '2.7' })}</bdi>
+          </span>
+        </span>{' '}
+        {t('densityInfoKcal')}
+      </p>
+      <p className="small">
+        <span className="density">
+          <span className="density-chip protein num">
+            <span aria-hidden="true">💪</span>
+            <bdi dir="ltr">×2.6</bdi>
+          </span>
+        </span>{' '}
+        {t('densityInfoProtein')}
+      </p>
+      <p className="muted small">{t('densityInfoWeight')}</p>
+    </>
+  )
+}
+
+/** The (i) that explains the chips. */
+export function DensityInfo() {
+  const { t } = useT()
+  return (
+    <InfoTip label={t('densityAbout')}>
+      <DensityLegend />
+    </InfoTip>
   )
 }
