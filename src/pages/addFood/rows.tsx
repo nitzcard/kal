@@ -47,7 +47,7 @@ export function ResultList({
                     )}
                     {n(r.kcal)} {t('kcal')} {t('per100')}
                   </span>
-                  <DensityChips m={r} />
+                  <DensityChips m={r} grams={100} kcal={false} />
                 </span>
               </span>
             </Button>

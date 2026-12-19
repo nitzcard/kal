@@ -2149,13 +2149,7 @@ a.card[data-hovered] {
   line-height: 1.5;
   white-space: nowrap;
 }
-/* Protein teal and fiber leaf, as their bars on the Diary; bold once they reach ×1. */
+/* Protein teal, as its bar on the Diary. */
 .density-chip.protein {
   color: var(--teal);
-}
-.density-chip.fiber {
-  color: var(--leaf);
-}
-.density-chip.met {
-  font-weight: 700;
 }
