@@ -18,6 +18,12 @@ const paper = (pmid: string, over: Partial<ResearchPaper> = {}): ResearchPaper =
   ...over,
 })
 
+/** Opens a dropdown by its label and picks an option. */
+async function pick(label: RegExp, option: string) {
+  fireEvent.click(screen.getByRole('button', { name: label }))
+  fireEvent.click(await screen.findByRole('option', { name: option }))
+}
+
 beforeEach(() => useStore.getState().setSettings({ lang: 'en' }))
 afterEach(cleanup)
 
@@ -34,7 +40,7 @@ describe('Research', () => {
     ]
     render(<Research />)
     expect(await screen.findByText('Protein helped a bit.')).toBeTruthy()
-    // Once as the type chip, once on the card.
+    // Once in the type dropdown's hidden select, once on the card.
     expect(screen.getAllByText('Meta-analysis')).toHaveLength(2)
     expect(screen.getByText('49 studies · 1,863 people · Sports Med')).toBeTruthy()
     expect(screen.getByText('Conclusion 2.')).toBeTruthy()
@@ -78,7 +84,7 @@ describe('Research', () => {
     expect(screen.queryByText('Creatine and sprints')).toBeNull()
     expect(screen.getByText('Protein timing')).toBeTruthy()
     fireEvent.change(screen.getByRole('searchbox', { name: 'Search studies' }), { target: { value: '' } })
-    fireEvent.click(screen.getByRole('radio', { name: 'Randomized trial' }))
+    await pick(/Type/, 'Randomized trial')
     expect(screen.queryByText('Protein timing')).toBeNull()
     expect(screen.getByText('Creatine and sprints')).toBeTruthy()
   })
@@ -136,5 +142,28 @@ describe('Research', () => {
     expect(screen.getByText('Meta-analysis')).toBeTruthy()
     expect(screen.getByText('Who paid')).toBeTruthy()
     expect(screen.getByRole('link', { name: 'All studies' }).getAttribute('href')).toBe('/research')
+  })
+
+  it('lists the newest publication first and filters by time', async () => {
+    const day = (n: number) => {
+      const d = new Date()
+      d.setDate(d.getDate() - n)
+      return d.toISOString().slice(0, 10)
+    }
+    // Fetched in another order: the newest fetch found an older study.
+    fakeServer().research = [
+      paper('1', { date: day(200), added: day(0) }),
+      paper('2', { date: day(2), added: day(1) }),
+      paper('3', { date: day(20), added: day(3) }),
+    ]
+    render(<Research />)
+    await screen.findByText('Study 2')
+    const titles = () => screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)
+    expect(titles()).toEqual(['Study 2', 'Study 3', 'Study 1'])
+    expect(screen.getAllByText(/Awaiting summary/)).toHaveLength(3)
+    await pick(/Published/, 'Week')
+    expect(titles()).toEqual(['Study 2'])
+    await pick(/Published/, 'Month')
+    expect(titles()).toEqual(['Study 2', 'Study 3'])
   })
 })

@@ -4,12 +4,13 @@ import { Link } from 'react-aria-components'
 import { api, fetchResearch } from '../lib/api'
 import type { ResearchResponse } from '../lib/apiContract'
 import { useStore } from '../store'
-import { formatDateTime, formatWithYear } from '../lib/date'
+import { addDays, formatDateTime, formatWithYear, todayKey } from '../lib/date'
 import { useT, type DictKey } from '../lib/i18n'
 import { researchDesigns, researchTopics, type ResearchPaper, type ResearchTopic } from '../schema'
 import { Button } from '../components/Button'
 import { Chips } from '../components/Chips'
 import { SearchField } from '../components/Field'
+import { Select } from '../components/Select'
 import { InfoTip } from '../components/InfoTip'
 import { Meter } from '../components/Meter'
 import { PageTitle } from '../components/PageTitle'
@@ -18,6 +19,23 @@ import { ResearchGuide } from './research/Guide'
 
 type Filter = ResearchTopic | 'all'
 type DesignFilter = ResearchPaper['design'] | 'all'
+type Period = 'all' | 'week' | 'month' | 'year'
+
+/** How far back each time chip reaches, by the study's publication date. */
+const PERIOD_DAYS: Record<Exclude<Period, 'all'>, number> = { week: 7, month: 31, year: 365 }
+const PERIOD_LABEL: Record<Period, DictKey> = {
+  all: 'researchAnyTime',
+  week: 'researchWeek',
+  month: 'researchMonth',
+  year: 'researchYear',
+}
+const periods: Period[] = ['all', 'week', 'month', 'year']
+
+/**
+ * When a study came out: PubMed's date, which for a journal issue can lie months ahead, capped at the day it was
+ * fetched (it was out by then).
+ */
+const published = (p: ResearchPaper) => (p.date > p.added ? p.added : p.date)
 
 const TOPIC_LABEL: Record<ResearchTopic, DictKey> = {
   nutrition: 'topicNutrition',
@@ -113,7 +131,7 @@ function CopyLinkButton({ pmid }: { pmid: string }) {
   )
 }
 
-/** Studies from the daily research job (scripts/research.ts), newest first, filtered by topic. */
+/** Studies from the daily research job (scripts/research.ts), newest publication first, filtered by topic and time. */
 export default function Research({ pmid = null }: { pmid?: string | null }) {
   if (pmid === 'guide') return <ResearchGuide />
   return <Studies pmid={pmid} />
@@ -125,6 +143,7 @@ function Studies({ pmid }: { pmid: string | null }) {
   const [failed, setFailed] = useState(false)
   const [filter, setFilter] = useState<Filter>('all')
   const [design, setDesign] = useState<DesignFilter>('all')
+  const [period, setPeriod] = useState<Period>('all')
   const [query, setQuery] = useState('')
 
   const reload = () => {
@@ -142,11 +161,13 @@ function Studies({ pmid }: { pmid: string | null }) {
   }, [running])
 
   const words = query.toLowerCase().split(/\s+/).filter(Boolean)
-  const shown =
+  const since = period === 'all' ? '' : addDays(todayKey(), -PERIOD_DAYS[period])
+  const shown = (
     data?.papers.filter((p) => {
       if (pmid) return p.pmid === pmid
       if (filter !== 'all' && !p.topics.includes(filter)) return false
       if (design !== 'all' && p.design !== design) return false
+      if (published(p) < since) return false
       if (!words.length) return true
       // Search what the card shows, in the app language, plus the English original and the journal.
       const hay = [
@@ -164,6 +185,9 @@ function Studies({ pmid }: { pmid: string | null }) {
         .toLowerCase()
       return words.every((w) => hay.includes(w))
     }) ?? []
+  )
+    // The server sends them in the order they were fetched; a fetch also finds older studies, so sort by publication.
+    .toSorted((a, b) => published(b).localeCompare(published(a)))
 
   return (
     <div className="page">
@@ -205,15 +229,23 @@ function Studies({ pmid }: { pmid: string | null }) {
               ...researchTopics.map((k) => ({ value: k, label: t(TOPIC_LABEL[k]) })),
             ]}
           />
-          <Chips<DesignFilter>
-            label={t('researchType')}
-            value={design}
-            onChange={setDesign}
-            options={[
-              { value: 'all', label: t('researchAll') },
-              ...researchDesigns.map((k) => ({ value: k, label: t(DESIGN_LABEL[k]) })),
-            ]}
-          />
+          <div className={css.selects}>
+            <Select<DesignFilter>
+              label={t('researchType')}
+              value={design}
+              onChange={setDesign}
+              options={[
+                { value: 'all', label: t('researchAll') },
+                ...researchDesigns.map((k) => ({ value: k, label: t(DESIGN_LABEL[k]) })),
+              ]}
+            />
+            <Select<Period>
+              label={t('researchWhen')}
+              value={period}
+              onChange={setPeriod}
+              options={periods.map((k) => ({ value: k, label: t(PERIOD_LABEL[k]) }))}
+            />
+          </div>
         </>
       )}
 
@@ -262,7 +294,8 @@ function Studies({ pmid }: { pmid: string | null }) {
             <li key={p.pmid} className={`card selectable ${css.card}`}>
               <p className="muted small">
                 <strong className={css.design}>{t(DESIGN_LABEL[p.design])}</strong> ·{' '}
-                {p.topics.map((k) => t(TOPIC_LABEL[k])).join(', ')} · {formatWithYear(p.date, lang)}
+                {p.topics.map((k) => t(TOPIC_LABEL[k])).join(', ')} · {formatWithYear(published(p), lang)}
+                {!p.card && !p.summary && ` · ${t('researchPending')}`}
               </p>
               {p.card ? (
                 <>
