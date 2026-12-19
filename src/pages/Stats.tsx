@@ -1,4 +1,3 @@
-import { goalWeight } from '../types'
 import { useMemo, useState } from 'react'
 import { useStore } from '../store'
 import { useT } from '../lib/i18n'
@@ -11,7 +10,6 @@ import {
   adaptiveTdee,
   computeTargets,
   totalsByDay,
-  weightTrend,
 } from '../lib/tdee'
 import { Segmented } from '../components/Segmented'
 import { Switch } from '../components/Switch'
@@ -19,7 +17,8 @@ import { Button } from '../components/Button'
 import { Disclosure } from '../components/Disclosure'
 import { Meter } from '../components/Meter'
 import { PageTitle } from '../components/PageTitle'
-import { CaloriesChart, TdeeChart, WeightChart } from '../components/Charts'
+import { CaloriesChart, TdeeChart } from '../components/Charts'
+import { WeightCard } from './stats/WeightCard'
 import { AskSheet } from '../components/AskSheet'
 import { rangeReport } from '../lib/insights'
 import { meetsProteinMin, proteinPerKg } from '../lib/protein'
@@ -83,8 +82,6 @@ export default function Stats({ openDay }: { openDay: (d: string) => void }) {
     }
     return c
   }, [daily, today])
-
-  const trend = useMemo(() => weightTrend(weights).filter((w) => w.date >= from), [weights, from])
 
   const tdeeRows = useMemo(() => {
     const out: { date: string; tdee: number; intake: number }[] = []
@@ -257,12 +254,7 @@ export default function Stats({ openDay }: { openDay: (d: string) => void }) {
         {logged.length ? <CaloriesChart data={calorieRows} /> : <p className="muted">{t('noData')}</p>}
       </section>
 
-      {trend.length > 1 && (
-        <section className="card">
-          <h2>{t('weightOverTime')}</h2>
-          <WeightChart data={trend} goal={goalWeight(profile)} />
-        </section>
-      )}
+      <WeightCard from={from} />
 
       {tdeeRows.length > 1 && (
         <section className="card">

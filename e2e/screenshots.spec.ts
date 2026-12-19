@@ -144,12 +144,10 @@ test('presentation screenshots on a demo diary', async ({ page }) => {
   await shot('02-add-food')
   await page.keyboard.press('Escape')
 
-  await page.goto('/weight')
+  // Weight lives on Progress now: the trend, its changes and the chart
+  await page.goto('/stats')
   await page.waitForTimeout(1500)
-  await page
-    .locator('.recharts-wrapper')
-    .first()
-    .evaluate((el) => el.scrollIntoView({ block: 'center' }))
+  await page.locator('.weight-card').evaluate((el) => el.scrollIntoView({ block: 'center' }))
   await page.waitForTimeout(800)
   await shot('03-weight')
 

@@ -7,7 +7,7 @@ test('Settings is the last item in the navigation', async ({ signedIn: page }) =
 
 test('every tab opens its page', async ({ signedIn: page }) => {
   const nav = page.getByRole('navigation')
-  for (const key of ['navWeight', 'navStats', 'navResearch', 'askNav', 'navSettings', 'navDiary'] as const) {
+  for (const key of ['navStats', 'navResearch', 'askNav', 'navSettings', 'navDiary'] as const) {
     await nav.getByRole('link', { name: t(key) }).click()
     await expect(page).toHaveTitle(new RegExp(`^${t(key)}`))
   }

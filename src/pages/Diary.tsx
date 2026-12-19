@@ -22,6 +22,7 @@ import { useDaySwipe, SWIPE_MIN } from './diary/useDaySwipe'
 import { DaySummary } from './diary/DaySummary'
 import { MealCard } from './diary/MealCard'
 import { DayThoughts } from './diary/DayThoughts'
+import { DayWeight } from './diary/DayWeight'
 
 const AddFood = lazy(loadAddFood)
 const RecalcSheet = lazy(async () => ({ default: (await loadRecalc()).RecalcSheet }))
@@ -205,6 +206,7 @@ export default function Diary({
             </Button>
           </div>
         )}
+        <DayWeight date={date} />
         <DayThoughts date={date} />
       </div>
 

@@ -4,12 +4,12 @@ const title = (name: string) => ({ level: 1 as const, name })
 
 test('pages have plain paths: the nav moves between them and a reload stays put', async ({ signedIn: page }) => {
   const nav = page.getByRole('navigation', { name: t('navMain') })
-  await nav.getByRole('link', { name: t('navWeight') }).click()
-  await expect(page).toHaveURL(/\/weight$/)
-  await expect(page.getByRole('heading', title(t('navWeight')))).toBeVisible()
+  await nav.getByRole('link', { name: t('navStats') }).click()
+  await expect(page).toHaveURL(/\/stats$/)
+  await expect(page.getByRole('heading', title(t('navStats')))).toBeVisible()
 
-  await page.reload() // the server answers /weight with the app
-  await expect(page.getByRole('heading', title(t('navWeight')))).toBeVisible()
+  await page.reload() // the server answers /stats with the app
+  await expect(page.getByRole('heading', title(t('navStats')))).toBeVisible()
 
   await page.goBack()
   await expect(page).toHaveURL(/\/$/)

@@ -19,9 +19,9 @@ test("the phone's Back closes the amount page, then the sheet, and stays on the 
 test('a sheet closed with × leaves no extra Back step behind', async ({ signedIn: page }) => {
   await page
     .getByRole('navigation')
-    .getByRole('link', { name: t('navWeight') })
+    .getByRole('link', { name: t('navSettings') })
     .click()
-  await expect(page).toHaveURL(/\/weight$/)
+  await expect(page).toHaveURL(/\/settings$/)
   await page
     .getByRole('navigation')
     .getByRole('link', { name: t('navDiary') })
@@ -34,7 +34,7 @@ test('a sheet closed with × leaves no extra Back step behind', async ({ signedI
   await expect(sheet).toBeHidden()
   // One Back goes to the page before, not to an empty step where the sheet was.
   await page.goBack()
-  await expect(page).toHaveURL(/\/weight$/)
+  await expect(page).toHaveURL(/\/settings$/)
 })
 
 test('a long press on a control selects nothing and opens no browser menu', async ({ signedIn: page }) => {

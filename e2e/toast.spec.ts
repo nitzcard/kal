@@ -54,7 +54,7 @@ test('on a phone the toast is centred above the nav, and the + button lifts abov
 
 test('a toast goes when another page opens', async ({ signedIn: page }) => {
   await deleteFromDiary(page)
-  await page.getByRole('link', { name: t('navWeight') }).click()
+  await page.getByRole('link', { name: t('navStats') }).click()
   await expect(toastOf(page)).toHaveCount(0)
 })
 

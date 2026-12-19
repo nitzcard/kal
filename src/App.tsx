@@ -17,12 +17,10 @@ import Diary from './pages/Diary'
 import { loadAddFood, loadChat, loadRecalc } from './lib/lazyParts'
 
 // Only the diary is in the first download; every other page loads on first visit (or in the background, below).
-const loadWeight = () => import('./pages/Weight')
 const loadStats = () => import('./pages/Stats')
 const loadResearch = () => import('./pages/Research')
 const loadSettings = () => import('./pages/Settings')
 const loadAsk = () => import('./pages/Ask')
-const WeightPage = lazy(loadWeight)
 const Stats = lazy(loadStats)
 const Research = lazy(loadResearch)
 const SettingsPage = lazy(loadSettings)
@@ -75,7 +73,6 @@ export default function App() {
           loadAddFood(),
           loadChat(),
           loadRecalc(),
-          loadWeight(),
           loadStats(),
           loadResearch(),
           loadSettings(),
@@ -125,7 +122,6 @@ export default function App() {
   useEffect(() => {
     const page = {
       diary: 'navDiary',
-      weight: 'navWeight',
       stats: 'navStats',
       research: 'navResearch',
       settings: 'navSettings',
@@ -159,7 +155,6 @@ export default function App() {
 
   const labels: Record<Tab, string> = {
     diary: t('navDiary'),
-    weight: t('navWeight'),
     stats: t('navStats'),
     research: t('navResearch'),
     settings: t('navSettings'),
@@ -167,7 +162,6 @@ export default function App() {
   }
   const icons = {
     diary: 'diary',
-    weight: 'scale',
     stats: 'chart',
     research: 'book',
     settings: 'gear',
@@ -210,7 +204,6 @@ export default function App() {
                 <DiaryGate openSignedOut={tab === 'research'}>
                   <Suspense fallback={pageLoader}>
                     {tab === 'diary' && <Diary date={date} setDate={setDate} goSettings={() => setTab('settings')} />}
-                    {tab === 'weight' && <WeightPage />}
                     {tab === 'stats' && (
                       <Stats
                         openDay={(d) => {

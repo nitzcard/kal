@@ -68,7 +68,7 @@ async function open(path: string, lang: 'en' | 'he') {
 }
 
 describe.each(['en', 'he'] as const)('axe, %s', (lang) => {
-  it.each(['diary', 'weight', 'stats', 'research', 'settings', 'ask'])('%s page', async (page) => {
+  it.each(['diary', 'stats', 'research', 'settings', 'ask'])('%s page', async (page) => {
     await open(`/${page}`, lang)
     expect(await violations()).toEqual([])
   })
@@ -101,10 +101,10 @@ describe('axe, popups and secondary states', () => {
     expect(await violations()).toEqual([])
   })
 
-  it('weight calendar', async () => {
-    await open('/weight', 'en')
-    click(/Calendar/)
-    await screen.findByRole('grid')
+  it('weigh-ins on Progress, opened', async () => {
+    await open('/stats', 'en')
+    click(/^History/)
+    await screen.findAllByRole('button', { name: /Delete weigh-in/ })
     expect(await violations()).toEqual([])
   })
 
@@ -166,7 +166,7 @@ describe('axe, popups and secondary states', () => {
 describe('page changes', () => {
   it('move focus to the new page title, lazy pages included', async () => {
     await open('/diary', 'en')
-    for (const name of ['Settings', 'Weight']) {
+    for (const name of ['Settings', 'Progress']) {
       fireEvent.click(screen.getByRole('link', { name }))
       await vi.waitFor(() => expect(document.activeElement).toBe(screen.getByRole('heading', { level: 1, name })))
     }

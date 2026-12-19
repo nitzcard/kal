@@ -13,12 +13,13 @@ describe('route', () => {
     expect(parseRoute('/docs')).toEqual({ tab: 'diary', study: null, docs: '' })
     expect(parseRoute('/docs/SOURCES')).toEqual({ tab: 'diary', study: null, docs: 'SOURCES' })
     expect(parseRoute('/docs/%E0%A4%A')).toMatchObject({ docs: '%E0%A4%A' })
+    expect(parseRoute('/weight')).toEqual({ tab: 'stats', study: null, docs: null })
     expect(parseRoute('/nope')).toEqual({ tab: 'diary', study: null, docs: null })
   })
 
   it('puts the diary at the home page', () => {
     expect(tabPath('diary')).toBe('/')
-    expect(tabPath('weight')).toBe('/weight')
+    expect(tabPath('stats')).toBe('/stats')
   })
 
   it('turns old #/ links into paths', () => {
@@ -41,13 +42,21 @@ describe('route', () => {
     expect(history.length).toBe(before)
     expect(upgradeOldHash()).toBe(false)
 
+    // The Weight page moved into Progress.
+    history.replaceState(null, '', '/weight')
+    expect(upgradeOldHash()).toBe(true)
+    expect(location.pathname).toBe('/stats')
+    history.replaceState(null, '', '/#/weight')
+    expect(upgradeOldHash()).toBe(true)
+    expect(parseRoute(location.pathname).tab).toBe('stats')
+
     let moved = 0
     const onMove = () => moved++
     window.addEventListener('popstate', onMove)
-    navigate('/weight')
-    navigate('/weight')
+    navigate('/settings')
+    navigate('/settings')
     window.removeEventListener('popstate', onMove)
-    expect(location.pathname).toBe('/weight')
+    expect(location.pathname).toBe('/settings')
     expect(moved).toBe(1)
   })
 })

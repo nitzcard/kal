@@ -2,7 +2,6 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { useStore } from '../store'
 import EntryForm, { type EntryDraft } from '../pages/EntryForm'
-import WeightPage from '../pages/Weight'
 import { Sheet } from './Sheet'
 import { Segmented } from './Segmented'
 import { Switch } from './Switch'
@@ -46,17 +45,6 @@ describe('EntryForm validation', () => {
       .split(' ')
       .map((id) => document.getElementById(id)?.textContent)
     expect(described).toContain('kcal')
-  })
-})
-
-describe('Weight form', () => {
-  it('flags an out-of-range weight', () => {
-    render(<WeightPage />)
-    const kg = screen.getByRole('textbox', { name: 'Weight' })
-    fireEvent.change(kg, { target: { value: '5' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
-    expect(kg.getAttribute('aria-invalid')).toBe('true')
-    expect(useStore.getState().weights).toEqual([])
   })
 })
 

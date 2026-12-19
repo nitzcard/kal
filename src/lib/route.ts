@@ -1,9 +1,9 @@
 import { afterHistoryMoves, layerDepth } from './backClose'
 import { oneOf } from './guards'
 
-export type Tab = 'diary' | 'weight' | 'stats' | 'research' | 'settings' | 'ask'
+export type Tab = 'diary' | 'stats' | 'research' | 'settings' | 'ask'
 // Settings is always last; on wide screens it sits at the bottom of the side bar.
-export const TABS: Tab[] = ['diary', 'weight', 'stats', 'research', 'ask', 'settings']
+export const TABS: Tab[] = ['diary', 'stats', 'research', 'ask', 'settings']
 
 /**
  * Where the app is: a page, plus one study (`/research/<pmid>`), the study guide (`/research/guide`) or the hidden docs viewer (`/docs`, `/docs/<name>`).
@@ -30,7 +30,10 @@ export function parseRoute(pathname: string): Route {
     }
     return { tab: 'diary', study: null, docs: name.replace(/\/$/, '') }
   }
-  return { tab: oneOf(TABS, pathname.replace(/^\/|\/$/g, '')) ?? 'diary', study: null, docs: null }
+  const page = pathname.replace(/^\/|\/$/g, '')
+  // The Weight page is gone: its history and chart are on Progress, the weigh-in is in the diary.
+  if (page === 'weight') return { tab: 'stats', study: null, docs: null }
+  return { tab: oneOf(TABS, page) ?? 'diary', study: null, docs: null }
 }
 
 /** The path of a page: the diary is the home page. */
@@ -74,9 +77,12 @@ export function navigate(path: string) {
   })
 }
 
-/** Turns an old `#/…` address into its path, in place (no new history entry). True when it did. */
+/**
+ * Turns an old address into the one it means now, in place (no new history entry): a `#/…` route into its path, and
+ * `/weight` (the Weight page moved into Progress) into `/stats`. True when it did.
+ */
 export function upgradeOldHash(): boolean {
-  const path = pathFromOldHash(location.hash)
+  const path = pathFromOldHash(location.hash) ?? (/^\/weight\/?$/.test(location.pathname) ? '/stats' : null)
   if (path === null) return false
   history.replaceState(null, '', path)
   return true
