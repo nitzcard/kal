@@ -132,6 +132,8 @@ describe('Research', () => {
     cleanup()
     render(<Research pmid="guide" />)
     expect(screen.getByRole('heading', { name: 'How to read a study' })).toBeTruthy()
+    expect(screen.getByRole('heading', { name: 'Strongest to weakest evidence' })).toBeTruthy()
+    expect(screen.getByText('Meta-analysis')).toBeTruthy()
     expect(screen.getByText('Who paid')).toBeTruthy()
     expect(screen.getByRole('link', { name: 'All studies' }).getAttribute('href')).toBe('/research')
   })

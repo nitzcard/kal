@@ -2,10 +2,34 @@
   display: flex;
   flex-direction: column;
   gap: 10px;
-  margin: 0;
-  padding: 14px 16px;
-  padding-inline-start: 34px;
+  margin: 8px 0 0;
+  padding: 0;
+  padding-inline-start: 18px;
 }
 .list p {
   margin: 2px 0 0;
+}
+
+/* Narrow strong top, wide weak base: each tier is 10% wider and paler than the one above. */
+.pyramid {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  text-align: center;
+}
+.pyramid p {
+  margin: 2px 0 0;
+}
+.tier {
+  display: block;
+  box-sizing: border-box;
+  width: calc(40% + var(--level) * 10%);
+  margin-inline: auto;
+  padding: 4px 6px;
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--accent) calc(55% - var(--level) * 7%), var(--surface));
+  font-size: 0.9rem;
 }
