@@ -2116,3 +2116,46 @@ a.card[data-hovered] {
   justify-content: space-between;
   gap: 8px;
 }
+
+/* A food row's meta line: amount and calories, then its density chips (src/components/DensityChips.tsx). The text gives
+   way (ellipsis) only past a whole line: where both don't fit (narrow phones), the chips wrap under it rather than cut
+   the amount or calories. */
+.food-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 6px;
+  min-width: 0;
+}
+.food-meta-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.density {
+  flex: none;
+  display: inline-flex;
+  gap: 3px;
+}
+.density-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 1px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  font-size: 0.72rem;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+/* Protein teal and fiber leaf, as their bars on the Diary; bold once they reach ×1. */
+.density-chip.protein {
+  color: var(--teal);
+}
+.density-chip.fiber {
+  color: var(--leaf);
+}
+.density-chip.met {
+  font-weight: 700;
+}

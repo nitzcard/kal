@@ -5,6 +5,7 @@ import { gramsIn, type HistoryFood } from '../../lib/history'
 import type { SavedFood } from '../../types'
 import { Icon } from '../../components/ui'
 import { Button } from '../../components/Button'
+import { DensityChips } from '../../components/DensityChips'
 import type { NewFood, Per100 } from './food'
 
 /** "×2" on a food's row once it was added more than once while the sheet is open. */
@@ -37,13 +38,16 @@ export function ResultList({
                   <span className="entry-name">{r.name}</span>
                   <AddedCount n={counts.get(r.name)} />
                 </span>
-                <span className="muted small">
-                  {r.brand && (
-                    <>
-                      <bdi>{r.brand}</bdi> ·{' '}
-                    </>
-                  )}
-                  {n(r.kcal)} {t('kcal')} {t('per100')}
+                <span className="food-meta muted small">
+                  <span className="food-meta-text">
+                    {r.brand && (
+                      <>
+                        <bdi>{r.brand}</bdi> ·{' '}
+                      </>
+                    )}
+                    {n(r.kcal)} {t('kcal')} {t('per100')}
+                  </span>
+                  <DensityChips m={r} />
                 </span>
               </span>
             </Button>
@@ -105,13 +109,16 @@ export function MyFoods({
                   <span className="entry-name">{f.name}</span>
                   <AddedCount n={counts.get(f.name)} />
                 </span>
-                <span className="muted small">
-                  {f.amount && (
-                    <>
-                      <bdi>{f.amount}</bdi> ·{' '}
-                    </>
-                  )}
-                  {n(f.kcal)} {t('kcal')}
+                <span className="food-meta muted small">
+                  <span className="food-meta-text">
+                    {f.amount && (
+                      <>
+                        <bdi>{f.amount}</bdi> ·{' '}
+                      </>
+                    )}
+                    {n(f.kcal)} {t('kcal')}
+                  </span>
+                  <DensityChips m={f} grams={f.grams ?? gramsIn(f.amount)} />
                 </span>
               </span>
             </Button>
@@ -178,13 +185,16 @@ export function HistoryList({
                   <span className="entry-name">{e.name}</span>
                   <AddedCount n={counts.get(e.name)} />
                 </span>
-                <span className="muted small">
-                  {e.amount && (
-                    <>
-                      <bdi>{e.amount}</bdi> ·{' '}
-                    </>
-                  )}
-                  {n(e.kcal)} {t('kcal')}
+                <span className="food-meta muted small">
+                  <span className="food-meta-text">
+                    {e.amount && (
+                      <>
+                        <bdi>{e.amount}</bdi> ·{' '}
+                      </>
+                    )}
+                    {n(e.kcal)} {t('kcal')}
+                  </span>
+                  <DensityChips m={e} grams={gramsIn(e.amount)} />
                 </span>
               </span>
             </Button>

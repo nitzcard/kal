@@ -3,6 +3,8 @@ import { groupSame } from '../../lib/group'
 import type { FoodEntry, Meal } from '../../types'
 import { Icon, MacroLines } from '../../components/ui'
 import { Button } from '../../components/Button'
+import { DensityChips } from '../../components/DensityChips'
+import { gramsIn } from '../../lib/history'
 
 /** One meal of the day: its head adds food, its rows open the entry. The same food twice is one row, "Egg ×2". */
 export function MealCard({
@@ -46,7 +48,10 @@ export function MealCard({
                     <span className="entry-name">{e.name}</span>
                     {count > 1 && <span className="added-count num">×{count}</span>}
                   </span>
-                  {e.amount && <span className="muted small">{e.amount}</span>}
+                  <span className="food-meta muted small">
+                    {e.amount && <bdi className="food-meta-text">{e.amount}</bdi>}
+                    <DensityChips m={e} grams={gramsIn(e.amount)} />
+                  </span>
                   <MacroLines m={total} />
                 </span>
                 <span className="entry-kcal num">{n(total.kcal)}</span>
