@@ -5,6 +5,7 @@ import { Icon, MacroLines } from '../../components/ui'
 import { Button } from '../../components/Button'
 import { DensityChips, DensityInfo } from '../../components/DensityChips'
 import { gramsIn } from '../../lib/history'
+import { foodDensity } from '../../lib/density'
 
 /** One meal of the day: its head adds food, its rows open the entry. The same food twice is one row, "Egg ×2". */
 export function MealCard({
@@ -13,7 +14,6 @@ export function MealCard({
   entries,
   onAdd,
   onEdit,
-  info,
 }: {
   meal: Meal
   /** The meal's name inside a sentence ("lunch" in English). */
@@ -21,11 +21,11 @@ export function MealCard({
   entries: FoodEntry[]
   onAdd: () => void
   onEdit: (e: FoodEntry) => void
-  /** The (i) explaining the chips, at the end of the title row: on the day's first meal with food. */
-  info?: boolean
 }) {
   const { t, n } = useT()
   const kcal = entries.reduce((s, e) => s + e.kcal, 0)
+  // Every meal whose rows have chips has the (i) explaining them, at the end of its title row.
+  const info = entries.some((e) => foodDensity(e, gramsIn(e.amount)))
   return (
     <section className="card meal">
       <h2 className="meal-title">

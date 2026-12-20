@@ -7,10 +7,11 @@ import type { Macros } from '../types'
 
 export function foodDensity(m: Pick<Macros, 'kcal' | 'protein'>, grams: number | undefined) {
   if (!grams || !(grams > 0)) return null
+  const protein = Math.round((m.protein / grams) * 100) / 10
   return {
     /** kcal per g, one decimal. */
     kcal: Math.round((m.kcal / grams) * 10) / 10,
-    /** g protein in 100 g of food ÷ 10 (×1 = 10 g in 100 g), one decimal; null when it rounds to 0 (oil), so no chip. */
-    protein: Math.round((m.protein / grams) * 100) / 10 || null,
+    /** g protein in 100 g of food ÷ 10 (×1 = 10 g in 100 g), one decimal; only above ×1 (owner: mark protein-rich foods). */
+    protein: protein > 1 ? protein : null,
   }
 }

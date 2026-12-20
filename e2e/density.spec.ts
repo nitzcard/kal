@@ -31,7 +31,7 @@ test('food rows show calories per gram and protein in 100 g against 10 g', async
   const diary = shot('diary', info.project.name)
   if (diary) await page.screenshot({ path: diary })
 
-  // One (i) on the first meal with food explains them.
+  // An (i) on the meal explains them.
   await page
     .getByRole('main')
     .getByRole('button', { name: t('densityAbout') })
@@ -50,10 +50,11 @@ test('food rows show calories per gram and protein in 100 g against 10 g', async
   )
   const history = shot('history', info.project.name)
   if (history) await page.screenshot({ path: history })
-  // A search result already says per 100 g: protein only. Hummus: 8 g in 100 g.
+  // A search result already says per 100 g: protein only.
   await sheet.getByRole('searchbox').fill('חומוס')
   const result = sheet.locator('.entry').filter({ hasText: HUMMUS.name })
-  await expect(result.locator('.density-chip.protein')).toContainText('×0.8')
+  // Hummus has 8 g in 100 g: under ×1, so no protein chip.
+  await expect(result.locator('.density-chip')).toHaveCount(0)
   await expect(result.locator('.density-chip.kcal')).toHaveCount(0)
   const search = shot('search', info.project.name)
   if (search) await page.screenshot({ path: search })

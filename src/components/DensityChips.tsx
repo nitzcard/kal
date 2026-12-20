@@ -47,20 +47,20 @@ export function DensityLegend() {
     <>
       <p className="small">
         <span className="density">
-          <span className="density-chip kcal num">
-            <bdi dir="ltr">{t('kcalPerGram', { n: '2.7' })}</bdi>
-          </span>
-        </span>{' '}
-        {t('densityInfoKcal')}
-      </p>
-      <p className="small">
-        <span className="density">
           <span className="density-chip protein num">
             <span aria-hidden="true">💪</span>
             <bdi dir="ltr">×2.6</bdi>
           </span>
         </span>{' '}
         {t('densityInfoProtein')}
+      </p>
+      <p className="small">
+        <span className="density">
+          <span className="density-chip kcal num">
+            <bdi dir="ltr">{t('kcalPerGram', { n: '2.7' })}</bdi>
+          </span>
+        </span>{' '}
+        {t('densityInfoKcal')}
       </p>
       <p className="muted small">{t('densityInfoWeight')}</p>
     </>

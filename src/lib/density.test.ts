@@ -11,7 +11,9 @@ describe('food density per gram', () => {
     expect(foodDensity({ kcal: 165, protein: 31 }, 100)).toEqual(foodDensity({ kcal: 330, protein: 62 }, 200))
   })
 
-  it('needs the weight, and leaves out protein that rounds to 0', () => {
+  it('needs the weight, and shows protein only above ×1', () => {
+    expect(foodDensity({ kcal: 100, protein: 10 }, 100)?.protein).toBeNull()
+    expect(foodDensity({ kcal: 100, protein: 11 }, 100)?.protein).toBe(1.1)
     expect(foodDensity({ kcal: 100, protein: 5 }, undefined)).toBeNull()
     expect(foodDensity({ kcal: 100, protein: 5 }, 0)).toBeNull()
     expect(foodDensity({ kcal: 884, protein: 0 }, 100)).toEqual({ kcal: 8.8, protein: null })
