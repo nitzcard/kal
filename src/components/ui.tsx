@@ -132,8 +132,8 @@ export function Ring({
   const stroke = 16
   const r = (size - stroke) / 2
   const c = 2 * Math.PI * r
+  // Always the accent colour: going past max is not shown as a warning (no red, no "over").
   const pct = max > 0 ? Math.min(value / max, 1) : 0
-  const over = value > max
   return (
     <div className="ring" style={{ '--ring': `${size}px` }}>
       <svg width="100%" height="100%" viewBox={`0 0 ${size} ${size}`} aria-hidden="true">
@@ -145,7 +145,7 @@ export function Ring({
             cy={size / 2}
             r={r}
             fill="none"
-            stroke={over ? 'var(--danger)' : 'var(--accent)'}
+            stroke="var(--accent)"
             strokeWidth={stroke}
             strokeLinecap="round"
             strokeDasharray={`${pct * c} ${c}`}

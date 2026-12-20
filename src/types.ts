@@ -52,7 +52,7 @@ type TdeeMode = 'formula' | 'measured'
 /** Default minimum daily protein, grams per kg of body weight */
 export const DEFAULT_PROTEIN_PER_KG = 1.6
 
-/** Default minimum daily fiber (g): 14 g per 1,000 kcal of the daily calorie target, so it is reachable in a deficit. */
+/** Default minimum daily fiber (g): 14 g per 1,000 kcal of TDEE. */
 export const defaultFiber = (kcal: number) => Math.round((14 * kcal) / 1000)
 
 export interface Profile {
@@ -61,18 +61,21 @@ export interface Profile {
   heightCm: number
   activity: Activity
   goal: Goal
-  /** kg per week, used for lose / gain */
+  /** kg per week. No longer used: it only set the old calorie target. Kept so stored profiles stay valid. */
   rate: number
   /** Minimum daily protein in g/kg; empty = DEFAULT_PROTEIN_PER_KG. */
   proteinPerKg?: number
   /** Minimum daily fiber in g; empty = defaultFiber(). Carbs and fat have no targets. */
   fiberMin?: number
   targetWeightKg?: number
-  /** Which TDEE the calorie target is built on (default: formula) */
+  /** Which TDEE the app shows and uses (default: formula) */
   tdeeMode?: TdeeMode
-  /** Manual override of the daily calorie target */
+  /** The old fixed calorie target. No longer used (there is no calorie target); kept so stored profiles stay valid. */
   customCalories?: number
 }
+
+/** The profile as shown to an AI: without `rate` and `customCalories`, which only set the old calorie target. */
+export const shownProfile = ({ rate: _rate, customCalories: _custom, ...rest }: Profile) => rest
 
 /** The goal weight to show; none when maintaining. The saved value is kept for switching back. */
 export const goalWeight = (p: Profile | null) => (p && p.goal !== 'maintain' ? p.targetWeightKg : undefined)

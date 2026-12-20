@@ -26,7 +26,7 @@ const defaultProfile = (): Profile => ({
 })
 
 /**
- * The profile and the targets it gives, previewed live. It edits a copy and saves on Save; it starts from the stored
+ * The profile and the TDEE and minimums it gives, previewed live. It edits a copy and saves on Save; it starts from the stored
  * profile, so the page remounts it (by key) when an import or reset replaces that.
  */
 export function ProfileForm() {
@@ -103,15 +103,12 @@ export function ProfileForm() {
         options={GOALS.map((g) => ({ value: g, label: t(`goal_${g}` as DictKey) }))}
       />
       {p.goal !== 'maintain' && (
-        <div className="grid2">
-          <NumberField label={t('rate')} value={p.rate} onChange={(v) => upd('rate', Number(v))} step="0.05" />
-          <NumberField
-            label={t('targetWeight')}
-            value={p.targetWeightKg}
-            onChange={(v) => upd('targetWeightKg', v === '' ? undefined : v)}
-            step="0.1"
-          />
-        </div>
+        <NumberField
+          label={t('targetWeight')}
+          value={p.targetWeightKg}
+          onChange={(v) => upd('targetWeightKg', v === '' ? undefined : v)}
+          step="0.1"
+        />
       )}
       <NumberField
         label={t('proteinMin')}
@@ -126,9 +123,9 @@ export function ProfileForm() {
         value={p.fiberMin}
         onChange={(v) => upd('fiberMin', v === '' ? undefined : v)}
         suffix={t('g')}
-        placeholder={String(defaultFiber(preview.kcal))}
+        placeholder={String(defaultFiber(preview.tdee))}
       />
-      <span className="muted small hint">{t('fiberMinHint', { d: defaultFiber(preview.kcal) })}</span>
+      <span className="muted small hint">{t('fiberMinHint', { d: defaultFiber(preview.tdee) })}</span>
       <Segmented
         label={t('tdeeBasis')}
         showLabel
@@ -148,26 +145,13 @@ export function ProfileForm() {
             })
           : t('measuredNotYet')}
       </span>
-      <NumberField
-        label={t('customCalories')}
-        value={p.customCalories}
-        onChange={(v) => upd('customCalories', v === '' ? undefined : v)}
-        step="10"
-        suffix={t('kcal')}
-        placeholder={t('customCaloriesHint')}
-      />
-
       <div className="preview">
-        <span className="muted">{t('targetsPreview')}</span>
+        <span className="muted">{t('tdee')}</span>
         <strong className="big num">
-          {n(preview.kcal)} {t('kcal')}
+          {n(preview.tdee)} {t('kcal')}
         </strong>
         <span className="muted small num">
-          {t('proteinMinShort')} {n(preview.protein)} {t('g')} · {t('fiberMinShort')} {n(preview.fiber)} {t('g')} ·{' '}
-          {t('tdee')} {n(preview.tdee)}
-        </span>
-        <span className="error small" role="status">
-          {preview.floored ? t('flooredWarning') : ''}
+          {t('proteinMinShort')} {n(preview.protein)} {t('g')} · {t('fiberMinShort')} {n(preview.fiber)} {t('g')}
         </span>
       </div>
       <div className="row-end">

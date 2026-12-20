@@ -11,7 +11,9 @@ test('search a food, add it, and see it in the diary', async ({ signedIn: page }
 
   const main = page.getByRole('main')
   await expect(main.getByRole('button', { name: new RegExp(`^${HUMMUS.name}`) })).toBeVisible()
-  await expect(main.getByText('1,750')).toBeVisible()
+  // The ring shows what was eaten, next to TDEE; there is no calorie target or "remaining".
+  await expect(main.locator('.ring-label')).toContainText(String(HUMMUS.kcal))
+  await expect(main.getByText(t('tdee'), { exact: true })).toBeVisible()
 
   // Still there after a reload: it was saved to the server.
   await page.reload()

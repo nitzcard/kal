@@ -120,13 +120,13 @@ describe('tools', () => {
     await run('delete_food', { id: 'e1' })
     await run('log_weight', { date: '2026-12-02', kg: 79.5 })
     await run('delete_weight', { date: '2026-12-01' })
-    await run('update_profile', { rate: 0.25 })
+    await run('update_profile', { goal: 'gain' })
     expect(log).toEqual([
       'put e1 250 dinner',
       'delete e1',
       'weight 2026-12-02 79.5',
       'unweigh 2026-12-01',
-      'profile lose 0.25',
+      'profile gain 0.5',
     ])
   })
 
@@ -141,7 +141,7 @@ describe('tools', () => {
     ).toMatchObject({
       ok: false,
     })
-    expect(await run('update_profile', { rate: 9 })).toMatchObject({ ok: false })
+    expect(await run('update_profile', { heightCm: 9 })).toMatchObject({ ok: false })
     expect(await run('get_period', { from: '2026-12-02', to: '2026-12-01' })).toMatchObject({ ok: false })
     expect(await run('get_period', { from: '2000-01-01', to: '2026-12-01' })).toMatchObject({ ok: false })
     expect(await run('get_period', { from: '2016-12-04', to: '2026-12-01' })).not.toMatchObject({ ok: false })

@@ -1450,12 +1450,6 @@ textarea:focus {
   align-items: flex-end;
   font-weight: 700;
 }
-.pos {
-  color: var(--danger);
-}
-.neg {
-  color: var(--muted);
-}
 .weight-list li {
   display: grid;
   grid-template-columns: 1fr auto auto auto;

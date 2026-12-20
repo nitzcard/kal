@@ -1,6 +1,7 @@
 /** Tools that change the diary: food entries, weigh-ins and the profile, checked with the app's own schemas. */
 import { z } from 'zod/mini'
 import { dateKey, foodEntrySchema, mealSchema, NOTE_MAX, profileSchema } from '../../schema'
+import { shownProfile } from '../../types'
 import { uid } from '../uid'
 import { tool, DATE, optDate, type Tool } from './core'
 
@@ -166,7 +167,7 @@ export const WRITE_TOOLS: readonly Tool[] = [
     name: 'update_profile',
     title: 'Change the profile or goal',
     description:
-      'Changes fields of the person’s profile and goal; only the fields given change. This moves their calorie target, so do it only when they asked. Needs a profile already set up in the app.',
+      'Changes fields of the person’s profile and goal; only the fields given change. Do it only when they asked. Needs a profile already set up in the app.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -175,12 +176,10 @@ export const WRITE_TOOLS: readonly Tool[] = [
         heightCm: { type: 'number', minimum: 100, maximum: 250 },
         activity: { type: 'string', enum: ['sedentary', 'light', 'moderate', 'active', 'very'] },
         goal: { type: 'string', enum: ['lose', 'maintain', 'gain'] },
-        rate: { type: 'number', minimum: 0, maximum: 2, description: 'kg per week to lose or gain' },
         proteinPerKg: { type: 'number', exclusiveMinimum: 0, maximum: 5, description: 'minimum protein, g per kg' },
         fiberMin: { type: 'number', exclusiveMinimum: 0, maximum: 150, description: 'minimum fiber, g per day' },
         targetWeightKg: { type: 'number', minimum: 20, maximum: 400 },
         tdeeMode: { type: 'string', enum: ['formula', 'measured'] },
-        customCalories: { type: 'number', minimum: 500, maximum: 10000, description: 'a fixed daily calorie target' },
       },
       additionalProperties: false,
     },
@@ -190,19 +189,17 @@ export const WRITE_TOOLS: readonly Tool[] = [
       heightCm: z.optional(z.number().check(z.gte(100), z.lte(250))),
       activity: z.optional(z.enum(['sedentary', 'light', 'moderate', 'active', 'very'])),
       goal: z.optional(z.enum(['lose', 'maintain', 'gain'])),
-      rate: z.optional(z.number().check(z.gte(0), z.lte(2))),
       proteinPerKg: z.optional(z.number().check(z.positive(), z.lte(5))),
       fiberMin: z.optional(z.number().check(z.positive(), z.lte(150))),
       targetWeightKg: z.optional(z.number().check(z.gte(20), z.lte(400))),
       tdeeMode: z.optional(z.enum(['formula', 'measured'])),
-      customCalories: z.optional(z.number().check(z.gte(500), z.lte(10000))),
     }),
     write: { destructive: true, idempotent: true },
     run: async (c, a) => {
       if (!c.diary.profile) throw new Error('No profile yet: it is set up in the app (Settings)')
       const profile = profileSchema.parse({ ...c.diary.profile, ...a })
       await c.ops.putProfile(profile)
-      return profile
+      return shownProfile(profile)
     },
   }),
 ]

@@ -5,7 +5,7 @@ import { meetsProteinMin, proteinPerKg } from '../../lib/protein'
 import { Icon, MacroBar, Ring } from '../../components/ui'
 import { Button } from '../../components/Button'
 
-/** The day's ring, what is left of the target, and the macro bars. */
+/** The day's ring (eaten next to TDEE) and the macro bars. */
 export function DaySummary({
   totals,
   targets,
@@ -16,36 +16,21 @@ export function DaySummary({
   onAsk: () => void
 }) {
   const { t, n } = useT()
-  const remaining = targets.kcal - totals.kcal
   const perKg = proteinPerKg(totals.protein, targets.weightKg)
   return (
     <section className="card summary">
-      <Ring value={totals.kcal} max={targets.kcal}>
+      {/* No calorie target: eaten fills the ring towards TDEE, in one neutral colour, with no over/under wording. */}
+      <Ring value={totals.kcal} max={targets.tdee}>
         <strong className="big num">{n(totals.kcal)}</strong>
         <span className="muted">{t('eaten')}</span>
       </Ring>
       <div className="summary-side">
         <div className="kv">
-          <span className="muted">{remaining >= 0 ? t('remaining') : t('over')}</span>
+          <span className="muted">{t('tdee')}</span>
           <strong className="num">
-            {n(Math.abs(remaining))} <small>{t('kcal')}</small>
+            {n(targets.tdee)} <small>{t('kcal')}</small>
           </strong>
         </div>
-        <div className="kv">
-          <span className="muted">{t('target')}</span>
-          <strong className="num">
-            {n(targets.kcal)} <small>{t('kcal')}</small>
-          </strong>
-        </div>
-        {/* Maintenance with no custom target: TDEE equals the target, so it would only repeat it. */}
-        {Math.round(targets.tdee) !== targets.kcal && (
-          <div className="kv">
-            <span className="muted">{t('tdee')}</span>
-            <strong className="num">
-              {n(targets.tdee)} <small>{t('kcal')}</small>
-            </strong>
-          </div>
-        )}
       </div>
       <div className="macros">
         <MacroBar

@@ -124,7 +124,7 @@ export const median = (xs: readonly number[]) => {
  * - weigh-ins from the first week of tracking are ignored (water weight);
  * - days logged at under half your median intake count as incomplete and are skipped;
  * - confidence (0–1) grows with logged days and weigh-in span; it is shown to the
- *   user, who decides whether their target uses this number (profile.tdeeMode).
+ *   user, who decides whether the app uses this number (profile.tdeeMode).
  */
 export function adaptiveTdee(
   entries: FoodEntry[],
@@ -170,9 +170,8 @@ export function adaptiveTdee(
   }
 }
 
+/** What the day is measured against. There is no calorie target: calories are shown next to TDEE only. */
 export interface Targets {
-  /** Daily calorie target */
-  kcal: number
   /** Minimum daily protein (g) */
   protein: number
   /** Minimum daily protein in g per kg of body weight (src/lib/protein.ts) */
@@ -186,7 +185,6 @@ export interface Targets {
   formula?: number
   adaptive?: AdaptiveResult | null
   bmr?: number
-  floored: boolean
 }
 
 export function computeTargets(
@@ -204,45 +202,28 @@ export function computeTargets(
       tdee,
       tdeeSource: 'default',
       adaptive,
-      kcal: profile?.customCalories ?? Math.round(tdee),
       protein: w ? w * proteinMinPerKg(profile) : 0,
       proteinPerKg: proteinMinPerKg(profile),
       weightKg: w,
-      fiber: profile?.fiberMin || defaultFiber(profile?.customCalories ?? Math.round(tdee)),
-      floored: false,
+      fiber: profile?.fiberMin || defaultFiber(tdee),
     }
   }
   const formula = formulaTdee(profile, w, endKey)
-  // The user decides whether the target uses the measured TDEE.
+  // The user decides whether the measured TDEE replaces the formula.
   const measured = profile.tdeeMode === 'measured' ? adaptive : null
   const useMeasured = !!measured
   const tdee = measured ? measured.tdee : formula
-  const delta = (profile.rate * KCAL_PER_KG) / 7
-  let kcal = profile.goal === 'lose' ? tdee - delta : profile.goal === 'gain' ? tdee + delta : tdee
-  const floor = profile.sex === 'male' ? 1500 : 1200
-  let floored = false
-  if (kcal < floor) {
-    kcal = floor
-    floored = true
-  }
-  if (profile.customCalories) {
-    kcal = profile.customCalories
-    floored = false
-  }
-  kcal = Math.round(kcal)
   const protein = proteinMinPerKg(profile) * w
-  const fiber = profile.fiberMin || defaultFiber(kcal)
+  const fiber = profile.fiberMin || defaultFiber(tdee)
   return {
     tdee,
     tdeeSource: useMeasured ? 'adaptive' : 'formula',
     formula,
     adaptive,
     bmr: bmr(profile, w, endKey),
-    kcal,
     protein,
     proteinPerKg: proteinMinPerKg(profile),
     weightKg: w,
     fiber,
-    floored,
   }
 }

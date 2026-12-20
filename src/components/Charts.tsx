@@ -146,18 +146,18 @@ export function WeightChart({ data, goal }: { data: { date: string; kg: number; 
   )
 }
 
-/** Daily calories as bars with the target as a line. */
-export function CaloriesChart({ data }: { data: { date: string; kcal: number; target: number }[] }) {
+/** Daily calories as bars with TDEE as a neutral dashed line (there is no calorie target). */
+export function CaloriesChart({ data }: { data: { date: string; kcal: number; tdee: number }[] }) {
   const { t, lang, n } = useT()
   return (
     <ChartFigure
       label={t('dailyCalories')}
       series={[
         { label: t('eaten'), mark: 'bar', color: 'var(--accent)' },
-        { label: t('target'), mark: 'dash', color: 'var(--muted)' },
+        { label: t('tdee'), mark: 'dash', color: 'var(--muted)' },
       ]}
-      columns={[t('date'), `${t('eaten')} (${t('kcal')})`, `${t('target')} (${t('kcal')})`]}
-      rows={() => data.toReversed().map((d) => [formatWithYear(d.date, lang), n(d.kcal), n(d.target)])}
+      columns={[t('date'), `${t('eaten')} (${t('kcal')})`, `${t('tdee')} (${t('kcal')})`]}
+      rows={() => data.toReversed().map((d) => [formatWithYear(d.date, lang), n(d.kcal), n(d.tdee)])}
     >
       <ResponsiveContainer width="100%" height={220}>
         <ComposedChart data={data} accessibilityLayer={false} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
@@ -175,11 +175,11 @@ export function CaloriesChart({ data }: { data: { date: string; kcal: number; ta
             {...tooltipStyle}
             cursor={{ fill: 'var(--track)' }}
             labelFormatter={(k) => (typeof k === 'string' ? formatShort(k, lang) : k)}
-            formatter={(v, name) => [`${n(Number(v))} ${t('kcal')}`, name === 'target' ? t('target') : t('eaten')]}
+            formatter={(v, name) => [`${n(Number(v))} ${t('kcal')}`, name === 'tdee' ? t('tdee') : t('eaten')]}
           />
           <Bar dataKey="kcal" fill="var(--accent)" radius={[6, 6, 6, 6]} maxBarSize={28} isAnimationActive={false} />
           <Line
-            dataKey="target"
+            dataKey="tdee"
             type="stepAfter"
             stroke="var(--muted)"
             strokeDasharray="4 4"

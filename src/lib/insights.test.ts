@@ -46,7 +46,8 @@ describe('dayReport', () => {
     expect(r.meals.breakfast).toEqual([{ id: 'e2', name: 'Eggs', kcal: 150, protein: 12, carbs: 44, fat: 1, fiber: 0 }])
     expect(r.meals.lunch?.map((f) => f.name)).toEqual(['Hummus'])
     expect(r.previous7Days).toMatchObject({ loggedDays: 1, dailyAverage: { kcal: 1800 } })
-    expect(r.targets.kcal).toBeGreaterThan(0)
+    expect(r.targets.tdee).toBeGreaterThan(0)
+    expect(r.targets).not.toHaveProperty('kcal')
   })
 })
 

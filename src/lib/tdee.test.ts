@@ -141,26 +141,21 @@ describe('computeTargets', () => {
 
   it('falls back to 2000 kcal without a profile', () => {
     const t = computeTargets(null, [], [], TODAY)
-    expect(t).toMatchObject({ kcal: 2000, tdeeSource: 'default', protein: 0 })
+    expect(t).toMatchObject({ tdee: 2000, tdeeSource: 'default', protein: 0 })
   })
 
   it('uses the formula by default and protein g/kg', () => {
     const t = computeTargets(profile, [], weights, TODAY)
     expect(t.tdeeSource).toBe('formula')
-    expect(t.kcal).toBe(Math.round(1750 * 1.2))
+    expect(t.tdee).toBeCloseTo(1750 * 1.2)
     expect(t.protein).toBeCloseTo(1.6 * 80)
   })
 
-  it('applies the goal rate and the safety floor', () => {
-    const lose = computeTargets({ ...profile, goal: 'lose', rate: 0.5 }, [], weights, TODAY)
-    expect(lose.kcal).toBe(Math.round(1750 * 1.2 - (0.5 * KCAL_PER_KG) / 7))
-    const aggressive = computeTargets({ ...profile, goal: 'lose', rate: 1.5 }, [], weights, TODAY)
-    expect(aggressive).toMatchObject({ kcal: 1500, floored: true })
-  })
-
-  it('lets a custom target override everything', () => {
-    const t = computeTargets({ ...profile, goal: 'lose', rate: 1.5, customCalories: 1400 }, [], weights, TODAY)
-    expect(t).toMatchObject({ kcal: 1400, floored: false })
+  it('has no calorie target: the goal, rate and an old fixed target change nothing', () => {
+    const keep = computeTargets(profile, [], weights, TODAY)
+    const lose = computeTargets({ ...profile, goal: 'lose', rate: 1.5, customCalories: 1400 }, [], weights, TODAY)
+    expect(lose).toEqual(keep)
+    expect(keep).not.toHaveProperty('kcal')
   })
 
   it('uses measured TDEE only when opted in and available', () => {
@@ -185,15 +180,9 @@ describe('default fiber target', () => {
   }
   const weights = [{ date: '2026-06-01', kg: 60 }]
 
-  it('is 14 g per 1,000 kcal of the calorie target', () => {
+  it('is 14 g per 1,000 kcal of TDEE', () => {
     const r = computeTargets(small, [], weights, '2026-06-01')
-    expect(r.fiber).toBe(Math.round((14 * r.kcal) / 1000))
-  })
-
-  it('drops with a calorie deficit', () => {
-    const keep = computeTargets(small, [], weights, '2026-06-01')
-    const lose = computeTargets({ ...small, goal: 'lose' }, [], weights, '2026-06-01')
-    expect(lose.fiber).toBeLessThan(keep.fiber)
+    expect(r.fiber).toBe(Math.round((14 * r.tdee) / 1000))
   })
 
   it('yields to a manual minimum', () => {

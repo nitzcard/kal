@@ -39,7 +39,7 @@ function aboutMe(profile: Profile | null, d: Diary, at: string) {
     heightCm: profile.heightCm,
     activity: profile.activity,
     goal: profile.goal,
-    ...(profile.goal === 'maintain' ? {} : { rateKgPerWeek: profile.rate, goalWeightKg: profile.targetWeightKg }),
+    ...(profile.goal === 'maintain' ? {} : { goalWeightKg: profile.targetWeightKg }),
     weightKg: trend ? round1(trend.trend) : null,
   }
 }
@@ -48,7 +48,6 @@ function targetsAt(d: Diary, at: string, daily?: Map<string, Macros>) {
   const t = computeTargets(d.profile, d.entries, d.weights, at, daily)
   return {
     weightKg: t.weightKg ? round1(t.weightKg) : null,
-    kcal: t.kcal,
     proteinMinG: r0(t.protein),
     proteinMinGPerKg: t.proteinPerKg,
     fiberMinG: r0(t.fiber),
@@ -66,7 +65,7 @@ function proteinVsWeight(protein: number, t: ReturnType<typeof targetsAt>) {
 
 const food = (e: FoodEntry) => ({ id: e.id, name: e.name, ...(e.amount ? { amount: e.amount } : {}), ...macros(e) })
 
-/** One day: every food by meal, totals against the targets, and the week before it for comparison. */
+/** One day: every food by meal, totals next to TDEE and the protein/fiber minimums, and the week before it. */
 export function dayReport(d: Diary, date: string) {
   const day = d.entries.filter((e) => e.date === date).toSorted((a, b) => a.createdAt - b.createdAt)
   const daily = totalsByDay(d.entries)
@@ -87,12 +86,12 @@ export function dayReport(d: Diary, date: string) {
   }
 }
 
-/** A range of days: daily (or weekly) totals against the target, averages, weight trend and the most eaten foods. */
+/** A range of days: daily (or weekly) totals next to TDEE, averages, weight trend and the most eaten foods. */
 export function rangeReport(d: Diary, from: string, to: string) {
   const daily = totalsByDay(d.entries)
   const keys = rangeKeys(from, to)
   const logged = keys.filter((k) => (daily.get(k)?.kcal ?? 0) > 0)
-  const rows = logged.map((k) => ({ date: k, ...macros(daily.get(k)!), target: targetsAt(d, k, daily).kcal }))
+  const rows = logged.map((k) => ({ date: k, ...macros(daily.get(k)!), tdee: targetsAt(d, k, daily).tdee }))
   const weekly = rows.length > MAX_DAILY_ROWS
   const weeks = new Map<number, typeof rows>()
   for (const r of rows) {
@@ -103,7 +102,7 @@ export function rangeReport(d: Diary, from: string, to: string) {
     weekFrom: week[0]?.date,
     loggedDays: week.length,
     ...average(week),
-    target: r0(week.reduce((s, r) => s + r.target, 0) / week.length),
+    tdee: r0(week.reduce((s, r) => s + r.tdee, 0) / week.length),
   }))
 
   const inRange = d.entries.filter((e) => e.date >= from && e.date <= to)
@@ -142,7 +141,6 @@ export function rangeReport(d: Diary, from: string, to: string) {
     loggedDays: logged.length,
     dailyAverage: dailyAverage && { ...dailyAverage, ...proteinVsWeight(dailyAverage.protein, targetsNow) },
     averageKcalByMeal: byMeal,
-    daysOverTarget: rows.filter((r) => r.kcal > r.target).length,
     weight:
       first && last
         ? {

@@ -61,12 +61,10 @@ export default function Stats({ openDay }: { openDay: (d: string) => void }) {
       chartKeys.map((k) => ({
         date: k,
         kcal: Math.round(daily.get(k)?.kcal ?? 0),
-        target: computeTargets(profile, entries, weights, k, daily).kcal,
+        tdee: Math.round(computeTargets(profile, entries, weights, k, daily).tdee),
       })),
     [chartKeys, daily, profile, entries, weights],
   )
-
-  const targetByDay = useMemo(() => new Map(calorieRows.map((r) => [r.date, r.target])), [calorieRows])
 
   const logged = keys.filter((k) => (daily.get(k)?.kcal ?? 0) > 0)
   const avg = (f: 'kcal' | 'protein' | 'fiber') =>
@@ -169,10 +167,6 @@ export default function Stats({ openDay }: { openDay: (d: string) => void }) {
           <div className="kv">
             <span className="muted">{t('usedTdee')}</span>
             <span className="num">{n(targetsNow.tdee)}</span>
-          </div>
-          <div className="kv">
-            <span className="muted">{t('target')}</span>
-            <strong className="num">{n(targetsNow.kcal)}</strong>
           </div>
         </div>
         {profile && (
@@ -277,8 +271,6 @@ export default function Stats({ openDay }: { openDay: (d: string) => void }) {
               .slice(0, showAll ? undefined : 21)
               .map((k) => {
                 const d = daily.get(k)!
-                const target = targetByDay.get(k) ?? targetsNow.kcal
-                const diff = d.kcal - target
                 return (
                   <li key={k}>
                     <Button className="entry" onPress={() => openDay(k)}>
@@ -291,10 +283,6 @@ export default function Stats({ openDay }: { openDay: (d: string) => void }) {
                       </span>
                       <span className="day-kcal">
                         <span className="num">{n(d.kcal)}</span>
-                        <span className={`num small ${diff > 0 ? 'pos' : 'neg'}`} dir="ltr">
-                          {diff > 0 ? '+' : '−'}
-                          {n(Math.abs(diff))}
-                        </span>
                       </span>
                     </Button>
                   </li>

@@ -3,6 +3,7 @@ import { z } from 'zod/mini'
 import { addDays, daysBetween } from '../date'
 import { dayReport, findFoods, rangeReport } from '../insights'
 import { weightTrend } from '../tdee'
+import { shownProfile } from '../../types'
 import { tool, DATE, optDate, MAX_PERIOD_DAYS, lastDay, type Tool } from './core'
 
 export const READ_TOOLS: readonly Tool[] = [
@@ -10,7 +11,7 @@ export const READ_TOOLS: readonly Tool[] = [
     name: 'get_day',
     title: 'One day of the diary',
     description:
-      'Everything eaten on one day, by meal (each food has an id), with calories, protein, carbs, fat and fiber; the day’s totals against the person’s targets (calories, minimum protein and fiber), with protein in g per kg of body weight (proteinGPerKg) and whether it meets their g/kg minimum (default 1.6); their profile and goal; the average of the 7 days before; and their Thoughts for the day (free text they wrote about the day, e.g. how hungry they felt; null when none). Without a date: today, or the latest day in the diary.',
+      'Everything eaten on one day, by meal (each food has an id), with calories, protein, carbs, fat and fiber; the day’s totals next to their TDEE and their minimum protein and fiber (there is no calorie target), with protein in g per kg of body weight (proteinGPerKg) and whether it meets their g/kg minimum (default 1.6); their profile and goal; the average of the 7 days before; and their Thoughts for the day (free text they wrote about the day, e.g. how hungry they felt; null when none). Without a date: today, or the latest day in the diary.',
     inputSchema: { type: 'object', properties: { date: DATE }, additionalProperties: false },
     args: z.object({ date: optDate }),
     run: (c, a) => dayReport(c.diary, a.date ?? lastDay(c)),
@@ -19,7 +20,7 @@ export const READ_TOOLS: readonly Tool[] = [
     name: 'get_period',
     title: 'A period of the diary',
     description:
-      'Daily totals against the calorie target for a period of at most 3650 days (weekly averages above 120 logged days), the daily average (with protein in g per kg of body weight against their g/kg minimum), average calories per meal, days over target, the weight trend, the foods that gave the most calories, and every Thoughts for the day note in the period (date and the person’s free text about that day: hunger, coping, how it went), oldest first. Defaults: the 30 days ending today (or on the latest day in the diary).',
+      'Daily totals next to TDEE (there is no calorie target) for a period of at most 3650 days (weekly averages above 120 logged days), the daily average (with protein in g per kg of body weight against their g/kg minimum), average calories per meal, the weight trend, the foods that gave the most calories, and every Thoughts for the day note in the period (date and the person’s free text about that day: hunger, coping, how it went), oldest first. Defaults: the 30 days ending today (or on the latest day in the diary).',
     inputSchema: {
       type: 'object',
       properties: {
@@ -76,9 +77,9 @@ export const READ_TOOLS: readonly Tool[] = [
     name: 'get_profile',
     title: 'Profile and goal',
     description:
-      'The person’s profile: sex, birth year, height, activity, goal (lose, maintain, gain), rate in kg per week, target weight, protein and fiber minimums, and how the calorie target is set. Null when not set up.',
+      'The person’s profile: sex, birth year, height, activity, goal (lose, maintain, gain), goal weight, protein and fiber minimums, and whether TDEE comes from the formula or is measured. There is no calorie target. Null when not set up.',
     inputSchema: { type: 'object', properties: {}, additionalProperties: false },
     args: z.object({}),
-    run: (c) => c.diary.profile,
+    run: (c) => (c.diary.profile ? shownProfile(c.diary.profile) : null),
   }),
 ]

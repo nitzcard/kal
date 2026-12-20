@@ -326,16 +326,11 @@ describe('Diary meals', () => {
 describe('Diary summary', () => {
   const profile = { sex: 'male', birthYear: 1990, heightCm: 178, activity: 'moderate', rate: 0.5 } as const
 
-  it('shows TDEE when it differs from the target', () => {
+  it('shows eaten next to TDEE, with no target and no over/remaining', () => {
     useStore.setState({ profile: { ...profile, goal: 'lose' }, weights: [{ date: todayKey(), kg: 78 }] })
     renderDiary(todayKey())
     expect(screen.queryByText('TDEE')).toBeTruthy()
-  })
-
-  it('hides TDEE when it equals the target', () => {
-    useStore.setState({ profile: { ...profile, goal: 'maintain' }, weights: [{ date: todayKey(), kg: 78 }] })
-    renderDiary(todayKey())
-    expect(screen.queryByText('TDEE')).toBeNull()
+    for (const word of ['Target', 'Remaining', 'Over']) expect(screen.queryByText(word)).toBeNull()
   })
 })
 
