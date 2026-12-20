@@ -1,0 +1,40 @@
+/* The first-visit pitch (Welcome.tsx): a lead line, short points, then the button and the language switch. */
+.lead {
+  margin: 0;
+  color: var(--muted);
+}
+.points {
+  margin: 10px 0 16px;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 8px;
+  line-height: 1.4;
+  color: var(--muted);
+}
+.points li {
+  position: relative;
+  padding-inline-start: 16px;
+}
+.points li::before {
+  content: '';
+  position: absolute;
+  inset-inline-start: 2px;
+  top: 0.55em;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+.points b {
+  color: var(--text);
+  font-weight: 600;
+}
+.actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.actions > :first-child {
+  flex: 1;
+}

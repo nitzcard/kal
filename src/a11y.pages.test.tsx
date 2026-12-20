@@ -2,6 +2,7 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import axe from 'axe-core'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import App from './App'
+import { WELCOMED_KEY } from './components/Welcome'
 import { addDays, todayKey } from './lib/date'
 import { toastQueue } from './lib/toast'
 import { useStore } from './store'
@@ -52,6 +53,7 @@ beforeEach(() => {
     },
   )
   localStorage.clear()
+  localStorage.setItem(WELCOMED_KEY, '1') // the first-visit welcome has its own tests
   history.replaceState(null, '', '/')
   useStore.setState({ entries: [], weights: [], profile: null, status: 'loading', user: null })
 })
@@ -78,6 +80,15 @@ describe.each(['en', 'he'] as const)('axe, %s', (lang) => {
     useStore.getState().setSettings({ lang })
     render(<App />)
     await screen.findByRole('textbox')
+    expect(await violations()).toEqual([])
+  })
+
+  it('first-visit welcome', async () => {
+    localStorage.removeItem(WELCOMED_KEY)
+    fakeServer().intercept((_, path) => (path === '/api/diary' ? new Response(null, { status: 401 }) : undefined))
+    useStore.getState().setSettings({ lang })
+    render(<App />)
+    await screen.findByRole('dialog')
     expect(await violations()).toEqual([])
   })
 

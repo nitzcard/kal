@@ -12,6 +12,7 @@ import { Icon } from './components/ui'
 import { ErrorBoundary } from './components/ErrorBoundary'
 import { Toaster } from './components/Toast'
 import { DiaryGate } from './components/DiaryGate'
+import { Welcome } from './components/Welcome'
 import Diary from './pages/Diary'
 import { loadAddFood, loadChat, loadRecalc } from './lib/lazyParts'
 
@@ -167,6 +168,18 @@ export default function App() {
     ask: 'sparkles',
   } as const
 
+  const navLink = (k: Tab) => (
+    <Link
+      key={k}
+      href={tabPath(k)}
+      className={`nav-item${k === 'ask' ? ' ask-nav' : ''}${k === 'settings' ? ' settings-nav' : ''}${tab === k && docs === null ? ' on' : ''}`}
+      aria-current={tab === k && docs === null ? 'page' : undefined}
+    >
+      <Icon name={icons[k]} />
+      <span>{labels[k]}</span>
+    </Link>
+  )
+
   return (
     // Locale drives React Aria's RTL keyboard handling and its built-in strings.
     <I18nProvider locale={settings.lang === 'he' ? 'he-IL' : 'en-US'}>
@@ -178,19 +191,22 @@ export default function App() {
               <img src="/favicon.svg" alt="" width={32} height={32} />
               <span>{t('appName')}</span>
             </div>
-            {TABS.map((k) => (
-              <Link
-                key={k}
-                href={tabPath(k)}
-                // Signed out: only the sign-in (diary) and the public research tab work.
-                isDisabled={signedOut && k !== 'diary' && k !== 'research'}
-                className={`nav-item${k === 'ask' ? ' ask-nav' : ''}${k === 'settings' ? ' settings-nav' : ''}${tab === k && docs === null ? ' on' : ''}`}
-                aria-current={tab === k && docs === null ? 'page' : undefined}
-              >
-                <Icon name={icons[k]} />
-                <span>{labels[k]}</span>
-              </Link>
-            ))}
+            {signedOut ? (
+              // Signed out, only the public research page and the sign-in (the diary's address) can be opened.
+              <>
+                {navLink('research')}
+                <Link
+                  href={tabPath('diary')}
+                  className={`nav-item settings-nav${tab !== 'research' && docs === null ? ' on' : ''}`}
+                  aria-current={tab !== 'research' && docs === null ? 'page' : undefined}
+                >
+                  <Icon name="login" />
+                  <span>{t('signIn')}</span>
+                </Link>
+              </>
+            ) : (
+              TABS.map(navLink)
+            )}
           </nav>
           <main className="main">
             <ErrorBoundary key={docs === null ? tab : 'docs'}>
@@ -219,6 +235,7 @@ export default function App() {
             </ErrorBoundary>
           </main>
           <Toaster />
+          <Welcome />
         </div>
       </RouterProvider>
     </I18nProvider>

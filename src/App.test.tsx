@@ -1,6 +1,7 @@
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import App from './App'
+import { WELCOMED_KEY } from './components/Welcome'
 import { ErrorBoundary } from './components/ErrorBoundary'
 import { useStore } from './store'
 import { FAKE_PASSWORD, fakeServer } from './test/fakeServer'
@@ -8,6 +9,7 @@ import { FAKE_PASSWORD, fakeServer } from './test/fakeServer'
 beforeEach(() => {
   vi.stubGlobal('scrollTo', () => {}) // not implemented in jsdom
   localStorage.clear()
+  localStorage.setItem(WELCOMED_KEY, '1') // the first-visit welcome has its own tests
   history.replaceState(null, '', '/')
   useStore.setState({ entries: [], weights: [], profile: null, status: 'loading', user: null })
   useStore.getState().setSettings({ lang: 'en' })
@@ -102,6 +104,37 @@ describe('App smoke test', () => {
     fireEvent.click(screen.getByRole('button', { name: 'English' }))
     expect(await screen.findByRole('heading', { name: 'Sign in to Kal' })).toBeTruthy()
     expect(document.documentElement.dir).toBe('ltr')
+  })
+
+  it('signed out, the nav offers only Research and Sign in', async () => {
+    fakeServer().intercept((_, path) => (path === '/api/diary' ? new Response(null, { status: 401 }) : undefined))
+    render(<App />)
+    await screen.findByLabelText('Username')
+    const links = within(screen.getByRole('navigation')).getAllByRole('link')
+    expect(links.map((l) => l.textContent)).toEqual(['Research', 'Sign in'])
+    expect(links[1]?.getAttribute('aria-current')).toBe('page')
+  })
+
+  it('welcomes a first-time visitor once, and remembers it was closed', async () => {
+    localStorage.removeItem(WELCOMED_KEY)
+    fakeServer().intercept((_, path) => (path === '/api/diary' ? new Response(null, { status: 401 }) : undefined))
+    const { unmount } = render(<App />)
+    const dialog = await screen.findByRole('dialog', { name: 'What is Kal?' })
+    expect(within(dialog).getByText(/MCP/)).toBeTruthy()
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Let’s start' }))
+    await vi.waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(localStorage.getItem(WELCOMED_KEY)).toBe('1')
+    unmount()
+    render(<App />)
+    await screen.findByLabelText('Username')
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('does not welcome someone who is signed in', async () => {
+    localStorage.removeItem(WELCOMED_KEY)
+    render(<App />)
+    expect((await screen.findAllByText('Breakfast')).length).toBeGreaterThan(0)
+    expect(screen.queryByRole('dialog')).toBeNull()
   })
 
   it('offers a retry when the server cannot be reached', async () => {

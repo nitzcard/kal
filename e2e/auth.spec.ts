@@ -33,12 +33,17 @@ test('create an account, sign out and sign back in', async ({ page }) => {
   await expect(page.getByRole('button', { name: t('signOut') })).toBeVisible()
 })
 
-test('a signed-out visitor sees the sign-in form, and only Research is open', async ({ page }) => {
+test('a signed-out visitor sees the sign-in form, and the nav offers only Research and Sign in', async ({ page }) => {
   await page.goto('/')
   await expect(page.getByRole('heading', { level: 1, name: t('signInTitle') })).toBeVisible()
-  const nav = page.getByRole('navigation')
-  await expect(nav.getByRole('link', { name: t('navResearch') })).toBeEnabled()
-  await expect(nav.getByRole('link', { name: t('navSettings') })).toBeDisabled()
+  const links = page.getByRole('navigation').getByRole('link')
+  await expect(links).toHaveText([t('navResearch'), t('signIn')])
+  await links.first().click()
+  await expect(page).toHaveTitle(new RegExp(`^${t('navResearch')}`))
+  await expect(links).toHaveText([t('navResearch'), t('signIn')])
+  await expect(links.first()).toHaveAttribute('aria-current', 'page')
+  await links.last().click()
+  await expect(page.getByRole('heading', { level: 1, name: t('signInTitle') })).toBeVisible()
 })
 
 test('a new visitor gets Hebrew and can switch language before signing in', async ({ page }) => {

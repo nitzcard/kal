@@ -7,6 +7,7 @@ import { Form } from 'react-aria-components'
 import { TextField } from './Field'
 import { Button } from './Button'
 import { PageTitle } from './PageTitle'
+import { LangSwitch } from './LangSwitch'
 
 /**
  * Shows its children once the diary has loaded from the server, and a loading, sign-in or retry screen until then.
@@ -61,18 +62,6 @@ export function DiaryGate({ children, openSignedOut = false }: { children: React
         </div>
       </section>
     </div>
-  )
-}
-
-/** Switches the app between Hebrew and English before sign-in, when the Settings tab is out of reach. */
-function LangSwitch() {
-  const lang = useStore((s) => s.settings.lang)
-  const setSettings = useStore((s) => s.setSettings)
-  const other = lang === 'he' ? 'en' : 'he'
-  return (
-    <Button className="btn soft small" onPress={() => setSettings({ lang: other })}>
-      <span lang={other}>{other === 'he' ? 'עברית' : 'English'}</span>
-    </Button>
   )
 }
 

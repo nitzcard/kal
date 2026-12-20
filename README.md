@@ -51,6 +51,8 @@ The diary lives only in D1 (SQLite); the app holds it in memory while open and n
   - Writes coming from another website's page are refused (Origin check), on top of the SameSite cookie.
 - **Moving from the old version**: a diary saved in a browser by the earlier local-only version is uploaded once on the first sign-in (merged into the account), then removed from the browser.
 - Preferences (language, theme, AI provider and models) are kept in the browser and also on the account (`settings` table, `PUT /api/settings`), so a new device gets them on sign-in; the account's copy wins, and the first sign-in uploads this browser's. AI keys stay in the browser and never reach the server. A new browser starts in Hebrew. Signed out, the Settings tab is out of reach, so the sign-in screen has a small language button beside its title (it shows the other language, `עברית` / `English`) that switches the whole app at once; the choice is kept in the browser, and an account that already has a language replaces it on sign-in.
+- **Signed out**, the navigation holds only **Research** (public) and **Sign in** (the sign-in screen, at the bottom of the side bar like Settings); the other tabs appear once signed in.
+- **First visit** (`src/components/Welcome.tsx`): a signed-out visitor who has never closed it gets one bottom sheet, "What is Kal?": Israeli food search, a TDEE from your own data, AI with your own key (or the free one), MCP access from Claude or any AI app, and Research, with the language switch beside its one button. Closing it any way (button, ×, tap outside, swipe, Back) is remembered in the browser (`kal-welcomed`); a signed-in person never sees it. e2e tests start with it closed (`welcomed` option in `e2e/fixtures.ts`).
 
 ### Database changes
 

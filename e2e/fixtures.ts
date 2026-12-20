@@ -62,8 +62,11 @@ const randomIp = () => `10.${randomInt(256)}.${randomInt(256)}.${randomInt(1, 25
 
 export const newUser = () => ({ username: `e2e${randomBytes(5).toString('hex')}`, password: 'e2e-password' })
 
-export const test = base.extend<{ signedIn: Page }>({
-  page: async ({ page }, provide) => {
+export const test = base.extend<{ signedIn: Page; welcomed: boolean }>({
+  /** Whether this browser has already closed the first-visit welcome (src/components/Welcome.tsx). */
+  welcomed: [true, { option: true }],
+  page: async ({ page, welcomed }, provide) => {
+    if (welcomed) await page.addInitScript(() => localStorage.setItem('kal-welcomed', '1'))
     await page.setExtraHTTPHeaders({ 'CF-Connecting-IP': randomIp() })
     await mockOutside(page)
     await provide(page)
