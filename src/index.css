@@ -1101,7 +1101,7 @@ textarea:focus {
   background: var(--surface);
 }
 /* Foods added while the sheet is open: one line of small chips that scrolls sideways, so it never grows taller.
-   Tap a chip to edit it (the pencil says so), its × takes it back. */
+   Tap a chip to edit it (the pencil, next to the ×, says so), its × takes it back. */
 .added-list {
   list-style: none;
   margin: 0;
@@ -1116,6 +1116,8 @@ textarea:focus {
   display: none;
 }
 .added-chip {
+  position: relative;
+  isolation: isolate; /* its two buttons ripple across the whole chip (data-ripple-host) */
   flex: none;
   display: flex;
   align-items: center;
@@ -1131,7 +1133,7 @@ textarea:focus {
   align-items: center;
   gap: 5px;
   height: 32px;
-  padding-inline: 10px 4px;
+  padding-inline: 10px 2px;
   border: 0;
   border-radius: 999px;
   background: none;
@@ -1178,9 +1180,15 @@ textarea:focus {
 .added-remove[data-hovered] {
   color: var(--text);
 }
-/* Hover lights the whole chip, never just the part under the pointer. */
+/* Hover and press light the whole chip, never just the part under the pointer. */
 .added-chip:has(> [data-hovered]) {
   background: color-mix(in srgb, var(--accent) 16%, var(--surface-2));
+}
+.added-chip > [data-pressed] {
+  background-image: none;
+}
+.added-chip:has(> [data-pressed]) {
+  background-image: linear-gradient(color-mix(in srgb, currentColor 12%, transparent) 0 0);
 }
 .tab-body {
   display: flex;

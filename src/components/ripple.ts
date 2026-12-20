@@ -14,18 +14,23 @@ const GROW: Keyframe[] = [
  * and the layer sits at z-index -1, above the control's background but below its text, icons and inner circles. So it
  * scrolls with the control and never hides or tints what the control shows.
  *
+ * A control inside an element marked `data-ripple-host` ripples across that element instead (a chip whose edit and
+ * remove are two buttons still answers as one chip); the host must be positioned and isolated like a control.
+ *
  * If the press removes the control at once (a row's trash, a pencil that opens the next step), the ripple finishes
  * where the control was, in a fixed layer at the control's own stacking level, so a sheet the press opens covers it.
  */
 export function ripple(e: PressEvent) {
   if (typeof matchMedia !== 'function' || matchMedia('(prefers-reduced-motion: reduce)').matches) return
-  const el = e.target
+  // A control inside a `data-ripple-host` (a chip made of two buttons) ripples across the whole host.
+  const el = e.target.closest<HTMLElement>('[data-ripple-host]') ?? e.target
   if (typeof el.animate !== 'function') return
   let box = el.getBoundingClientRect()
+  const from = e.target.getBoundingClientRect()
   const css = getComputedStyle(el)
   const atMiddle = e.pointerType === 'keyboard' || e.pointerType === 'virtual'
-  const x = atMiddle ? box.width / 2 : e.x
-  const y = atMiddle ? box.height / 2 : e.y
+  const x = atMiddle ? box.width / 2 : e.x + from.left - box.left
+  const y = atMiddle ? box.height / 2 : e.y + from.top - box.top
   const size = Math.hypot(box.width, box.height) * 2
   const level = stackLevel(el)
   const radius = css.borderRadius

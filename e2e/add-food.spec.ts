@@ -91,6 +91,51 @@ test('the same food added again is one chip with ×N, on one short line', async 
   await expect(chips.first()).toBeInViewport({ ratio: 1 })
 })
 
+test("an added chip's pencil sits by its ×, and hover and ripple cover the whole chip", async ({ signedIn: page }) => {
+  const sheet = await addHummus(page)
+  const edit = sheet.getByRole('button', { name: `${t('editEntry')}: ${HUMMUS.name}` })
+  const remove = sheet.getByRole('button', { name: t('removeFood', { name: HUMMUS.name }), exact: true })
+  const chip = sheet.locator('.added-chip')
+  // The pencil is the edit button's last part, right before the ×.
+  const pencil = (await edit.locator('svg').boundingBox())!
+  const x = (await remove.boundingBox())!
+  const rtl = (await page.locator('html[dir="rtl"]').count()) > 0
+  const gap = rtl ? pencil.x - (x.x + x.width) : x.x - (pencil.x + pencil.width)
+  expect(gap).toBeGreaterThanOrEqual(0)
+  expect(gap).toBeLessThan(16)
+
+  // Hovering either half lights the whole chip.
+  const plain = await chip.evaluate((el) => getComputedStyle(el).backgroundColor)
+  await remove.hover()
+  const lit = await chip.evaluate((el) => getComputedStyle(el).backgroundColor)
+  expect(lit).not.toBe(plain)
+  await edit.hover()
+  expect(await chip.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(lit)
+
+  // A press on the edit half ripples across the whole chip, not only that button.
+  await slowRipples(page)
+  const box = (await edit.boundingBox())!
+  const at = {
+    pointerId: 1,
+    pointerType: 'mouse',
+    isPrimary: true,
+    button: 0,
+    buttons: 1,
+    width: 1,
+    height: 1,
+    pressure: 0.5,
+  }
+  const layer = chip.locator('> .ripple-layer')
+  await expect(async () => {
+    await edit.dispatchEvent('pointercancel', at)
+    await edit.dispatchEvent('pointerdown', { ...at, clientX: box.x + 10, clientY: box.y + box.height / 2 })
+    await expect(layer.first()).toBeAttached({ timeout: 500 })
+  }).toPass()
+  // Inside the chip's 1px border, so 2px short of its outer width.
+  expect((await layer.first().boundingBox())!.width).toBeGreaterThan((await chip.boundingBox())!.width - 3)
+  await edit.dispatchEvent('pointercancel', at)
+})
+
 test('a long food name in history never makes the list wider than the sheet', async ({ signedIn: page }) => {
   const long = `${HUMMUS.name} עם טחינה, שמן זית, פפריקה וגרגרי חומוס שלמים`
   const sheet = await addHummus(page)
