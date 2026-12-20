@@ -107,14 +107,18 @@ export default function AddFood({
                   <span className="added-name">{e.name}</span>
                   {count > 1 && <span className="added-times num">×{count}</span>}
                   <span className="added-kcal num">{n(total.kcal)}</span>
-                  <Icon name="pencil" size={12} />
+                  <span className="added-circle">
+                    <Icon name="pencil" size={12} />
+                  </span>
                 </Button>
                 <Button
                   className="added-remove"
                   aria-label={t(count > 1 ? 'removeOne' : 'removeFood', { name: e.name })}
                   onPress={() => removeAdded(e.id)}
                 >
-                  <Icon name="close" size={12} />
+                  <span className="added-circle">
+                    <Icon name="close" size={12} />
+                  </span>
                 </Button>
               </li>
             ))}

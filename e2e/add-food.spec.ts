@@ -91,18 +91,23 @@ test('the same food added again is one chip with ×N, on one short line', async 
   await expect(chips.first()).toBeInViewport({ ratio: 1 })
 })
 
-test("an added chip's pencil sits by its ×, and hover and ripple cover the whole chip", async ({ signedIn: page }) => {
+test("an added chip's pencil sits by its ×, both in circles, and hover and ripple cover the whole chip", async ({
+  signedIn: page,
+}) => {
   const sheet = await addHummus(page)
   const edit = sheet.getByRole('button', { name: `${t('editEntry')}: ${HUMMUS.name}` })
   const remove = sheet.getByRole('button', { name: t('removeFood', { name: HUMMUS.name }), exact: true })
   const chip = sheet.locator('.added-chip')
-  // The pencil is the edit button's last part, right before the ×.
-  const pencil = (await edit.locator('svg').boundingBox())!
-  const x = (await remove.boundingBox())!
+  // The pencil and the × each sit in a circle, side by side at the chip's end, clear of the calories.
+  const pencil = (await edit.locator('.added-circle').boundingBox())!
+  const x = (await remove.locator('.added-circle').boundingBox())!
+  const kcal = (await edit.locator('.added-kcal').boundingBox())!
   const rtl = (await page.locator('html[dir="rtl"]').count()) > 0
-  const gap = rtl ? pencil.x - (x.x + x.width) : x.x - (pencil.x + pencil.width)
-  expect(gap).toBeGreaterThanOrEqual(0)
-  expect(gap).toBeLessThan(16)
+  const apart = (a: typeof x, b: typeof x) => (rtl ? a.x - (b.x + b.width) : b.x - (a.x + a.width))
+  expect(pencil.width).toBe(pencil.height)
+  expect(apart(pencil, x)).toBeGreaterThanOrEqual(0)
+  expect(apart(pencil, x)).toBeLessThanOrEqual(6)
+  expect(apart(kcal, pencil)).toBeGreaterThanOrEqual(8)
 
   // Hovering either half lights the whole chip.
   const plain = await chip.evaluate((el) => getComputedStyle(el).backgroundColor)

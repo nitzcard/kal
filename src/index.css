@@ -1160,17 +1160,26 @@ textarea:focus {
   color: var(--accent);
   font-weight: 700;
 }
-.added-item > svg {
+.added-item > .added-circle {
+  margin-inline-start: 5px; /* clear of the kcal, close to the × */
+  color: var(--accent);
+}
+/* The pencil and the × each sit in a small filled circle, side by side at the chip's end. */
+.added-circle {
   flex: none;
-  color: var(--muted);
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--surface);
 }
 .added-remove {
   flex: none;
   display: grid;
   place-items: center;
-  width: 28px;
   height: 32px;
-  padding: 0;
+  padding-inline: 2px 4px;
   border: 0;
   border-radius: 999px;
   background: none;
