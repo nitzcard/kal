@@ -14,16 +14,35 @@ describe('parseAmountQuery', () => {
     ['1½ כוסות חלב', 'חלב', 1.5, 'cup'],
     ['2 ביצים', 'ביצים', 2, null],
     ['two eggs', 'eggs', 2, null],
+    ['טחינה 2 כפות', 'טחינה', 2, 'tbsp'],
+    ['טחינה כפות 2', 'טחינה', 2, 'tbsp'],
+    ['כפות 2 טחינה', 'טחינה', 2, 'tbsp'],
+    ['סוכר כפית', 'סוכר', 1, 'tsp'],
+    ['אורז חצי כוס', 'אורז', 0.5, 'cup'],
+    ['עוף 150 גרם', 'עוף', 150, 'g'],
+    ['עוף 150g', 'עוף', 150, 'g'],
+    ['שמן זית 2 כפות גדושות', 'שמן זית', 2, 'tbsp'],
+    ['2 כפות גדושות טחינה', 'טחינה', 2, 'tbsp'],
+    ['2 כפות של טחינה', 'טחינה', 2, 'tbsp'],
+    ['rice 2 cups', 'rice', 2, 'cup'],
+    ['cups of rice', 'rice', 1, 'cup'],
+    ['2 heaping tbsp peanut butter', 'peanut butter', 2, 'tbsp'],
+    ['peanut butter ×2 tbsp', 'peanut butter', 2, 'tbsp'],
+    ['ביצים שתיים', 'ביצים', 2, null],
     ['2 פרוסות חלה', 'חלה', 2, 'slice'],
+    ['חלה 3 פרוסות', 'חלה', 3, 'slice'],
     ['פרוסת לחם', 'לחם', 1, 'slice'],
     ['3 יחידות במבה', 'במבה', 3, 'piece'],
   ])('%s', (q, term, count, unit) => {
     expect(parseAmountQuery(q)).toEqual({ term, want: { count, unit } })
   })
 
-  it.each(['טחינה', 'a banana', '7290000000012', '2 כפות', 'apple pie'])('no amount in %s', (q) => {
-    expect(parseAmountQuery(q)).toBeNull()
-  })
+  it.each(['טחינה', 'a banana', '7290000000012', '2 כפות', 'apple pie', 'חלב 3', 'coffee cup holder 2024', 'Omega 3'])(
+    'no amount in %s',
+    (q) => {
+      expect(parseAmountQuery(q)).toBeNull()
+    },
+  )
 })
 
 describe('wantedGrams', () => {

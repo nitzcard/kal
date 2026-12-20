@@ -1,5 +1,5 @@
 /**
- * An amount typed before the food in search: "2 כפות טחינה", "כפית סוכר", "חצי כוס אורז", "150 גרם עוף", "2 eggs".
+ * An amount typed in search, before or after the food: "2 כפות טחינה", "טחינה 2 כפות", "כפית סוכר", "חצי כוס אורז", "150 גרם עוף", "2 eggs".
  * The search looks for the food alone; the amount page then starts on that amount, turned into grams.
  */
 
@@ -63,27 +63,88 @@ function countOf(token: string) {
 
 const unitOf = (token: string) => UNITS.find(([, re]) => re.test(token))?.[0] ?? null
 
-/** Splits a leading amount off the search text; null when the text starts with no amount, or is the amount alone. */
+/** Words that describe the unit ("כפות גדושות") and joiners ("כוס של חלב"): part of the amount, not of the food. */
+const MODIFIER = /^(?:גדושה|גדושות|שטוחה|שטוחות|גדוש|שטוח|heaping|heaped|level|rounded)$/iu
+const JOINER = /^(?:של|of)$/iu
+
+interface Word {
+  text: string
+  count: number | null
+  unit: AmountUnit | null
+}
+
+/**
+ * Finds the amount in the search text, wherever it stands, and splits it off the food: "2 כפות טחינה", "טחינה 2 כפות",
+ * "כפות 2 טחינה", "טחינה כפית", "cups of rice 2". A count and a unit side by side (either way round, a "גדושות" after
+ * them), else a unit alone (1 of it), else a counting number leading or a counting word at either end ("2 ביצים",
+ * "ביצים שתיים"). Null when there is no amount, or nothing but the amount.
+ */
 export function parseAmountQuery(q: string): { term: string; want: WantedAmount } | null {
-  // "2כפות" and "150g" are read as "2 כפות" and "150 g".
-  const words = q
+  // "2כפות" and "150g" are read as "2 כפות" and "150 g"; "×2" as 2.
+  const raw = q
     .trim()
-    .replace(/^(\d+(?:[.,]\d+)?)(?=\p{L})/u, '$1 ')
+    .replace(/(\d+(?:[.,]\d+)?)(?=\p{L})/gu, '$1 ')
+    .replace(/(^|\s)[×x](\d+(?:[.,]\d+)?)(?=\s|$)/giu, '$1$2')
     .split(/\s+/)
-  let i = 0
-  let count = countOf(words[0] ?? '')
-  if (count !== null) i++
-  // "1 ½": a whole number and a fraction.
-  if (count !== null && /^[½¼¾⅓⅔]$/u.test(words[i] ?? '')) count += FRACTIONS[words[i++] ?? ''] ?? 0
-  const unit = unitOf(words[i] ?? '')
-  if (unit) i++
-  if (count === null && !unit) return null
-  // "a" with no unit is more likely the start of a food's name.
-  if (!unit && /^an?$/i.test(words[0] ?? '')) return null
-  if (words[i] === 'של' || words[i]?.toLowerCase() === 'of') i++
-  const term = words.slice(i).join(' ')
+    .filter(Boolean)
+  // "1 ½": a whole number and a fraction are one count.
+  const words: Word[] = []
+  for (const text of raw) {
+    const prev = words.at(-1)
+    if (prev?.count != null && /^[½¼¾⅓⅔]$/u.test(text)) {
+      prev.count += FRACTIONS[text] ?? 0
+      prev.text += ` ${text}`
+      continue
+    }
+    const bare = text.replace(/^[,.;:]+|[,.;:]+$/gu, '')
+    words.push({ text, count: countOf(bare), unit: unitOf(bare) })
+  }
+  const isMod = (w?: Word) => !!w && MODIFIER.test(w.text)
+  const isJoin = (w?: Word) => !!w && JOINER.test(w.text)
+
+  /** The words [from, to) of the amount, with what it comes to. */
+  let found: { from: number; to: number; want: WantedAmount } | null = null
+  for (let i = 0; i < words.length && !found; i++) {
+    const w = words[i]!
+    // "2 heaping tbsp": a modifier between the count and the unit belongs to the amount.
+    let j = i + 1
+    while (isMod(words[j])) j++
+    const next = words[j]
+    if (w.count !== null && next?.unit) found = { from: i, to: j + 1, want: { count: w.count, unit: next.unit } }
+    else if (w.unit && next?.count != null) found = { from: i, to: j + 1, want: { count: next.count, unit: w.unit } }
+  }
+  // A unit alone is one of it ("כפית סוכר", "סוכר כפית"), at either end only: "cup" mid-name is more likely the food's.
+  if (!found) {
+    const first = words[0]
+    const last = words.at(-1)
+    if (first?.unit && words.length > 1) found = { from: 0, to: 1, want: { count: 1, unit: first.unit } }
+    else if (last?.unit && words.length > 1)
+      found = { from: words.length - 1, to: words.length, want: { count: 1, unit: last.unit } }
+  }
+  // A bare number leads ("2 ביצים"); at the end only a counting word does ("ביצים שתיים"), not a stray number.
+  if (!found) {
+    const first = words[0]
+    const last = words.at(-1)
+    // "a" with no unit is more likely the start of a food's name.
+    if (first?.count != null && !/^an?$/i.test(first.text) && words.length > 1)
+      found = { from: 0, to: 1, want: { count: first.count, unit: null } }
+    else if (
+      last?.count != null &&
+      words.length > 1 &&
+      !/^[\d.,/½¼¾⅓⅔]+$/u.test(last.text) &&
+      !/^an?$/i.test(last.text)
+    )
+      found = { from: words.length - 1, to: words.length, want: { count: last.count, unit: null } }
+  }
+  if (!found) return null
+  let { from, to } = found
+  // A modifier after the amount, and a joiner on either side ("כוס של חלב", "rice, cups of" …), go with it.
+  while (isMod(words[to])) to++
+  if (isJoin(words[to])) to++
+  else if (isJoin(words[from - 1])) from--
+  const term = [...words.slice(0, from), ...words.slice(to)].map((w) => w.text).join(' ')
   if (!term) return null
-  return { term, want: { count: count ?? 1, unit } }
+  return { term, want: found.want }
 }
 
 type Measure = Exclude<AmountUnit, 'g' | 'slice' | 'piece'>

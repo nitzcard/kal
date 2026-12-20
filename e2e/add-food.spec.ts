@@ -311,8 +311,8 @@ test('a food logged in slices is counted in slices, on the amount typed in searc
   await sheet.getByRole('button', { name: t('save') }).click()
   await sheet.getByRole('tab', { name: t('tabSearch') }).click()
 
-  // "2 פרוסות חלה" finds the food once, and a tap opens its amount page on 2 slices, to confirm.
-  await sheet.getByRole('searchbox').fill('2 פרוסות חלה')
+  // "חלה 2 פרוסות" (any order) finds the food once, and a tap opens its amount page on 2 slices, to confirm.
+  await sheet.getByRole('searchbox').fill('חלה 2 פרוסות')
   await expect(sheet.getByRole('button', { name: /^חלה פשוטה/ })).toHaveCount(1)
   await sheet.getByRole('button', { name: /^חלה פשוטה/ }).click()
   await expect(sheet.getByRole('textbox', { name: 'פרוסות' })).toHaveValue('2')
