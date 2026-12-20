@@ -51,34 +51,7 @@ describe('Tabs', () => {
   })
 })
 
-describe('Built-in units', () => {
-  it('starts a food eaten by count on one unit', () => {
-    render(<AddFood date="2026-12-05" initialMeal="lunch" />)
-    fireEvent.click(screen.getByRole('tab', { name: 'Search' }))
-    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'egg whole' } })
-    fireEvent.click(screen.getByRole('button', { name: /^Egg, whole \(large\)/ }))
-    // Picking a search result opens the amount step; nothing is logged until Add.
-    expect(useStore.getState().entries).toEqual([])
-    fireEvent.click(screen.getByRole('button', { name: 'Add' }))
-    expect(useStore.getState().entries).toMatchObject([{ amount: '1 egg (55 g)', kcal: 79 }])
-  })
-})
-
-describe('Default amount', () => {
-  const pickCottage = () => {
-    render(<AddFood date="2026-12-05" initialMeal="lunch" />)
-    fireEvent.click(screen.getByRole('tab', { name: 'Search' }))
-    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'cottage' } })
-    // The history row comes first; the built-in food is the last match.
-    fireEvent.click(screen.getAllByRole('button', { name: /^Cottage cheese 5%/ }).at(-1)!)
-    fireEvent.click(screen.getByRole('button', { name: 'Add' }))
-  }
-
-  it('starts a packaged food on its package weight', () => {
-    pickCottage()
-    expect(useStore.getState().entries).toMatchObject([{ amount: '250 g' }])
-  })
-
+describe('Amount from history', () => {
   it('shows a food eaten before once, and its pencil starts on the portion eaten last time', () => {
     const old = { id: 'a', date: '2026-12-04', meal: 'lunch', name: 'Cottage cheese 5%', source: 'db' } as const
     useStore.setState({
@@ -86,7 +59,6 @@ describe('Default amount', () => {
     })
     render(<AddFood date="2026-12-05" initialMeal="lunch" />)
     fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'cottage' } })
-    // The built-in food of the same name is not listed again under the history row.
     expect(screen.getAllByRole('button', { name: /^Cottage cheese 5%/ })).toHaveLength(1)
     fireEvent.click(screen.getByRole('button', { name: 'Set amount: Cottage cheese 5%' }))
     fireEvent.click(screen.getByRole('button', { name: 'Add' }))

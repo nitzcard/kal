@@ -1,9 +1,8 @@
 import type { ReactNode } from 'react'
-import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
+import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { useStore } from '../../store'
 import { useT } from '../../lib/i18n'
-import { matchesFood, searchFoods } from '../../lib/foods'
-import { historyKey } from '../../lib/history'
+import { historyKey, matchesFood } from '../../lib/history'
 import { searchOff, type OffProduct } from '../../lib/off'
 import { isLink } from '../../lib/pageFood'
 import { searchTzameret, type TzFood } from '../../lib/tzameret'
@@ -61,24 +60,6 @@ export function SearchTab({
   const pick = (f: Per100) => onStep(want ? { food: f, want } : { food: f })
   /** A logged or saved food: to its amount page, in its own unit, on the typed amount. */
   const open = (f: NewFood & { id?: string }) => onStep(amountStep(f, want))
-
-  const local: Per100[] = useMemo(
-    () =>
-      searchFoods(food).map((f) => ({
-        key: f.id,
-        name: lang === 'he' ? f.he : f.en,
-        kcal: f.kcal,
-        protein: f.protein,
-        carbs: f.carbs,
-        fat: f.fat,
-        fiber: f.fiber,
-        serving: f.serving,
-        source: 'db',
-        tzCode: f.tzCode,
-        portions: f.unit && [{ label: f.unit[lang === 'he' ? 1 : 0], grams: f.serving }],
-      })),
-    [food, lang],
-  )
 
   const mine = foods.filter((f) => matchesFood(f.name, food))
   const history = useHistory(food, meal)
@@ -173,7 +154,7 @@ export function SearchTab({
     source: 'off',
   }))
 
-  // One row per food: a name already shown (history first, then my foods, built-in, Tzameret, online) is left out of
+  // One row per food: a name already shown (history first, then my foods, Tzameret, online) is left out of
   // later sources, so the same food never shows twice, once by weight and once by count.
   const shown = new Set<string>()
   const once = <T extends { name: string }>(rows: T[]) =>
@@ -185,7 +166,6 @@ export function SearchTab({
     })
   const historyRows = once(history.rows)
   const mineRows = once(mine)
-  const localRows = once(local)
   const tzShown = once(tzRows)
   const onlineShown = once(onlineRows)
 
@@ -263,7 +243,6 @@ export function SearchTab({
             }}
           />
         )}
-        {localRows.length > 0 && <ResultList title={t('builtIn')} rows={localRows} counts={counts} onPick={pick} />}
         {tzShown.length > 0 && <ResultList title={t('tzameret')} rows={tzShown} counts={counts} onPick={pick} />}
         {tzFailed && <p className="muted small">{t('tzameretFailed')}</p>}
         {/* An empty Open Food Facts answer hides the section: the other sources already show what was found. */}
@@ -295,7 +274,6 @@ export function SearchTab({
           tzFound.term === tzTerm &&
           !historyRows.length &&
           !mineRows.length &&
-          !localRows.length &&
           !tzShown.length &&
           !onlineShown.length && <p className="muted small">{t('noResults')}</p>}
       </div>

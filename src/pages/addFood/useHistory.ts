@@ -1,7 +1,6 @@
 import { useMemo, useState } from 'react'
 import { useStore } from '../../store'
-import { matchesFood } from '../../lib/foods'
-import { foodHistory, historyKey, type HiddenHistory, type HistoryFood } from '../../lib/history'
+import { foodHistory, historyKey, matchesFood, type HiddenHistory, type HistoryFood } from '../../lib/history'
 import type { Meal } from '../../types'
 
 const MAX_HISTORY = 20

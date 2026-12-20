@@ -5,6 +5,20 @@ export type HistoryFood = FoodEntry & { count: number }
 /** Hidden rows: history key → when it was hidden. A row comes back once the food is logged again after that. */
 export type HiddenHistory = Record<string, number>
 
+const norm = (s: string) =>
+  s
+    .toLowerCase()
+    .replace(/["'׳״]/g, '')
+    .trim()
+
+/** Whether every word of the search appears in the name; an empty search matches everything. */
+export function matchesFood(name: string, q: string) {
+  const hay = norm(name)
+  return norm(q)
+    .split(/\s+/)
+    .every((w) => hay.includes(w))
+}
+
 export const historyKey = (e: Pick<FoodEntry, 'name'>) => e.name.trim().toLowerCase()
 
 /**

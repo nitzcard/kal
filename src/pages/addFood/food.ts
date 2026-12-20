@@ -2,7 +2,6 @@ import { MAX_PACKAGE_G } from '../../lib/guards'
 import { gramsIn } from '../../lib/history'
 import { countedIn, countedText, unitForms } from '../../lib/countedAmount'
 import type { WantedAmount } from '../../lib/amountQuery'
-import { builtIn } from '../../lib/foods'
 import { scaleMacros } from '../../lib/macros'
 import type { PageFood } from '../../lib/pageFood'
 import type { TzPortion } from '../../lib/tzameret'
@@ -108,7 +107,7 @@ export function amountStep(food: NewFood & { id?: string }, want?: WantedAmount)
     const portion =
       unit && unit.count > 0 ? { label: unit.one, grams: Math.round((grams / unit.count) * 10) / 10 } : null
     return {
-      food: { ...row, tzCode: builtIn(food.name)?.tzCode, ...(portion ? { portions: [portion] } : {}) },
+      food: { ...row, ...(portion ? { portions: [portion] } : {}) },
       ...(want ? { want } : {}),
     }
   }
