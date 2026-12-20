@@ -1,7 +1,7 @@
 import { MAX_PACKAGE_G } from '../../lib/guards'
 import { gramsIn } from '../../lib/history'
 import { countedIn, countedText, unitForms } from '../../lib/countedAmount'
-import type { WantedAmount } from '../../lib/amountQuery'
+import { isUnitLabel, type WantedAmount } from '../../lib/amountQuery'
 import { scaleMacros } from '../../lib/macros'
 import type { PageFood } from '../../lib/pageFood'
 import type { TzPortion } from '../../lib/tzameret'
@@ -111,8 +111,15 @@ export function amountStep(food: NewFood & { id?: string }, want?: WantedAmount)
       ...(want ? { want } : {}),
     }
   }
-  // A bare number, a slice or a piece typed in search is a count of the unit; grams or spoons can't be counted in it.
-  const typed = want && (want.unit === null || want.unit === 'slice' || want.unit === 'piece') ? want.count : undefined
+  // A bare number, a slice or a piece typed in search is a count of the unit, and so is a spoon, cup or handful the food
+  // was logged in ("2 כפות" on "4 כפות גדושות"); grams can't be counted in it.
+  const counts =
+    want &&
+    (want.unit === null ||
+      want.unit === 'slice' ||
+      want.unit === 'piece' ||
+      (want.unit !== 'g' && !!unit && isUnitLabel(want.unit, unit.one)))
+  const typed = counts ? want.count : undefined
   const values = unit ? scaleMacros(food, 1 / unit.count) : food
   return {
     counted: {

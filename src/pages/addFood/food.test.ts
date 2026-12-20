@@ -84,6 +84,13 @@ describe('amountStep', () => {
     const want = { count: 2, unit: 'slice' as const }
     expect(amountStep({ ...challah, amount: '3 פרוסות' }, want)).toMatchObject({ counted: { start: 2 } })
   })
+  it('counts a spoon typed in search in the spoons the food was logged in', () => {
+    const step = amountStep({ ...challah, amount: '4 כפות גדושות' }, { count: 2, unit: 'tbsp' })
+    expect(step).toMatchObject({ counted: { start: 2, unit: { one: 'כף גדושה' } } })
+    expect(amountStep({ ...challah, amount: '3 פרוסות' }, { count: 2, unit: 'tbsp' })).toMatchObject({
+      counted: { start: 3 },
+    })
+  })
   it('offers a weighed unit as a portion of the food per 100 g', () => {
     const step = amountStep({ ...challah, amount: '3 פרוסות (90 g)' })
     expect(step).toMatchObject({ food: { serving: 90, portions: [{ label: 'פרוסה', grams: 30 }] } })

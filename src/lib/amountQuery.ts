@@ -112,6 +112,9 @@ const PORTION_WORD: Record<Portioned, RegExp> = {
   handful: /^(?:חופן|handful)$/iu,
 }
 
+/** Whether a portion's name is that unit's ("כף גדושה" is a tbsp), to count the typed amount in the food's own unit. */
+export const isUnitLabel = (unit: Exclude<AmountUnit, 'g'>, label: string) => PORTION_WORD[unit].test(label)
+
 /** Large bare numbers are grams ("200 אורז"), small ones a count of the food's portion ("2 ביצים"). */
 const BARE_GRAMS_FROM = 10
 
