@@ -33,21 +33,79 @@
 .input {
   position: sticky;
   bottom: var(--ask-input-bottom, 0px); /* the Ask page lifts it above the floating nav */
-  display: flex;
-  align-items: flex-end;
-  gap: 6px;
   padding-block: 8px;
   background: var(--ask-input-bg, var(--surface));
 }
-.input > :first-child {
-  flex: 1;
+/* One rounded box: the question on top, the provider/model and tools chips and Send in a row under it. */
+.composer {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+}
+.composer:focus-within {
+  border-color: var(--accent);
 }
 /* One line to start, grows with Shift+Enter or wrapping up to 5 lines, then scrolls. */
 .box textarea {
   field-sizing: content;
-  min-height: 46px;
-  max-height: calc(5lh + 23px);
+  min-height: 40px;
+  max-height: calc(5lh + 17px);
   overflow-y: auto;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  outline: none;
+}
+.bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 6px 6px;
+  min-width: 0;
+}
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  max-width: 45%;
+  height: 30px;
+  padding: 0 10px;
+  border: 1px solid var(--border);
+  border-radius: 15px;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.8rem;
+  cursor: pointer;
+  outline: none;
+}
+.chip[data-selected] {
+  border-color: transparent;
+  background: var(--accent);
+  color: var(--accent-text);
+}
+.chip[data-hovered]:not([data-selected]) {
+  color: var(--text);
+}
+.chip[data-focus-visible] {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.chipWarn {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+.chipText {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+/* Send ends the row, on the right in both languages, for the right thumb. */
+.send {
+  margin-inline-start: auto;
 }
 
 .note {

@@ -30,7 +30,7 @@ test('Ask about the day: the input rests on the keyboard, no padding under it', 
   const height = await openKeyboard(page, box)
   await expect(async () => {
     expect(await bottomOf(sheet)).toBeCloseTo(height, 0)
-    expect(height - (await bottomOf(box))).toBeLessThanOrEqual(20)
+    expect(height - (await bottomOf(box.locator('xpath=ancestor::form')))).toBeLessThanOrEqual(20)
   }).toPass()
   await expect(sheet.getByText(ANSWER)).toBeInViewport()
 })

@@ -1,12 +1,15 @@
 import { useEffect, useRef, useState } from 'react'
-import { Form } from 'react-aria-components'
-import { useStore } from '../store'
+import { Form, ToggleButton } from 'react-aria-components'
+import { DEFAULT_MODELS, useStore } from '../store'
 import { useT } from '../lib/i18n'
 import { askAi, askSystemPrompt, type Agent, type ChatMessage } from '../lib/ai/chat'
 import { aiErrorMessage } from '../lib/aiErrors'
 import type { DictKey } from '../lib/i18n'
+import { hasKey } from '../lib/ai/core'
+import { AiSettings } from './AiSettings'
 import { TextField } from './Field'
 import { Button } from './Button'
+import { Sheet } from './Sheet'
 import { Icon } from './ui'
 import s from './AskSheet.module.css'
 
@@ -46,6 +49,7 @@ export function Chat({
   question,
   data,
   agent,
+  goSettings,
 }: {
   /** Asked once on open; omit for an open chat that waits for the person's own question. */
   question?: string
@@ -53,6 +57,8 @@ export function Chat({
   data?: () => unknown
   /** Tools the model calls to look things up and change the diary, with the prompt that tells it how. */
   agent?: { system: () => string; tools: Agent['tools']; run: Agent['run'] }
+  /** Adds a shortcut to Settings in the provider sheet (the Ask page). */
+  goSettings?: () => void
 }) {
   const { t, lang } = useT()
   const settings = useStore((st) => st.settings)
@@ -64,13 +70,23 @@ export function Chat({
   const [error, setError] = useState('')
   /** Set when an answer is slow to start, so the wait doesn't look like a hang. */
   const [slow, setSlow] = useState(false)
-  const system = useRef<string | null>(null)
+  /** The tools toggle in the input: off, the model only talks and can't read or change the diary. Kept for this chat. */
+  const [toolsOn, setToolsOn] = useState(true)
+  const [config, setConfig] = useState(false)
+  /** The instructions, built once per mode (with tools, without) so the diary summary is the one from when it opened. */
+  const system = useRef<{ tools?: string; plain?: string }>({})
   const end = useRef<HTMLDivElement>(null)
 
   const send = async (text: string, history: ChatMessage[]) => {
     const q = text.trim()
     if (!q) return
-    system.current ??= agent ? agent.system() : askSystemPrompt(lang, data?.())
+    const live = agent && toolsOn ? agent : undefined
+    const prompt = live
+      ? (system.current.tools ??= live.system())
+      : (system.current.plain ??= askSystemPrompt(
+          lang,
+          data?.() ?? { note: 'Tools are off: the diary is not available in this chat.' },
+        ))
     const next: ChatMessage[] = [...history, { role: 'user', text: q }]
     setItems((it) => [...it, { role: 'user', text: q }])
     setDraft('')
@@ -79,14 +95,14 @@ export function Chat({
     try {
       const answer = await askAi(
         settings,
-        system.current,
+        prompt,
         next,
-        agent
+        live
           ? {
-              tools: agent.tools,
+              tools: live.tools,
               run: async (name, args) => {
-                const r = await agent.run(name, args)
-                const write = agent.tools.find((x) => x.name === name)?.write === true
+                const r = await live.run(name, args)
+                const write = live.tools.find((x) => x.name === name)?.write === true
                 setItems((it) => [...it, { tool: write ? 'write' : 'read', name, detail: callDetail(args) }])
                 return r
               },
@@ -175,7 +191,7 @@ export function Chat({
   return (
     <div className={s.chat}>
       <div className={`${s.log} selectable`} aria-live="polite">
-        {agent && <p className={`${s.note} muted small`}>{t('askIntro')}</p>}
+        {agent && toolsOn && <p className={`${s.note} muted small`}>{t('askIntro')}</p>}
         {items.map((m, i) =>
           'tool' in m ? (
             <p key={i} className={`${s.note} muted small`}>
@@ -207,33 +223,79 @@ export function Chat({
           submit()
         }}
       >
-        <TextField
-          label={t('askLabel')}
-          hideLabel
-          value={draft}
-          onChange={setDraft}
-          placeholder={t('askPlaceholder')}
-          rows={1}
-          className={s.box}
-          enterKeyHint="send"
-          // Enter sends; Shift+Enter starts a new line (the box grows with it). Not while an IME is composing a word.
-          onKeyDown={(e) => {
-            if (e.key !== 'Enter' || e.shiftKey || e.nativeEvent.isComposing) return
-            e.preventDefault()
-            submit()
-          }}
-        />
-        {/* Keeps the focus (and a phone's keyboard) in the field, so the layout doesn't jump under the finger. */}
-        <Button
-          type="submit"
-          className="icon-btn"
-          preventFocusOnPress
-          isDisabled={busy || !draft.trim()}
-          aria-label={t('askSend')}
-        >
-          <Icon name="next" />
-        </Button>
+        <div className={s.composer}>
+          <TextField
+            label={t('askLabel')}
+            hideLabel
+            value={draft}
+            onChange={setDraft}
+            placeholder={t('askPlaceholder')}
+            rows={1}
+            className={s.box}
+            enterKeyHint="send"
+            // Enter sends; Shift+Enter starts a new line (the box grows with it). Not while an IME is composing a word.
+            onKeyDown={(e) => {
+              if (e.key !== 'Enter' || e.shiftKey || e.nativeEvent.isComposing) return
+              e.preventDefault()
+              submit()
+            }}
+          />
+          {/* Provider, model and tools live in the input, like other chat apps. */}
+          <div className={s.bar}>
+            <Button
+              className={`${s.chip} ${hasKey(settings) ? '' : s.chipWarn}`}
+              preventFocusOnPress
+              onPress={() => setConfig(true)}
+              aria-label={t('askKey')}
+            >
+              <Icon name="gear" size={16} />
+              <span className={s.chipText} dir="ltr">
+                {settings.provider === 'free'
+                  ? t('askChipFree')
+                  : settings.models[settings.provider] || DEFAULT_MODELS[settings.provider]}
+              </span>
+            </Button>
+            {agent && (
+              <ToggleButton
+                className={s.chip}
+                isSelected={toolsOn}
+                onChange={setToolsOn}
+                preventFocusOnPress
+                aria-label={t('askToolsToggle')}
+              >
+                <Icon name="sparkles" size={16} />
+                <span className={s.chipText}>{t('askToolsChip')}</span>
+              </ToggleButton>
+            )}
+            {/* Keeps the focus (and a phone's keyboard) in the field, so the layout doesn't jump under the finger. */}
+            <Button
+              type="submit"
+              className={`icon-btn ${s.send}`}
+              preventFocusOnPress
+              isDisabled={busy || !draft.trim()}
+              aria-label={t('askSend')}
+            >
+              <Icon name="next" />
+            </Button>
+          </div>
+        </div>
       </Form>
+      <Sheet open={config} onClose={() => setConfig(false)} title={t('askKey')}>
+        <div className="form">
+          <AiSettings />
+          {goSettings && (
+            <Button
+              className="btn soft"
+              onPress={() => {
+                setConfig(false)
+                goSettings()
+              }}
+            >
+              {t('askOpenSettings')}
+            </Button>
+          )}
+        </div>
+      </Sheet>
       {/* Below the input: scrolling it into view shows the newest line above the input, never under it. */}
       <div ref={end} className={s.end} />
     </div>

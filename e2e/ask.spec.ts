@@ -28,9 +28,10 @@ test('on a phone the keyboard hides the nav and the input rests on it', async ({
   const size = page.viewportSize()!
   await page.setViewportSize({ width: size.width, height: Math.round(size.height * 0.55) })
   await expect(nav).toBeHidden()
-  const bottom = await box.evaluate((el) => el.getBoundingClientRect().bottom)
+  // The whole question box counts: the textarea with the provider and tools chips under it.
+  const bottom = await box.evaluate((el) => el.closest('form')!.getBoundingClientRect().bottom)
   expect(bottom).toBeGreaterThan(size.height * 0.55 - 40)
-  expect(bottom).toBeLessThanOrEqual(size.height * 0.55)
+  expect(bottom).toBeLessThanOrEqual(Math.round(size.height * 0.55))
   await box.blur()
   await page.setViewportSize(size)
   await expect(nav).toBeVisible()
