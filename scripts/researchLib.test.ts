@@ -120,6 +120,7 @@ describe('quality', () => {
     expect(kept).toMatchObject({ design: 'meta', n: 1863, studies: 49, topics: ['nutrition', 'training'] })
     expect(evaluate(small!, ['training'], '2026-12-05')).toBeNull()
     expect(evaluate(article({ title: 'Study protocol for a trial' }), ['physio'], '2026-12-05')).toBeNull()
+    expect(evaluate(article({ title: 'Abstract Supplement: Dementia Care.' }), ['nutrition'], '2026-12-05')).toBeNull()
     expect(evaluate(article({ pubTypes: ['Journal Article'] }), ['physio'], '2026-12-05')).toBeNull()
     for (const title of [
       'A pilot randomized trial of squats',

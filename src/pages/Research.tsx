@@ -149,7 +149,10 @@ function Studies({ pmid }: { pmid: string | null }) {
 
   const reload = () => {
     fetchResearch()
-      .then(setData)
+      .then((d) => {
+        setData(d)
+        setFailed(false)
+      })
       .catch(() => setFailed(true))
   }
   const poll = useEffectEvent(reload)
@@ -267,16 +270,14 @@ function Studies({ pmid }: { pmid: string | null }) {
         </Link>
       )}
 
-      {failed ? (
+      {failed && !data ? (
         <section className="card form" role="alert">
           <p>{t('researchError')}</p>
           <Button
             className="btn primary"
             onPress={() => {
               setFailed(false)
-              fetchResearch()
-                .then(setData)
-                .catch(() => setFailed(true))
+              reload()
             }}
           >
             {t('retry')}

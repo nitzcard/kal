@@ -96,7 +96,19 @@ export async function readEnvelope<T>(res: Response, schema: z.ZodMiniType<T>): 
 export const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
 // Models that accept server-side refusal fallbacks.
-export const FALLBACK_MODELS = new Set(['claude-opus-5-5', 'claude-sonnet-5-5', 'claude-fable-5-2'])
+export const FALLBACK_MODELS = new Set([
+  'claude-opus-5-6',
+  'claude-opus-5-5',
+  'claude-opus-5',
+  'claude-sonnet-5-6',
+  'claude-sonnet-5-5',
+  'claude-fable-5-2',
+  'claude-fable-5-1',
+])
+
+/** Older Claude models refuse a request that sets `effort`. */
+export const takesEffort = (model: string) =>
+  !/^claude-(?:3|haiku-4|sonnet-4-5|sonnet-4-2|sonnet-4-0|opus-4-1|opus-4-2|opus-4-0)/.test(model)
 
 export function hasKey(s: Settings) {
   return s.provider === 'free' || !!s.keys[s.provider]?.trim()

@@ -3,14 +3,18 @@
  * password or remove an account with `npm run user`.
  *
  * A successful sign-in sets an HttpOnly session cookie holding a random token; the database keeps only its SHA-256.
- * Failed sign-ins are counted per username, and after too many in a short window that username is locked for a while.
+ * Failed sign-ins are counted per username from one address, and (with a higher limit) per username from anywhere. Too
+ * many in a short window lock sign-in for a while, so a stranger's few wrong guesses don't lock out the account's owner.
  */
 import { DUMMY_HASH, hashPassword, MIN_PASSWORD_LENGTH, USERNAME_PATTERN, verifyPassword } from './password'
 
 const SESSION_COOKIE = 'kal_session'
 const SESSION_DAYS = 180
 const DAY_MS = 24 * 60 * 60 * 1000
+/** Wrong passwords for one username from one address. */
 export const MAX_FAILURES = 10
+/** Wrong passwords for one username from all addresses together. */
+export const MAX_USERNAME_FAILURES = 50
 export const FAILURE_WINDOW_MS = 15 * 60 * 1000
 /** Accounts one address may create per window. */
 const MAX_IP_SIGNUPS = 5
@@ -68,11 +72,17 @@ export async function login(
   now = Date.now(),
 ): Promise<LoginResult> {
   const username = usernameInput.trim().toLowerCase()
-  const failures = await db
-    .prepare('SELECT count(*) AS n FROM login_failures WHERE username = ?1 AND at > ?2')
-    .bind(username, now - FAILURE_WINDOW_MS)
-    .first<{ n: number }>()
-  if ((failures?.n ?? 0) >= MAX_FAILURES) return { ok: false, reason: 'locked' }
+  // No account can have such a name; not counting it keeps it from posing as another key (`signup:…`).
+  if (username.includes(':')) return { ok: false, reason: 'invalid' }
+  const ip = clientIp(req)
+  // What a wrong password counts against, and how many are allowed.
+  const counted: [key: string, max: number][] = ip
+    ? [
+        [`login:${ip}:${username}`, MAX_FAILURES],
+        [username, MAX_USERNAME_FAILURES],
+      ]
+    : [[username, MAX_FAILURES]]
+  for (const [key, max] of counted) if ((await marks(db, key, now)) >= max) return { ok: false, reason: 'locked' }
 
   const user = await db
     .prepare('SELECT password_hash FROM users WHERE username = ?1')
@@ -81,7 +91,7 @@ export async function login(
   const valid = await verifyPassword(password, user?.password_hash ?? DUMMY_HASH)
   if (!user || !valid) {
     await db.batch([
-      db.prepare('INSERT INTO login_failures (username, at) VALUES (?1, ?2)').bind(username, now),
+      ...counted.map(([key]) => db.prepare('INSERT INTO login_failures (username, at) VALUES (?1, ?2)').bind(key, now)),
       db.prepare('DELETE FROM login_failures WHERE at <= ?1').bind(now - FAILURE_WINDOW_MS),
     ])
     return { ok: false, reason: 'invalid' }
@@ -93,12 +103,15 @@ export async function login(
 /** Creates a session for `username`; returns the Set-Cookie header that carries it. */
 async function startSession(req: Request, db: D1Database, username: string, now: number): Promise<string> {
   const token = hex(crypto.getRandomValues(new Uint8Array(32)))
+  const ip = clientIp(req)
   await db.batch([
     db
       .prepare('INSERT INTO sessions (token_hash, username, expires_at) VALUES (?1, ?2, ?3)')
       .bind(await sha256(token), username, now + SESSION_DAYS * DAY_MS),
     db.prepare('DELETE FROM sessions WHERE expires_at <= ?1').bind(now),
-    db.prepare('DELETE FROM login_failures WHERE username = ?1').bind(username),
+    db
+      .prepare('DELETE FROM login_failures WHERE username IN (?1, ?2)')
+      .bind(username, ip ? `login:${ip}:${username}` : username),
   ])
   return sessionCookie(req, token, SESSION_DAYS * 24 * 60 * 60)
 }

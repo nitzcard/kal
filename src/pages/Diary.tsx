@@ -57,6 +57,9 @@ export default function Diary({
   const goTo = (next: string) => {
     const target = next > today ? today : next
     if (target === date) return
+    // The day's body is replaced: leave its field first, so a weight still being typed is saved to its own day.
+    const field = document.activeElement
+    if (field instanceof HTMLElement && field.closest('.day-body')) field.blur()
     setDir(target > date ? 1 : -1)
     setDate(target)
   }

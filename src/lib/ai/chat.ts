@@ -12,6 +12,7 @@ import {
   optText,
   readEnvelope,
   REQUEST_TIMEOUT_MS,
+  takesEffort,
   type GeminiPart,
   FREE_AI_URL,
   VERCEL_AI_URL,
@@ -160,17 +161,20 @@ const anthropicChat = async (
       onText('')
       const stream = client.beta.messages.stream({
         model,
-        max_tokens: 4000,
+        // The model's thinking counts too, so a low limit could end the turn before any answer.
+        max_tokens: 16000,
         system,
         messages: convo,
-        output_config: { effort: 'low' },
-        ...(agent && round < MAX_ROUNDS
+        ...(takesEffort(model) ? { output_config: { effort: 'low' as const } } : {}),
+        ...(agent
           ? {
               tools: agent.tools.map((t) => ({
                 name: t.name,
                 description: t.description,
                 input_schema: { type: 'object' as const, ...t.inputSchema },
               })),
+              // The last round answers without tools. They stay listed: taking them away mid-answer is refused.
+              ...(round < MAX_ROUNDS ? {} : { tool_choice: { type: 'none' as const } }),
             }
           : {}),
         ...(FALLBACK_MODELS.has(model)
@@ -180,7 +184,8 @@ const anthropicChat = async (
       stream.on('text', (_delta, soFar) => onText(soFar))
       const response = await stream.finalMessage()
       if (response.stop_reason === 'refusal') throw new AiError('refusal')
-      const calls = response.content.filter((b) => b.type === 'tool_use')
+      // A call in a turn that was cut off may be half written, so it isn't run.
+      const calls = response.stop_reason === 'tool_use' ? response.content.filter((b) => b.type === 'tool_use') : []
       if (!agent || !calls.length || round >= MAX_ROUNDS) {
         return response.content.flatMap((b) => (b.type === 'text' ? [b.text] : [])).join('')
       }

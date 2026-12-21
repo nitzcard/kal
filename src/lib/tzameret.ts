@@ -42,14 +42,16 @@ const str = (v: unknown) => (typeof v === 'string' ? v.trim() : '')
 /** A value the record leaves empty (null or ""), as opposed to a real 0. */
 const given = (v: unknown) => (v === null || v === undefined || v === '' ? undefined : num(v))
 
-/** Map a raw (untrusted) record; null when it lacks a name or energy. */
+/** Map a raw (untrusted) record; null when it lacks a name or energy (a listed 0, as in water, counts). */
 export function mapFood(r: unknown, lang: string): TzFood | null {
   if (!isRecord(r)) return null
   const he = str(r.shmmitzrach)
   const en = str(r.english_name)
   const name = (lang === 'he' ? he || en : en || he).replace(/\s+/g, ' ')
   const kcal = num(r.food_energy)
-  if (!name || !kcal) return null
+  // An empty record can carry a 0 too: with macros it isn't a real one.
+  const zero = given(r.food_energy) === 0 && num(r.protein) + num(r.carbohydrates) + num(r.total_fat) < 1
+  if (!name || !(kcal > 0 || zero)) return null
   return {
     id: String(num(r.Code) || name),
     name,

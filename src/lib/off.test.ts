@@ -32,6 +32,13 @@ describe('mapProduct', () => {
     })
   })
 
+  it('keeps a product that lists 0 calories, but not one with no energy or a 0 beside real macros', () => {
+    const p = (nutriments: object) => mapProduct({ product_name: 'Cola zero', nutriments }, 'en')
+    expect(p({ 'energy-kcal_100g': 0, carbohydrates_100g: 0 })?.kcal).toBe(0)
+    expect(p({})).toBeNull()
+    expect(p({ 'energy-kcal_100g': 0, carbohydrates_100g: 30 })).toBeNull()
+  })
+
   it('converts kJ when kcal is missing and prefers the Hebrew name', () => {
     const p = mapProduct({ product_name: 'Bamba', product_name_he: 'במבה', nutriments: { energy_100g: 2092 } }, 'he')
     expect(p?.name).toBe('במבה')
@@ -87,6 +94,13 @@ describe('searchOff', () => {
     })
     const rows = await searchOff('מקרל השף המהיר', 'he')
     expect(rows.map((r) => r.id)).toEqual(['7290109847689'])
+  })
+
+  it('a barcode it does not know is no result, a failing service is an error', async () => {
+    const spy = vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(new Response(null, { status: 404 }))
+    expect(await searchOff('7290000000001', 'en')).toEqual([])
+    spy.mockResolvedValueOnce(new Response(null, { status: 503 }))
+    await expect(searchOff('7290000000001', 'en')).rejects.toThrow('503')
   })
 
   it('looks up barcodes directly', async () => {

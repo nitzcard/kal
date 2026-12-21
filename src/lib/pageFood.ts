@@ -3,6 +3,7 @@
  * First schema.org `NutritionInformation` in JSON-LD; else the label text ("Energy 250 kcal", "חלבונים 12 גרם").
  */
 import { isRecord } from './guards'
+import { firstNumber, NUMBER, toNumber } from './number'
 
 interface PageNutrition {
   kcal: number
@@ -48,14 +49,6 @@ export function htmlToText(html: string): string {
     .trim()
 }
 
-/** A number like "12", "12.5" or "12,5" at the start of a value ("12 g", "250 kcal"); NaN when there is none. */
-const leadingNumber = (v: unknown) => {
-  if (typeof v === 'number') return v
-  if (typeof v !== 'string') return NaN
-  const m = v.match(/-?\d+(?:[.,]\d+)?/)
-  return m ? Number(m[0].replace(',', '.')) : NaN
-}
-
 const meta = (html: string, prop: string) =>
   html
     .match(new RegExp(`<meta[^>]+(?:property|name)=["']${prop}["'][^>]*>`, 'i'))?.[0]
@@ -94,18 +87,33 @@ function jsonLd(html: string): Record<string, unknown>[] {
   return out
 }
 
+const KJ_PER_KCAL = 4.184
+const KCAL = new RegExp(String.raw`(${NUMBER})\s*(?:kcal|ק"ק|קק"ל|קלוריות|cal(?:ories)?\b)`, 'iu')
+const KJ = new RegExp(String.raw`(${NUMBER})\s*(?:kj|kilojoules?|קילו\s*ג'?ול)`, 'iu')
+/** A serving's weight: the number right before the unit, so "1 cup (240 g)" is 240. */
+const SERVING_G = new RegExp(String.raw`(${NUMBER})\s*(?:grams?|gr|g|ml|גרם|ג|מ"ל)(?!\p{L})`, 'iu')
+
+/** Energy written with its unit, in kcal: a kcal number wins, kJ alone is converted; NaN when neither is there. */
+function unitEnergy(text: string) {
+  const kcal = KCAL.exec(text)?.[1]
+  if (kcal) return toNumber(kcal)
+  const kj = KJ.exec(text)?.[1]
+  return kj ? Math.round(toNumber(kj) / KJ_PER_KCAL) : NaN
+}
+
 function fromJsonLd(html: string): { name?: string; nutrition: PageNutrition | null } {
   for (const o of jsonLd(html)) {
     const n = o.nutrition
     if (!isRecord(n)) continue
-    const kcal = leadingNumber(n.calories)
+    const marked = typeof n.calories === 'string' ? unitEnergy(n.calories) : NaN
+    const kcal = Number.isFinite(marked) ? marked : firstNumber(n.calories)
     if (!Number.isFinite(kcal)) continue
     const val = (k: string) => {
-      const x = leadingNumber(n[k])
+      const x = firstNumber(n[k])
       return Number.isFinite(x) ? x : 0
     }
     const size = typeof n.servingSize === 'string' ? n.servingSize : ''
-    const grams = /\d\s*(g|gr|gram|ml|גרם|ג|מ"ל)\b/i.test(size) ? leadingNumber(size) : NaN
+    const grams = toNumber(SERVING_G.exec(size)?.[1] ?? '')
     const per100 = grams === 100
     return {
       name: typeof o.name === 'string' ? o.name : undefined,
@@ -123,15 +131,14 @@ function fromJsonLd(html: string): { name?: string; nutrition: PageNutrition | n
   return { nutrition: null }
 }
 
-const NUM = String.raw`(\d+(?:[.,]\d+)?)`
 /** Between a label and its value: no digits, at most a short run of words ("(g)", "ל-100 גרם" is caught separately). */
 const GAP = String.raw`[^\d]{0,30}?`
 
 /** The first value after any of these labels, skipping "of which" rows by matching the main label first. */
 function labelValue(text: string, labels: string[]) {
   for (const label of labels) {
-    const m = text.match(new RegExp(`(?:^|[^\\p{L}])(?:${label})${GAP}${NUM}`, 'iu'))
-    if (m?.[1]) return Number(m[1].replace(',', '.'))
+    const m = text.match(new RegExp(`(?:^|[^\\p{L}])(?:${label})${GAP}(${NUMBER})`, 'iu'))
+    if (m?.[1]) return toNumber(m[1])
   }
   return NaN
 }
@@ -139,10 +146,8 @@ function labelValue(text: string, labels: string[]) {
 /** Energy in kcal: a number marked kcal/קלוריות wins; kJ alone is converted. */
 function energy(text: string) {
   const near = text.match(new RegExp(`(?:אנרגיה|קלוריות|energy|calories)[^\\n]{0,80}`, 'iu'))?.[0] ?? ''
-  const kcal = near.match(new RegExp(`${NUM}\\s*(?:kcal|ק"ק|קק"ל|קלוריות|cal\\b)`, 'iu'))?.[1]
-  if (kcal) return Number(kcal.replace(',', '.'))
-  const kj = near.match(new RegExp(`${NUM}\\s*(?:kj|קילו\\s*ג'?ול)`, 'iu'))?.[1]
-  if (kj) return Math.round(Number(kj.replace(',', '.')) / 4.184)
+  const marked = unitEnergy(near)
+  if (Number.isFinite(marked)) return marked
   return labelValue(text, ['אנרגיה', 'קלוריות', 'energy', 'calories'])
 }
 

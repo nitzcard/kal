@@ -140,7 +140,13 @@ export async function handleMcp(req: Request, env: { DB: D1Database }, pathToken
   const body: unknown = await req.json().catch(() => undefined)
   if (body === undefined) return json(fail(null, -32700, 'Parse error'), 400)
   if (Array.isArray(body)) {
-    const out = (await Promise.all(body.map((m) => answer(env, access, m)))).filter((x) => x !== null)
+    if (body.length === 0) return json(fail(null, -32600, 'Invalid request'), 400)
+    // One after the other, in the order sent: a change may build on the one before it.
+    const out: unknown[] = []
+    for (const m of body) {
+      const r = await answer(env, access, m)
+      if (r) out.push(r)
+    }
     return out.length ? json(out) : new Response(null, { status: 202 })
   }
   const out = await answer(env, access, body)

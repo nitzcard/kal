@@ -16,7 +16,7 @@ export function publicUrl(raw: string): URL | null {
   } catch {
     return null
   }
-  const host = u.hostname.toLowerCase()
+  const host = u.hostname.toLowerCase().replace(/\.$/, '') // "localhost." is localhost
   if (!/^https?:$/.test(u.protocol) || u.port || u.username || u.password) return null
   if (!host.includes('.') || /^[\d.]+$/.test(host) || host.startsWith('[')) return null
   if (/(^|\.)(localhost|local|internal|lan|home\.arpa)$/.test(host)) return null
@@ -61,11 +61,15 @@ export async function readPage(url: URL) {
   const reader = res.body.getReader()
   const chunks: Uint8Array[] = []
   let size = 0
-  while (size < MAX_PAGE_BYTES) {
-    const { done, value } = await reader.read()
-    if (done) break
-    chunks.push(value)
-    size += value.byteLength
+  try {
+    while (size < MAX_PAGE_BYTES) {
+      const { done, value } = await reader.read()
+      if (done) break
+      chunks.push(value)
+      size += value.byteLength
+    }
+  } catch {
+    return null // cut off or timed out half way
   }
   void reader.cancel().catch(() => {})
   const html = decodePage(new Uint8Array(await new Blob(chunks).arrayBuffer()), res.headers.get('Content-Type'))

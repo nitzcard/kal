@@ -127,6 +127,10 @@ svg,
 a {
   -webkit-user-drag: none;
 }
+/* Plain links take the app's colour, not the browser's blue (unreadable in dark mode). Anything with a class wins. */
+:where(a) {
+  color: var(--accent);
+}
 html,
 body {
   height: 100%;
@@ -256,7 +260,7 @@ p {
   max-width: 480px;
   margin-inline: auto;
   border-radius: var(--radius-lg);
-  background: color-mix(in srgb, var(--surface) 88%, transparent);
+  background: color-mix(in srgb, var(--surface) 97%, transparent);
   border: 1px solid var(--border);
   backdrop-filter: blur(16px) saturate(1.4);
   -webkit-backdrop-filter: blur(16px) saturate(1.4);
@@ -834,7 +838,7 @@ textarea:focus {
   padding: 14px 14px 8px;
 }
 /* The whole title row is the tap target for adding to the meal. */
-.meal-title {
+.meal > .meal-title {
   display: flex;
   align-items: center;
   gap: 2px;
@@ -1555,7 +1559,7 @@ textarea::placeholder {
 }
 
 .stats-row {
-  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(92px, 1fr));
 }
 .collecting {
   display: flex;

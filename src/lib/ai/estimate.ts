@@ -3,6 +3,7 @@ import type Anthropic from '@anthropic-ai/sdk'
 import { z } from 'zod/mini'
 import type { EstimatedItem, Lang, Settings } from '../../types'
 import { round1 } from '../macros'
+import { firstNumber } from '../number'
 import {
   AiError,
   FALLBACK_MODELS,
@@ -13,6 +14,7 @@ import {
   REQUEST_TIMEOUT_MS,
   sleep,
   hasKey,
+  takesEffort,
   FREE_AI_URL,
   VERCEL_AI_URL,
 } from './core'
@@ -76,11 +78,11 @@ This is a re-check of foods already logged in the diary. The message is a number
 - Estimate the nutrition of that exact portion as carefully as you can.`
 }
 
-/** Lenient number: models sometimes return "12.5" or "~120"; anything unusable becomes 0. */
+/** Lenient number: models sometimes return "12.5", "~120" or "1,200 kcal"; anything unusable becomes 0. */
 const looseNum = z.pipe(
   z.optional(z.unknown()),
   z.transform((v) => {
-    const n = typeof v === 'number' ? v : parseFloat(String(v).replace(/[^\d.]/g, ''))
+    const n = firstNumber(v)
     return Number.isFinite(n) && n >= 0 ? n : 0
   }),
 )
@@ -153,10 +155,15 @@ async function estimateAnthropic(s: Settings, description: string, image?: AiIma
       max_tokens: 16000,
       system,
       messages: [{ role: 'user', content }],
-      output_config: { effort: 'medium', format: { type: 'json_schema', schema: ITEM_SCHEMA } },
+      output_config: {
+        ...(takesEffort(model) ? { effort: 'medium' as const } : {}),
+        format: { type: 'json_schema', schema: ITEM_SCHEMA },
+      },
       ...(useFallback ? { betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default' as const } : {}),
     })
     if (response.stop_reason === 'refusal') throw new AiError('refusal')
+    // Newer models end this way when the answer never matched the schema: it may be cut off, so none of it is used.
+    if (String(response.stop_reason) === 'schema_enforcement_failed') throw new AiError('parse')
     const text = response.content.flatMap((b) => (b.type === 'text' ? [b.text] : [])).join('')
     return parseItems(text)
   } catch (e) {

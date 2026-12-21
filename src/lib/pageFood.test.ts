@@ -19,6 +19,14 @@ describe('extractPageFood', () => {
     expect(extractPageFood(html).nutrition).toMatchObject({ kcal: 420, protein: 20, basis: 'serving', grams: 350 })
   })
 
+  it.each([
+    ['"servingSize":"1 cup (240 g)","calories":"1,046 kJ"', { kcal: 250, basis: 'serving', grams: 240 }],
+    ['"servingSize":"100 גרם","calories":"1,046 kJ (250 kcal)"', { kcal: 250, basis: 'g100' }],
+  ])('reads units and thousands in JSON-LD: %s', (fields, expected) => {
+    const html = `<script type="application/ld+json">{"name":"X","nutrition":{${fields}}}</script>`
+    expect(extractPageFood(html).nutrition).toMatchObject(expected)
+  })
+
   it('reads a Hebrew nutrition table, skipping "of which" rows and a marketing line', () => {
     const html = `<html><head><meta property="og:title" content="קוטג' 5%, ערכים תזונתיים - FoodsDictionary"></head><body>
       <p>מעדן דל שומן ועשיר בחלבון</p>

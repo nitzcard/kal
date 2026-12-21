@@ -121,11 +121,11 @@ export const WRITE_TOOLS: readonly Tool[] = [
     description: 'Saves the body weight in kg for a date. A second weigh-in for the same date replaces the first.',
     inputSchema: {
       type: 'object',
-      properties: { date: DATE, kg: { type: 'number', minimum: 20, maximum: 500 } },
+      properties: { date: DATE, kg: { type: 'number', minimum: 20, maximum: 400 } },
       required: ['date', 'kg'],
       additionalProperties: false,
     },
-    args: z.object({ date: dateKey, kg: z.number().check(z.gte(20), z.lte(500)) }),
+    args: z.object({ date: dateKey, kg: z.number().check(z.gte(20), z.lte(400)) }),
     write: { destructive: true, idempotent: true },
     run: async (c, a) => {
       await c.ops.putWeight(a.date, a.kg)

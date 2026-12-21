@@ -3,6 +3,8 @@
  * The search looks for the food alone; the amount page then starts on that amount, turned into grams.
  */
 
+import { NUMBER, toNumber } from './number'
+
 export type AmountUnit = 'g' | 'tbsp' | 'tsp' | 'cup' | 'handful' | 'slice' | 'piece'
 
 export interface WantedAmount {
@@ -49,7 +51,9 @@ const WORD_COUNTS: Record<string, number> = {
 
 const FRACTIONS: Partial<Record<string, number>> = { '½': 0.5, '¼': 0.25, '¾': 0.75, '⅓': 1 / 3, '⅔': 2 / 3 }
 
-/** A number token: 2, 1.5, 1,5, 1/2, ½, 1½, or a counting word. */
+const ONLY_NUMBER = new RegExp(`^${NUMBER}$`)
+
+/** A number token: 2, 1.5, 1,5, 1,000, 1/2, ½, 1½, or a counting word. */
 function countOf(token: string) {
   const word = WORD_COUNTS[token.toLowerCase()]
   if (word) return word
@@ -57,7 +61,7 @@ function countOf(token: string) {
   if (mixed) return Number(mixed[1] || 0) + (FRACTIONS[mixed[2] ?? ''] ?? 0)
   const frac = /^(\d+)\/(\d+)$/.exec(token)
   if (frac) return Number(frac[2]) ? Number(frac[1]) / Number(frac[2]) : null
-  const num = /^\d+(?:[.,]\d+)?$/.test(token) ? Number(token.replace(',', '.')) : NaN
+  const num = ONLY_NUMBER.test(token) ? toNumber(token) : NaN
   return num > 0 ? num : null
 }
 

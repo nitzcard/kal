@@ -136,6 +136,7 @@ describe('tools', () => {
     expect(await run('delete_food', { id: 'nope' })).toMatchObject({ ok: false })
     expect(await run('delete_weight', { date: '2020-01-01' })).toMatchObject({ ok: false })
     expect(await run('log_weight', { date: '2026-12-02', kg: 5 })).toMatchObject({ ok: false })
+    expect(await run('log_weight', { date: '2026-12-02', kg: 450 })).toMatchObject({ ok: false })
     expect(
       await run('add_food', { date: 'x', meal: 'lunch', name: 'a', kcal: 1, protein: 1, carbs: 1, fat: 1 }),
     ).toMatchObject({

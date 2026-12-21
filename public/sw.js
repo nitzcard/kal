@@ -25,8 +25,12 @@ self.addEventListener('fetch', (e) => {
     e.respondWith(
       fetch(req)
         .then((res) => {
-          const copy = res.clone()
-          void caches.open(CACHE).then((c) => c.put('/', copy))
+          // Only the app's own page: not an error page, a file opened by its address, or a study's page (its own title).
+          const isApp = res.ok && (res.headers.get('content-type') || '').includes('text/html')
+          if (isApp && !/^\/research\/\d/.test(url.pathname)) {
+            const copy = res.clone()
+            void caches.open(CACHE).then((c) => c.put('/', copy))
+          }
           return res
         })
         .catch(() => caches.match('/')),

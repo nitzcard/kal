@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test'
 import type { FoodEntry, Meal } from '../types'
-import { foodHistory, historyKey } from './history'
+import { foodHistory, gramsIn, historyKey } from './history'
 
 const entry = (name: string, meal: Meal, createdAt: number): FoodEntry => ({
   id: `${createdAt}`,
@@ -14,6 +14,18 @@ const entry = (name: string, meal: Meal, createdAt: number): FoodEntry => ({
   fat: 1,
   source: 'db',
   createdAt,
+})
+
+describe('gramsIn', () => {
+  it.each([
+    ['250 g', 250],
+    ['1,5 g', 1.5],
+    ['1,250 גרם', 1250],
+    ['1 tub (250 g)', 250],
+    ['2 eggs', undefined],
+  ])('%s', (amount, grams) => {
+    expect(gramsIn(amount)).toBe(grams)
+  })
 })
 
 describe('foodHistory', () => {

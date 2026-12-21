@@ -18,7 +18,18 @@ describe('typicalPiece', () => {
     expect(typicalPiece(name)).toBe(grams)
   })
 
-  it.each(['שמן זית', 'חמאת בוטנים', 'Almond milk', 'Olive oil', 'אורז', 'משקה שקדים'])('%s is not counted', (name) => {
+  it.each([
+    'שמן זית',
+    'חמאת בוטנים',
+    'Almond milk',
+    'Olive oil',
+    'אורז',
+    'משקה שקדים',
+    'Grapefruit',
+    'שרימפס',
+    'שקדי מרק',
+    'סלט זיתים',
+  ])('%s is not counted', (name) => {
     expect(typicalPiece(name)).toBeNull()
   })
 })

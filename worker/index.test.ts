@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it, vi } from 'vite-plus/test'
-import { FAILURE_WINDOW_MS, login, MAX_FAILURES } from './auth'
+import { FAILURE_WINDOW_MS, login, MAX_FAILURES, MAX_USERNAME_FAILURES } from './auth'
 import { handleApi, type Env } from './index'
 import { publicUrl } from './page'
 import { hashPassword, verifyPassword } from './password'
@@ -148,6 +148,18 @@ describe('sign-in', () => {
     // Over HTTP a lockout is a 429; other usernames aren't affected.
     for (let i = 0; i < MAX_FAILURES; i++) await signIn(env, 'me', 'wrong')
     expect((await signIn(env)).res.status).toBe(429)
+  })
+
+  it("a stranger's wrong guesses lock their address, not the owner's", async () => {
+    const { env } = await server()
+    const from = (ip: string, password: string) =>
+      call(env, 'POST', '/api/login', { username: 'me', password }, { 'CF-Connecting-IP': ip })
+    for (let i = 0; i < MAX_FAILURES; i++) await from('9.9.9.9', 'wrong')
+    expect((await from('9.9.9.9', 'correct horse')).status).toBe(429)
+    expect((await from('1.1.1.1', 'correct horse')).status).toBe(200)
+    // Guesses spread over many addresses still lock the username.
+    for (let i = 0; i < MAX_USERNAME_FAILURES; i++) await from(`2.2.2.${i}`, 'wrong')
+    expect((await from('1.1.1.1', 'correct horse')).status).toBe(429)
   })
 
   it('signs out this device only', async () => {
@@ -428,6 +440,7 @@ describe('food page by link', () => {
     for (const bad of [
       'ftp://x.com',
       'http://localhost/',
+      'http://a.localhost./',
       'http://127.0.0.1/',
       'http://[::1]/',
       'https://x.com:8080/',

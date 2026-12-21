@@ -134,9 +134,9 @@ export function conclusionOf(a: Article): string {
     .join(' ')
 }
 
-/** Titles of weak or not-yet-results papers: protocols, pilot or feasibility trials, secondary or post-hoc analyses. */
+/** Titles of weak or not-yet-results papers: protocols, pilots, secondary or post-hoc analyses, books of meeting abstracts. */
 const WEAK_TITLE =
-  /\b(protocol|rationale|design and methods|baseline characteristics|pilot|feasibility|secondary analysis|post[- ]hoc|exploratory analysis)\b/i
+  /\b(protocol|rationale|design and methods|baseline characteristics|pilot|feasibility|secondary analysis|post[- ]hoc|exploratory analysis|abstract supplement)\b/i
 /** Titles of animal or lab studies, which the "Humans" tag can still let through (e.g. a review of rodent studies). */
 const ANIMAL_TITLE = /\b(rats?|mice|mouse|murine|rodents?|animal models?|animal studies|preclinical|in vitro)\b/i
 

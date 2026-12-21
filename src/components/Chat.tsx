@@ -103,6 +103,8 @@ export function Chat({
               run: async (name, args) => {
                 const r = await live.run(name, args)
                 const write = live.tools.find((x) => x.name === name)?.write === true
+                // "Added food" only when it was: a refused change is the model's to explain or try again.
+                if (write && r.isError) return r
                 setItems((it) => [...it, { tool: write ? 'write' : 'read', name, detail: callDetail(args) }])
                 return r
               },
@@ -249,7 +251,7 @@ export function Chat({
               aria-label={t('askKey')}
             >
               <Icon name="gear" size={16} />
-              <span className={s.chipText} dir="ltr">
+              <span className={s.chipText} dir={settings.provider === 'free' ? undefined : 'ltr'}>
                 {settings.provider === 'free'
                   ? t('askChipFree')
                   : settings.models[settings.provider] || DEFAULT_MODELS[settings.provider]}

@@ -37,6 +37,13 @@ describe('parseItems', () => {
     expect(out.map((i) => i.name)).toEqual(['Toast'])
   })
 
+  it('reads ranges, thousands and decimal commas', () => {
+    const [i] = parseItems(
+      JSON.stringify({ items: [{ name: 'Pizza', kcal: '1,200', protein_g: '12-15', fat_g: '12,5', carbs_g: '-5' }] }),
+    )
+    expect(i).toMatchObject({ kcal: 1200, protein: 12, fat: 12.5, carbs: 0 })
+  })
+
   it('coerces string / missing / negative numbers safely', () => {
     const [i] = parseItems(JSON.stringify({ items: [{ name: 'Rice', kcal: '~200', protein_g: '4.3', carbs_g: -5 }] }))
     expect(i).toEqual({

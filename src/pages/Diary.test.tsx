@@ -92,6 +92,17 @@ describe('Diary day navigation', () => {
     expect(setDate.mock.calls.length).toBe(calls)
   })
 
+  it('saves a weight still being typed before a swipe leaves its day', () => {
+    const day = addDays(todayKey(), -2)
+    renderDiary(day)
+    const field = screen.getByRole('textbox', { name: 'Weight' })
+    act(() => field.focus())
+    fireEvent.change(field, { target: { value: '70.5' } })
+    fireEvent.touchStart(dayBody(), { touches: [{ clientX: 250, clientY: 100 }] })
+    fireEvent.touchEnd(dayBody(), { changedTouches: [{ clientX: 100, clientY: 100 }] })
+    expect(useStore.getState().weights).toEqual([{ date: day, kg: 70.5 }])
+  })
+
   it('never swipes past today', () => {
     const today = todayKey()
     const setDate = renderDiary(today)

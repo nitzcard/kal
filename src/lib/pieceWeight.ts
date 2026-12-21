@@ -1,7 +1,7 @@
 /**
  * The typical weight of one piece of a food eaten by count ("5 קשיו", "10 olives"), for when the food lists no unit
  * of its own. Matched by a word in the food's name, Hebrew or English; spreads, oils, milks and flours made of it are
- * not pieces.
+ * not pieces, nor are cakes, salads and soup almonds.
  */
 
 /** [Hebrew word stems, English word stems, grams of one]. The first match wins, so the more specific come first. */
@@ -35,7 +35,7 @@ const PIECES: [he: string[], en: string[], grams: number][] = [
 
 /** Made of the food, not pieces of it: "שמן זית", "חמאת בוטנים", "almond milk". */
 const NOT_PIECES =
-  /(?:^|[\s,])(?:שמן|חמאת|ממרח|חלב|משקה|קמח|מיץ|רסק|ריבת|ריבה|טחינת|oil|butter|spread|milk|drink|flour|juice|paste|jam)(?:$|[\s,])/iu
+  /(?:^|[\s,])(?:שמן|חמאת|ממרח|חלב|משקה|קמח|מיץ|רסק|ריבת|ריבה|טחינת|oil|butter|spread|milk|drink|flour|juice|paste|jam|עוגת|עוגה|עוגיות|עוגיית|לחם|יוגורט|גלידת|גלידה|סלט|מרק|חטיף|cake|cookies?|bread|yogh?urt|ice cream|salad|soup|bar)(?:$|[\s,])/iu
 
 /** The words of a name, without punctuation. */
 const words = (name: string) =>
@@ -44,9 +44,12 @@ const words = (name: string) =>
     .split(/[\s,()\-–/]+/u)
     .filter(Boolean)
 
+/** Words that only start like a stem: "grapefruit" is no grape, "שרימפס" no cherry tomato. */
+const LOOKALIKE = /^[הוש]?(?:grapefruit|שרימפ)/iu
+
 /** Whether the stem starts a word of the name (or a run of its words), so "שקד" finds "שקדים" and "והשקדים"'s stem after one prefix letter (ה, ו, ש). */
 function hasStem(name: string, stem: string) {
-  const w = words(name)
+  const w = words(name).filter((word) => !LOOKALIKE.test(word))
   const s = stem.toLowerCase().split(/\s+/u)
   return w.some((_, i) =>
     s.every((part, j) => {

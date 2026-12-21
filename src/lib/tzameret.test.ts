@@ -33,6 +33,9 @@ describe('mapFood', () => {
     expect(mapFood({ ...raw, english_name: '' }, 'en')?.name).toBe('סלט חומוס ביתי')
     expect(mapFood({ ...raw, food_energy: null }, 'en')).toBeNull()
     expect(mapFood('x', 'en')).toBeNull()
+    // Water really has 0.
+    const water = { ...raw, food_energy: 0, protein: 0, total_fat: 0, carbohydrates: 0 }
+    expect(mapFood(water, 'en')?.kcal).toBe(0)
   })
 })
 

@@ -28,11 +28,13 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) {
   })
 }
 
-// A deploy replaces the hashed files; a page opened before it can't load its lazy chunks. Reload once to get the new ones.
+// A deploy replaces the hashed files; a page opened before it can't load its lazy chunks. Reload to get the new ones, but not
+// again within a minute: a chunk still missing right after a reload is a real failure, for the error screen.
 window.addEventListener('vite:preloadError', (e) => {
+  const last = Number(sessionStorage.getItem('kal-reloaded'))
+  if (Date.now() - last < 60_000) return
   e.preventDefault()
-  if (sessionStorage.getItem('kal-reloaded')) return
-  sessionStorage.setItem('kal-reloaded', '1')
+  sessionStorage.setItem('kal-reloaded', String(Date.now()))
   reloadForUpdate()
 })
 

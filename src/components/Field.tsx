@@ -8,6 +8,8 @@ import {
   TextArea,
   TextField as AriaTextField,
 } from 'react-aria-components'
+import { useT } from '../lib/i18n'
+import { textDir } from '../lib/textDir'
 import s from './Field.module.css'
 
 export function TextField({
@@ -50,8 +52,9 @@ export function TextField({
   /** The label of a phone keyboard's Enter key. */
   enterKeyHint?: 'send' | 'done' | 'go' | 'next' | 'search' | 'enter'
 }) {
+  const { lang } = useT()
   // Usernames and passwords are always left-to-right too.
-  const dir = ltr || (type && type !== 'text') ? 'ltr' : value ? 'auto' : undefined
+  const dir = ltr || (type && type !== 'text') ? 'ltr' : textDir(value, lang)
   return (
     <AriaTextField
       className={['field', s.root, className].filter(Boolean).join(' ')}
@@ -98,10 +101,11 @@ export function SearchField({
   placeholder?: string
   autoFocus?: boolean
 }) {
+  const { lang } = useT()
   return (
     <AriaSearchField className="field grow" value={value} onChange={onChange} onSubmit={onSubmit} autoFocus={autoFocus}>
       <Label className="sr-only">{label}</Label>
-      <Input dir={value ? 'auto' : undefined} placeholder={placeholder} enterKeyHint="search" />
+      <Input dir={textDir(value, lang)} placeholder={placeholder} enterKeyHint="search" />
     </AriaSearchField>
   )
 }
@@ -166,6 +170,12 @@ export function NumberField({
           autoComplete="off"
           dir="ltr"
           placeholder={placeholder}
+          onClick={(e) => {
+            // In Hebrew the empty part of the field lies before the number, and a tap there put the cursor in front of
+            // it, where backspace does nothing: it goes to the end instead.
+            const { value: v, selectionEnd } = e.currentTarget
+            if (selectionEnd === 0) e.currentTarget.setSelectionRange(v.length, v.length)
+          }}
         />
         {suffix && (
           <Text slot="description" className={s.suffix}>

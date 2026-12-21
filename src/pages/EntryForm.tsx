@@ -103,7 +103,7 @@ export default function EntryForm({
             {t('copyShort')}
           </Button>
         )}
-        <Button type="submit" className="btn primary">
+        <Button type="submit" className={onDelete ? 'btn primary' : 'btn primary grow'}>
           {t('save')}
         </Button>
       </div>

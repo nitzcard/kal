@@ -40,7 +40,10 @@ const num = (v: unknown) => {
   return Number.isFinite(n) ? n : 0
 }
 
-/** Map a raw (untrusted) Open Food Facts product; null when it lacks a name or energy. */
+/** A value given as a real 0, as opposed to one left out. */
+const listsZero = (v: unknown) => v === 0 || (typeof v === 'string' && v.trim() !== '' && Number(v) === 0)
+
+/** Map a raw (untrusted) Open Food Facts product; null when it lacks a name or energy (a listed 0, as in water, counts). */
 export function mapProduct(p: unknown, lang: string): OffProduct | null {
   if (!isRecord(p)) return null
   const nm = isRecord(p.nutriments) ? p.nutriments : {}
@@ -48,7 +51,9 @@ export function mapProduct(p: unknown, lang: string): OffProduct | null {
   if (!kcal && nm['energy_100g']) kcal = num(nm['energy_100g']) / 4.184
   const local = str(lang === 'he' ? p.product_name_he : p.product_name_en)
   const name = (local || str(p.product_name))?.trim()
-  if (!name || !kcal) return null
+  const macros = num(nm['proteins_100g']) + num(nm['carbohydrates_100g']) + num(nm['fat_100g'])
+  const zero = listsZero(nm['energy-kcal_100g'] ?? nm['energy_100g']) && macros < 1
+  if (!name || !(kcal > 0 || zero)) return null
   const pack = num(p.product_quantity)
   const serving = pack > 0 && pack <= MAX_PACKAGE_G ? pack : num(p.serving_quantity)
   return {
@@ -80,7 +85,8 @@ export async function searchOff(query: string, lang: string, signal?: AbortSigna
     const res = await fetch(`https://world.openfoodfacts.org/api/v2/product/${q}.json?fields=${FIELDS}`, {
       signal: withTimeout(signal),
     })
-    if (!res.ok) return []
+    if (res.status === 404) return [] // no such product; any other failure is shown as one
+    if (!res.ok) throw new Error(`Open Food Facts ${res.status}`)
     const data: unknown = await res.json()
     const p = isRecord(data) ? mapProduct(data.product, lang) : null
     return p ? [p] : []

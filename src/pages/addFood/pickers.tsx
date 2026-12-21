@@ -52,6 +52,8 @@ export function ServingPicker({
   onAdd: (i: NewFood & { amount: string }) => void
 }) {
   const { t, n } = useT()
+  /** A count in full: 1.5 and 0.25, not rounded to 2 and 0.3. */
+  const nCount = (c: number) => n(c, 2, 0)
   const [count, setCount] = useState<number | ''>(start)
   const f = count || 0
   const m = scaleMacros(values, f)
@@ -62,8 +64,8 @@ export function ServingPicker({
       : c === 1
         ? (unit ?? t('oneServing'))
         : unit
-          ? `${n(c)} × ${unit}`
-          : t('servingsN', { n: n(c) })
+          ? `${nCount(c)} × ${unit}`
+          : t('servingsN', { n: nCount(c) })
   return (
     <div className="tab-body">
       <PageHead
@@ -77,7 +79,7 @@ export function ServingPicker({
         onChange={(v) => setCount(Number(v.slice(1)))}
         options={[...new Set([0.5, 1, 1.5, 2, 3, start])]
           .toSorted((a, b) => a - b)
-          .map((c) => ({ value: `s${c}`, label: n(c, Number.isInteger(c) ? 0 : 1) }))}
+          .map((c) => ({ value: `s${c}`, label: nCount(c) }))}
       />
       <NumberField label={label} value={count} onChange={setCount} step="0.5" />
       <div className="portion-summary">
