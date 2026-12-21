@@ -123,11 +123,6 @@ const en = {
   kcalPerGram: '1g:{n}cal',
   kcalPerGramLong: '{n} kcal per gram',
   proteinPerGram: 'Protein in 100 g, ×1 = 10 g:',
-  densityAbout: 'What 💪×2.6 and 1g:2.7cal on a food mean',
-  densityInfoKcal: 'Calories in each gram of the food: 100 g of it is 270 kcal.',
-  densityInfoProtein:
-    'Protein in 100 g of the food ÷ 10 g. Schnitzel: 26 g of protein in 100 g ÷ 10 = ×2.6, so 2.6 times the 10 g baseline. Shown only on foods above ×1 (more than 10 g of protein in 100 g): the higher, the richer in protein.',
-  densityInfoWeight: 'Shown when the amount has a weight in grams; the same at any portion.',
   grams: 'Grams',
   name: 'Name',
   amount: 'Amount',
@@ -613,11 +608,6 @@ const he: Record<DictKey, Msg> = {
   kcalPerGram: '1g:{n}cal',
   kcalPerGramLong: '{n} קק״ל לגרם',
   proteinPerGram: 'חלבון ב-100 ג׳, ×1 = 10 ג׳:',
-  densityAbout: 'מה אומרים 💪×2.6 ו-1g:2.7cal ליד מזון',
-  densityInfoKcal: 'קלוריות בכל גרם של המזון: 100 ג׳ ממנו הם 270 קק״ל.',
-  densityInfoProtein:
-    'חלבון ב-100 ג׳ של המזון ÷ 10 ג׳. שניצל: 26 ג׳ חלבון ב-100 ג׳ ÷ 10 = 2.6, כלומר פי 2.6 מבסיס של 10 ג׳. מופיע רק במזונות מעל 1 (יותר מ-10 ג׳ חלבון ב-100 ג׳): ככל שהמספר גבוה יותר, המזון עשיר יותר בחלבון.',
-  densityInfoWeight: 'מוצג כשבכמות יש משקל בגרמים; זהה בכל גודל מנה.',
   grams: 'גרמים',
   name: 'שם',
   amount: 'כמות',

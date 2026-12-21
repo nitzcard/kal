@@ -1,4 +1,4 @@
-import { expect, HUMMUS, openAddFood, t, test } from './fixtures'
+import { expect, HUMMUS, openAddFood, test } from './fixtures'
 
 const shot = (name: string, project: string) => process.env.SHOTS && `${process.env.SHOTS}/${project}-${name}.png`
 
@@ -30,18 +30,6 @@ test('food rows show calories per gram and protein in 100 g against 10 g', async
   expect(Math.abs(line!.y + line!.height / 2 - (chip!.y + chip!.height / 2))).toBeLessThan(3)
   const diary = shot('diary', info.project.name)
   if (diary) await page.screenshot({ path: diary })
-
-  // An (i) on the meal explains them.
-  await page
-    .getByRole('main')
-    .getByRole('button', { name: t('densityAbout') })
-    .click()
-  const tip = page.getByRole('dialog', { name: t('densityAbout') })
-  await expect(tip).toContainText(t('densityInfoProtein'))
-  const tipShot = shot('info', info.project.name)
-  if (tipShot) await page.screenshot({ path: tipShot })
-  await tip.getByRole('button', { name: t('close') }).click()
-  await expect(tip).toBeHidden()
 
   const sheet = await openAddFood(page)
   // History rows carry the weight in their amount.

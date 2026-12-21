@@ -17,7 +17,6 @@ import { BarcodeScanner } from '../../components/BarcodeScanner'
 import { amountStep, type AmountStep, type NewFood, type Per100 } from './food'
 import { LinkResult } from './LinkResult'
 import { HistoryList, MyFoods, ResultList } from './rows'
-import { DensityLegend } from '../../components/DensityChips'
 import { useHistory } from './useHistory'
 
 const errorText = (e: unknown) => (e instanceof Error ? e.message : String(e))
@@ -190,7 +189,6 @@ export function SearchTab({
             <p className="small">{t('searchInfoOnline')}</p>
             <p className="small">{t('searchInfoLink')}</p>
             <p className="muted small">{t('searchInfoTrust')}</p>
-            <DensityLegend />
           </InfoTip>
         )}
       </div>
