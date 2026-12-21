@@ -4,6 +4,7 @@ import { useStore } from '../store'
 import { useT } from '../lib/i18n'
 import { askAi, askSystemPrompt, type Agent, type ChatMessage } from '../lib/ai/chat'
 import { aiErrorMessage } from '../lib/aiErrors'
+import type { DictKey } from '../lib/i18n'
 import { TextField } from './Field'
 import { Button } from './Button'
 import { Icon } from './ui'
@@ -13,7 +14,33 @@ import s from './AskSheet.module.css'
 const SLOW_MS = 8000
 
 /** What the chat shows: what was said, and a note when the model used a tool. */
-type Item = ChatMessage | { tool: 'read' | 'write' }
+type Item = ChatMessage | { tool: 'read' | 'write'; name: string; detail: string }
+
+/** The note shown when the model uses a tool: which one, and what for. */
+const TOOL_NOTE: Record<string, DictKey> = {
+  get_day: 'askToolGetDay',
+  get_period: 'askToolGetPeriod',
+  find_foods: 'askToolFindFoods',
+  get_weights: 'askToolGetWeights',
+  get_profile: 'askToolGetProfile',
+  find_studies: 'askToolFindStudies',
+  get_study: 'askToolGetStudy',
+  add_food: 'askToolAddFood',
+  update_food: 'askToolUpdateFood',
+  delete_food: 'askToolDeleteFood',
+  log_weight: 'askToolLogWeight',
+  delete_weight: 'askToolDeleteWeight',
+  set_day_thoughts: 'askToolSetDayThoughts',
+  update_profile: 'askToolUpdateProfile',
+}
+
+/** The part of a call a person recognises: its date, food name or search words. */
+const callDetail = (args: unknown) => {
+  if (!args || typeof args !== 'object') return ''
+  const a: Record<string, unknown> = { ...args }
+  const parts = [a.name, a.query, a.date ?? a.from, a.kg].filter((x) => typeof x === 'string' || typeof x === 'number')
+  return parts.join(' · ')
+}
 
 export function Chat({
   question,
@@ -60,7 +87,7 @@ export function Chat({
               run: async (name, args) => {
                 const r = await agent.run(name, args)
                 const write = agent.tools.find((x) => x.name === name)?.write === true
-                setItems((it) => [...it, { tool: write ? 'write' : 'read' }])
+                setItems((it) => [...it, { tool: write ? 'write' : 'read', name, detail: callDetail(args) }])
                 return r
               },
             }
@@ -148,10 +175,12 @@ export function Chat({
   return (
     <div className={s.chat}>
       <div className={`${s.log} selectable`} aria-live="polite">
+        {agent && <p className={`${s.note} muted small`}>{t('askIntro')}</p>}
         {items.map((m, i) =>
           'tool' in m ? (
             <p key={i} className={`${s.note} muted small`}>
-              {t(m.tool === 'write' ? 'askChanged' : 'askLooked')}
+              {t(TOOL_NOTE[m.name] ?? (m.tool === 'write' ? 'askChanged' : 'askLooked'))}
+              {m.detail ? ` (${m.detail})` : ''}
             </p>
           ) : (
             <p key={i} className={m.role === 'user' ? s.user : s.answer} dir="auto">
