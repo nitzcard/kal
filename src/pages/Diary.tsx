@@ -65,6 +65,9 @@ export default function Diary({
   const { dragX, swipeForward, handlers } = useDaySwipe(lang === 'he', (forward) =>
     goTo(addDays(date, forward ? 1 : -1)),
   )
+  // A drag toward tomorrow from today is locked: the body stays put and only the faded arrow shows.
+  const dragBlocked = dragX !== 0 && swipeForward(dragX) && date >= today
+  const dragShift = dragBlocked ? 0 : Math.round(Math.sign(dragX) * Math.min(Math.abs(dragX) * 0.4, 56))
   const dayEntries = useMemo(
     () => entries.filter((e) => e.date === date).toSorted((a, b) => a.createdAt - b.createdAt),
     [entries, date],
@@ -165,7 +168,7 @@ export default function Diary({
         className="day-body"
         style={{
           '--slide': slide,
-          '--drag': `${Math.round(Math.sign(dragX) * Math.min(Math.abs(dragX) * 0.4, 56))}px`,
+          '--drag': `${dragShift}px`,
         }}
         data-dragging={dragX !== 0 || undefined}
         {...handlers}
@@ -175,7 +178,7 @@ export default function Diary({
             className="swipe-cue"
             data-side={dragX > 0 ? 'left' : 'right'}
             data-ready={Math.abs(dragX) >= SWIPE_MIN || undefined}
-            data-blocked={swipeForward(dragX) && date >= today ? true : undefined}
+            data-blocked={dragBlocked || undefined}
             aria-hidden="true"
           >
             <Icon name={swipeForward(dragX) ? 'next' : 'prev'} />

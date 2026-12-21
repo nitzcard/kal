@@ -97,8 +97,19 @@ describe('Diary day navigation', () => {
     const setDate = renderDiary(today)
     const body = dayBody()
     fireEvent.touchStart(body, { touches: [{ clientX: 250, clientY: 100 }] })
+    fireEvent.touchMove(body, { touches: [{ clientX: 100, clientY: 100 }] })
+    // The body stays locked in place: no slide toward a future day.
+    expect((body as HTMLElement).style.getPropertyValue('--drag')).toBe('0px')
     fireEvent.touchEnd(body, { changedTouches: [{ clientX: 100, clientY: 100 }] })
     expect(setDate).not.toHaveBeenCalled()
+  })
+
+  it('still trails the finger when swiping back from today', () => {
+    renderDiary(todayKey())
+    const body = dayBody()
+    fireEvent.touchStart(body, { touches: [{ clientX: 100, clientY: 100 }] })
+    fireEvent.touchMove(body, { touches: [{ clientX: 250, clientY: 100 }] })
+    expect((body as HTMLElement).style.getPropertyValue('--drag')).toBe('56px')
   })
 })
 
