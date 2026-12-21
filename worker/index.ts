@@ -17,7 +17,7 @@ import {
 } from '../src/schema'
 import type { DiaryResponse, ResearchResponse } from '../src/lib/apiContract'
 import type { PageFood } from '../src/lib/pageFood'
-import { freeChat, type AiBinding } from './ai'
+import { freeChat, hebrewName, type AiBinding } from './ai'
 import { mendResearch, recountResearch } from './mend'
 import { pickLang, withPreview } from './share'
 import { publicUrl, readPage } from './page'
@@ -154,6 +154,19 @@ export async function handleApi(req: Request, env: Env): Promise<Response> {
       if (!target) throw new BadRequest()
       const page = await readPage(target)
       return page ? json(page satisfies PageFood) : json({ error: 'unreadable' }, 502)
+    }
+
+    if (route === 'POST /api/hebrew-name') {
+      const body = await readBody(
+        req,
+        z.object({
+          name: z.string().check(z.minLength(1), z.maxLength(200)),
+          brand: z.optional(z.string().check(z.maxLength(100))),
+        }),
+      )
+      if (!env.AI) return json({ error: 'not configured' }, 501)
+      const he = await hebrewName(env.AI, body.name, body.brand).catch(() => null)
+      return he ? json(he) : json({ error: 'no name' }, 502)
     }
 
     if (route === 'POST /api/entries') {

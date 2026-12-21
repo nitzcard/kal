@@ -36,6 +36,9 @@ export const researchResponseSchema = z.object({
 
 const value = z.number().check(z.nonnegative(), z.refine(Number.isFinite))
 
+/** `POST /api/hebrew-name`: a product's name (and brand) in Hebrew. */
+export const hebrewNameSchema = z.object({ name: z.string().check(z.minLength(1)), brand: z.optional(z.string()) })
+
 /** `POST /api/page`: the food page's name, nutrition values (null when none were found) and text for the AI. */
 export const pageResponseSchema = z.object({
   name: z.string(),

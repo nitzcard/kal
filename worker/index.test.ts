@@ -437,6 +437,27 @@ describe('food page by link', () => {
       expect(publicUrl(bad)).toBeNull()
   })
 
+  it('names a product in Hebrew through the free AI, signed in only', async () => {
+    const { env } = await server()
+    const ask = (cookie?: string) =>
+      call(
+        env,
+        'POST',
+        '/api/hebrew-name',
+        { name: 'Chocolate With Nuts', brand: 'elite' },
+        cookie ? { Cookie: cookie } : {},
+      )
+    expect((await ask()).status).toBe(401)
+    const { cookie } = await signIn(env)
+    expect((await ask(cookie)).status).toBe(501)
+    env.AI = { run: async () => ({ response: '{"name": "שוקולד עם אגוזים", "brand": "עלית"}' }) }
+    const res = await ask(cookie)
+    expect(res.status).toBe(200)
+    expect(await res.json()).toEqual({ name: 'שוקולד עם אגוזים', brand: 'עלית' })
+    env.AI = { run: async () => ({ response: 'sorry' }) }
+    expect((await ask(cookie)).status).toBe(502)
+  })
+
   it('fetches the page and returns its values, signed in only', async () => {
     const { env } = await server()
     const page = (cookie?: string, url = 'https://shop.example/p/1') =>

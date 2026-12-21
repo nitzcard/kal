@@ -7,6 +7,7 @@ import { searchOff, type OffProduct } from '../../lib/off'
 import { isLink } from '../../lib/pageFood'
 import { searchTzameret, type TzFood } from '../../lib/tzameret'
 import { canScan } from '../../lib/barcode'
+import { fetchHebrewName } from '../../lib/api'
 import { parseAmountQuery } from '../../lib/amountQuery'
 import type { Meal } from '../../types'
 import { Icon } from '../../components/ui'
@@ -97,6 +98,13 @@ export function SearchTab({
   // Cancel an in-flight search when the sheet closes.
   useEffect(() => () => abort.current?.abort(), [])
 
+  /** The product's Hebrew name and brand from the server, when Open Food Facts has it only in English. */
+  const inHebrew = async (p: OffProduct): Promise<OffProduct> => {
+    if (/\p{Script=Hebrew}/u.test(p.name)) return p
+    const he = await fetchHebrewName(p.name, p.brand)
+    return he ? { ...p, ...he } : p
+  }
+
   /** Open Food Facts, on every typing pause and on Enter; the other sources answer on their own. */
   const runOnline = async (term = food.trim()) => {
     if (!term) return
@@ -107,7 +115,9 @@ export function SearchTab({
     setBusy(true)
     setError('')
     try {
-      const rows = await searchOff(term, lang, ctrl.signal)
+      let rows = await searchOff(term, lang, ctrl.signal)
+      // Open Food Facts often lists an Israeli product only in English: a barcode in Hebrew gets its Hebrew name.
+      if (lang === 'he' && /^\d{8,14}$/.test(term)) rows = await Promise.all(rows.map(inHebrew))
       if (!ctrl.signal.aborted) setOnline(rows)
     } catch (e) {
       if (ctrl.signal.aborted) return

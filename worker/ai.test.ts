@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it, vi } from 'vite-plus/test'
-import { callsInText, freeChat, FREE_MODEL, MAX_PROMPT_CHARS, readMessages, type AiBinding } from './ai'
+import { callsInText, freeChat, FREE_MODEL, hebrewName, MAX_PROMPT_CHARS, readMessages, type AiBinding } from './ai'
 import { mendResearch, recountResearch } from './mend'
 import { COUNT_VERSION } from '../scripts/researchLib'
 import { memoryD1 } from './test/memoryD1'
@@ -386,5 +386,19 @@ describe('research recount (cron)', () => {
     // Everything is read now: the next run asks PubMed nothing.
     expect(await recountResearch({ DB: d1 }, 20, fetchPubmed)).toBe(0)
     expect(fetchPubmed).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('Hebrew product name (/api/hebrew-name)', () => {
+  it('reads the name and brand from the answer, and refuses an answer without Hebrew', async () => {
+    const answer = (response: string) => ai(() => ({ response }))
+    expect(
+      await hebrewName(answer('Sure: {"name": "שוקולד עם אגוזים", "brand": "עלית"}'), 'Chocolate With Nuts', 'elite'),
+    ).toEqual({ name: 'שוקולד עם אגוזים', brand: 'עלית' })
+    expect(await hebrewName(answer('{"name": "\\"במבה\\"", "brand": "Osem"}'), 'Bamba', 'osem')).toEqual({
+      name: 'במבה',
+    })
+    expect(await hebrewName(answer('{"name": "Chocolate"}'), 'Chocolate')).toBeNull()
+    expect(await hebrewName(answer('no idea'), 'Chocolate')).toBeNull()
   })
 })

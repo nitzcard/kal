@@ -215,6 +215,32 @@ describe('Food by link', () => {
   })
 })
 
+describe('Barcode search in Hebrew', () => {
+  it('shows the Hebrew name when Open Food Facts lists the product only in English', async () => {
+    useStore.getState().setSettings({ lang: 'he' })
+    const product = {
+      code: '7290112358844',
+      product_name: 'Chocolate With Nuts',
+      product_name_en: 'Chocolate With Nuts',
+      brands: 'elite',
+      nutriments: { 'energy-kcal_100g': 560, proteins_100g: 8, carbohydrates_100g: 50, fat_100g: 36 },
+    }
+    const asked: unknown[] = []
+    vi.mocked(fetch).mockImplementation(async (url, init) => {
+      const u = typeof url === 'string' ? url : ''
+      if (u.includes('/api/v2/product/7290112358844')) return Response.json({ product })
+      if (u !== '/api/hebrew-name') return Response.json({ result: { records: [] } })
+      asked.push(typeof init?.body === 'string' ? JSON.parse(init.body) : null)
+      return Response.json({ name: 'שוקולד עם אגוזים', brand: 'עלית' })
+    })
+    render(<AddFood date="2026-12-05" initialMeal="snack" />)
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: '7290112358844' } })
+    expect(await screen.findByText('שוקולד עם אגוזים', {}, { timeout: 3000 })).toBeTruthy()
+    expect(screen.queryByText('Chocolate With Nuts')).toBeNull()
+    expect(asked).toEqual([{ name: 'Chocolate With Nuts', brand: 'elite' }])
+  })
+})
+
 describe('History amount', () => {
   it('opens the gram picker from a history row', () => {
     const old = { date: '2026-12-04', meal: 'lunch', source: 'db', protein: 0, carbs: 0, fat: 0 } as const

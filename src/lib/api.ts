@@ -1,6 +1,6 @@
 /** The diary API (worker/index.ts). The diary lives only on the server; this is the one way the app reaches it. */
 import { parseRows, researchPaperSchema } from '../schema'
-import { pageResponseSchema, researchResponseSchema, type ResearchResponse } from './apiContract'
+import { hebrewNameSchema, pageResponseSchema, researchResponseSchema, type ResearchResponse } from './apiContract'
 import type { PageFood } from './pageFood'
 
 type ApiFailure =
@@ -87,6 +87,20 @@ export async function fetchPageFood(url: string): Promise<PageFood> {
   const page = pageResponseSchema.safeParse(await (await api('POST', '/api/page', { url })).json())
   if (!page.success) throw new ApiError('server', 'bad page')
   return page.data
+}
+
+/**
+ * A product's Hebrew name and brand, from the server's AI, for an Open Food Facts product listed only in English.
+ * Null when there is none (no answer, or the server is unreachable): the English name stays.
+ */
+export async function fetchHebrewName(name: string, brand?: string): Promise<{ name: string; brand?: string } | null> {
+  try {
+    const res = await api('POST', '/api/hebrew-name', brand ? { name, brand } : { name })
+    const body = hebrewNameSchema.safeParse(await res.json())
+    return body.success ? body.data : null
+  } catch {
+    return null
+  }
 }
 
 /** The shared studies from the daily research job (no sign-in needed). */

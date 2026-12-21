@@ -343,3 +343,47 @@ export async function freeChat(ai: AiBinding | undefined, raw: unknown): Promise
     return json({ error: message.slice(0, 200) }, BUSY.test(message) ? 429 : 502)
   }
 }
+
+/** A product name in Hebrew: the model's answer must hold Hebrew letters and stay short. */
+const hebrewText = (v: unknown) => {
+  const s =
+    typeof v === 'string'
+      ? v
+          .trim()
+          .replace(/^["'“”״]+|["'“”״.]+$/g, '')
+          .trim()
+      : ''
+  return /\p{Script=Hebrew}/u.test(s) && s.length <= 80 ? s : undefined
+}
+
+/**
+ * `POST /api/hebrew-name`: the Hebrew name (and brand) of a product that Open Food Facts lists only in English, so a
+ * barcode search in Hebrew doesn't show "Chocolate With Nuts" for עלית's שוקולד עם אגוזים. Null when the model is unsure.
+ */
+export async function hebrewName(
+  ai: AiBinding,
+  name: string,
+  brand?: string,
+): Promise<{ name: string; brand?: string } | null> {
+  const text = await askAi(ai, [
+    {
+      role: 'system',
+      content:
+        'You give the Hebrew name of a food product sold in Israel, as Israeli shops list it, for a calorie diary. ' +
+        'Reply with JSON only: {"name": "<product name in Hebrew, without the brand>", "brand": "<brand in Hebrew>"}. ' +
+        'Keep numbers and percentages. Leave "brand" out when none was given.',
+    },
+    { role: 'user', content: JSON.stringify(brand ? { name, brand } : { name }) },
+  ])
+  let out: unknown
+  try {
+    out = JSON.parse(text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1))
+  } catch {
+    return null
+  }
+  if (!out || typeof out !== 'object') return null
+  const he = hebrewText('name' in out ? out.name : undefined)
+  if (!he) return null
+  const heBrand = brand ? hebrewText('brand' in out ? out.brand : undefined) : undefined
+  return heBrand ? { name: he, brand: heBrand } : { name: he }
+}
