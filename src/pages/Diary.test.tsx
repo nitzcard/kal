@@ -7,7 +7,7 @@ import { addDays, todayKey } from '../lib/date'
 import Diary from './Diary'
 
 const dayBody = () => {
-  const el = document.querySelector('.day-body')
+  const el = document.querySelector<HTMLElement>('.day-body')
   if (!el) throw new Error('.day-body not rendered')
   return el
 }
@@ -99,7 +99,7 @@ describe('Diary day navigation', () => {
     fireEvent.touchStart(body, { touches: [{ clientX: 250, clientY: 100 }] })
     fireEvent.touchMove(body, { touches: [{ clientX: 100, clientY: 100 }] })
     // The body stays locked in place: no slide toward a future day.
-    expect((body as HTMLElement).style.getPropertyValue('--drag')).toBe('0px')
+    expect(body.style.getPropertyValue('--drag')).toBe('0px')
     fireEvent.touchEnd(body, { changedTouches: [{ clientX: 100, clientY: 100 }] })
     expect(setDate).not.toHaveBeenCalled()
   })
@@ -109,7 +109,7 @@ describe('Diary day navigation', () => {
     const body = dayBody()
     fireEvent.touchStart(body, { touches: [{ clientX: 100, clientY: 100 }] })
     fireEvent.touchMove(body, { touches: [{ clientX: 250, clientY: 100 }] })
-    expect((body as HTMLElement).style.getPropertyValue('--drag')).toBe('56px')
+    expect(body.style.getPropertyValue('--drag')).toBe('56px')
   })
 })
 
