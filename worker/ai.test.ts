@@ -1,9 +1,10 @@
 // @vitest-environment node
 import { describe, expect, it, vi } from 'vite-plus/test'
-import { freeChat, FREE_MODEL, MAX_PROMPT_CHARS, readMessages, type AiBinding } from './ai'
+import { callsInText, freeChat, FREE_MODEL, MAX_PROMPT_CHARS, readMessages, type AiBinding } from './ai'
 import { mendResearch, recountResearch } from './mend'
 import { COUNT_VERSION } from '../scripts/researchLib'
 import { memoryD1 } from './test/memoryD1'
+import { z } from 'zod/mini'
 
 type Run = (model: string, inputs: Record<string, unknown>) => Promise<unknown>
 const ai = (answer: (inputs: Record<string, unknown>) => unknown) => {
@@ -34,6 +35,124 @@ describe('free AI (/api/ai)', () => {
     expect(readMessages({ messages: [{ role: 'user', content: [{ type: 'image_url' }] }] })).toBeNull()
     expect(readMessages({ messages: [] })).toBeNull()
     expect(readMessages({ messages: [{ role: 'user', content: 'x'.repeat(MAX_PROMPT_CHARS + 1) }] })).toBeNull()
+  })
+
+  const appTools = [
+    {
+      type: 'function',
+      function: {
+        name: 'add_food',
+        description: 'Log a food',
+        parameters: {
+          type: 'object',
+          properties: { name: { type: 'string', minLength: 1 }, kcal: { type: 'number', description: 'kcal' } },
+          required: ['name', 'kcal'],
+          additionalProperties: false,
+        },
+      },
+    },
+    { type: 'function', function: { name: 'get_profile', description: 'Profile', parameters: { type: 'object' } } },
+  ]
+
+  it('runs the chat tools: gives Workers AI each argument a description, and answers with tool_calls', async () => {
+    const binding = ai(() => ({
+      response: null,
+      tool_calls: [{ name: 'add_food', arguments: { name: 'egg', kcal: '78' } }],
+    }))
+    const res = await freeChat(binding, {
+      messages: [{ role: 'user', content: 'I ate an egg' }],
+      stream: true,
+      tools: appTools,
+    })
+    const body = z.object({ choices: z.array(z.object({ message: z.any() })) }).parse(await res.json())
+    const call = body.choices[0]?.message.tool_calls[0]
+    expect(call.function).toEqual({ name: 'add_food', arguments: '{"name":"egg","kcal":78}' })
+    expect(call.id).toMatch(/^call_/)
+    const inputs = binding.run.mock.calls[0]?.[1]
+    expect(inputs?.stream).toBeUndefined()
+    expect(inputs?.tools).toEqual([
+      {
+        type: 'function',
+        function: {
+          name: 'add_food',
+          description: 'Log a food',
+          parameters: {
+            type: 'object',
+            properties: {
+              name: { type: 'string', minLength: 1, description: 'name' },
+              kcal: { type: 'number', description: 'kcal' },
+            },
+            required: ['name', 'kcal'],
+          },
+        },
+      },
+      {
+        type: 'function',
+        function: { name: 'get_profile', description: 'Profile', parameters: { type: 'object', properties: {} } },
+      },
+    ])
+  })
+
+  it('takes back the tool calls and their results as turns the model reads', () => {
+    const r = readMessages({
+      messages: [
+        { role: 'user', content: 'egg' },
+        {
+          role: 'assistant',
+          content: null,
+          tool_calls: [{ id: 'c1', type: 'function', function: { name: 'get_profile', arguments: '{}' } }],
+        },
+        { role: 'tool', tool_call_id: 'c1', content: '{"goal":"lose"}' },
+      ],
+      tools: appTools,
+    })
+    expect(r?.messages).toEqual([
+      { role: 'user', content: 'egg' },
+      { role: 'assistant', content: '{"name":"get_profile","parameters":{}}' },
+      { role: 'tool', content: '{"goal":"lose"}' },
+    ])
+  })
+
+  it('reads a tool call Llama wrote as text, but only for a tool it was given', async () => {
+    const tools = readMessages({ messages: [{ role: 'user', content: 'x' }], tools: appTools })?.tools ?? []
+    expect(callsInText('{"name": "get_profile", "parameters": {}}', tools)).toEqual([
+      { name: 'get_profile', arguments: {} },
+    ])
+    expect(callsInText('<function=add_food>{"name":"egg","kcal":78}</function>', tools)).toEqual([
+      { name: 'add_food', arguments: '{"name":"egg","kcal":78}' },
+    ])
+    expect(callsInText('{"name": "rm_rf", "parameters": {}}', tools)).toEqual([])
+    expect(callsInText('You ate 1200 kcal.', tools)).toEqual([])
+    const binding = ai(() => ({ response: '{"type": "function", "name": "get_profile", "parameters": {}}' }))
+    const res = await freeChat(binding, { messages: [{ role: 'user', content: 'goal?' }], tools: appTools })
+    const message = z.object({ choices: z.array(z.object({ message: z.any() })) }).parse(await res.json())
+      .choices[0]?.message
+    expect(message.content).toBe('')
+    expect(message.tool_calls[0].function.name).toBe('get_profile')
+  })
+
+  it('lists the tools in the prompt when Workers AI refuses them, and reads the call from the text', async () => {
+    const run = vi.fn<Run>(async (_model, inputs) => {
+      if (inputs.tools) throw new Error('5006: bad input')
+      return { response: '{"name": "get_profile", "parameters": {}}' }
+    })
+    const res = await freeChat(
+      { run },
+      {
+        messages: [
+          { role: 'system', content: 'sys' },
+          { role: 'tool', tool_call_id: 'c0', content: '{}' },
+        ],
+        tools: appTools,
+      },
+    )
+    const message = z.object({ choices: z.array(z.object({ message: z.any() })) }).parse(await res.json())
+      .choices[0]?.message
+    expect(message.tool_calls[0].function.name).toBe('get_profile')
+    const retry = run.mock.calls[1]?.[1]
+    expect(retry?.tools).toBeUndefined()
+    expect(JSON.stringify(retry?.messages)).toContain('get_profile')
+    expect(retry?.messages).toContainEqual({ role: 'user', content: 'Tool result:\n{}' })
   })
 
   it('answers in the OpenAI shape the app reads', async () => {

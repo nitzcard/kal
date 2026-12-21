@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Form } from 'react-aria-components'
 import { useStore } from '../store'
 import { useT } from '../lib/i18n'
-import { askAi, askSystemPrompt, supportsTools, type Agent, type ChatMessage } from '../lib/ai/chat'
+import { askAi, askSystemPrompt, type Agent, type ChatMessage } from '../lib/ai/chat'
 import { aiErrorMessage } from '../lib/aiErrors'
 import { TextField } from './Field'
 import { Button } from './Button'
@@ -22,8 +22,8 @@ export function Chat({
 }: {
   /** Asked once on open; omit for an open chat that waits for the person's own question. */
   question?: string
-  /** The diary as one summary, sent with every question; used when there are no `agent` tools (or the provider can't). */
-  data: () => unknown
+  /** The diary as one summary, sent with every question; used when there are no `agent` tools. */
+  data?: () => unknown
   /** Tools the model calls to look things up and change the diary, with the prompt that tells it how. */
   agent?: { system: () => string; tools: Agent['tools']; run: Agent['run'] }
 }) {
@@ -40,11 +40,10 @@ export function Chat({
   const system = useRef<string | null>(null)
   const end = useRef<HTMLDivElement>(null)
 
-  const useTools = !!agent && supportsTools(settings)
   const send = async (text: string, history: ChatMessage[]) => {
     const q = text.trim()
     if (!q) return
-    system.current ??= useTools && agent ? agent.system() : askSystemPrompt(lang, data())
+    system.current ??= agent ? agent.system() : askSystemPrompt(lang, data?.())
     const next: ChatMessage[] = [...history, { role: 'user', text: q }]
     setItems((it) => [...it, { role: 'user', text: q }])
     setDraft('')
@@ -55,7 +54,7 @@ export function Chat({
         settings,
         system.current,
         next,
-        useTools && agent
+        agent
           ? {
               tools: agent.tools,
               run: async (name, args) => {

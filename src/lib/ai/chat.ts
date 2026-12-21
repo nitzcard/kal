@@ -118,7 +118,12 @@ export interface Agent {
 const MAX_ROUNDS = 8
 
 /** Instructions for the chat that has tools: it looks the diary up itself instead of being handed all of it. */
-export function agentSystemPrompt(lang: Lang, today: string) {
+export function agentSystemPrompt(
+  lang: Lang,
+  today: string,
+  /** What the person has open (a day or a period, from src/lib/insights.ts), so the first answer needs no lookup. */
+  open?: unknown,
+) {
   const language = lang === 'he' ? 'Hebrew' : 'English'
   return `You are the nutrition coach and assistant inside Kal, a calorie and macro diary. Today is ${today} (dates are YYYY-MM-DD; kcal, grams, kg).
 
@@ -129,7 +134,14 @@ You have tools. Use them: look up the days, periods, foods, weigh-ins or profile
 - When they ask about their eating, be specific: name the foods, meals and numbers from the tool results. Judge against their minimum protein and fiber and their goal; carbs and fat have no target. There is no calorie target: show calories next to their TDEE in neutral words, and never call a day "over", "exceeded" or a failure. Never invent foods or numbers; if the data is too thin, say so.
 - Change the diary only for what the person asked for. When logging a food, estimate the calories and macros for the whole portion if they gave none, and say it is an estimate. Before deleting something, or changing the profile or goal, say what you are about to do and ask them to confirm, unless they already said so clearly.
 - After a change, say in one line what you changed.
-- You may also answer general questions about food, nutrition, exercise or the app, briefly. This is general guidance, not medical advice; don't moralise about food.`
+- You may also answer general questions about food, nutrition, exercise or the app, briefly. This is general guidance, not medical advice; don't moralise about food.${
+    open === undefined
+      ? ''
+      : `
+
+What the person has open in the app now (JSON, the same as the tools return; look up anything else with the tools):
+${JSON.stringify(open)}`
+  }`
 }
 
 const anthropicChat = async (
@@ -369,15 +381,12 @@ export const plainAnswer = (text: string) =>
     .replace(/^\s*[-*]\s+/gm, '• ')
     .trim()
 
-/** Providers that can call tools (the free one cannot do so reliably). */
-export const supportsTools = (s: Settings) => s.provider !== 'free'
-
 /** One answer from the chosen provider, given the conversation so far (which ends with the user's question). */
 export async function askAi(
   s: Settings,
   system: string,
   messages: ChatMessage[],
-  /** With tools the model looks things up (and changes the diary) as it answers. Not for the free provider. */
+  /** With tools the model looks things up (and changes the diary) as it answers. */
   agent?: Agent,
   /** Gets the model's text as it is written (plain, markdown removed); empty when a new turn starts after a tool call. */
   onText: OnText = () => {},
@@ -415,7 +424,7 @@ export async function askAi(
       )
       break
     case 'free':
-      text = await openAiChat(FREE_AI_URL, undefined, 'free', system, messages, undefined, partial)
+      text = await openAiChat(FREE_AI_URL, undefined, 'free', system, messages, agent, partial)
       break
     default: {
       const unknown: never = s.provider

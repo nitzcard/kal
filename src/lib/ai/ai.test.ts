@@ -223,6 +223,26 @@ describe('askAi', () => {
     fetchSpy.mockRestore()
   })
 
+  it('gives the free provider the tools too, through /api/ai with no key', async () => {
+    const call = { id: 'c1', type: 'function', function: { name: 'add_food', arguments: '{"name":"egg"}' } }
+    const fetchSpy = vi
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValueOnce(Response.json({ choices: [{ message: { content: '', tool_calls: [call] } }] }))
+      .mockResolvedValueOnce(Response.json({ choices: [{ message: { content: 'Logged an egg.' } }] }))
+    const run = vi.fn<RunTool>().mockResolvedValue({ text: '{}', isError: false })
+    const answer = await askAi({ ...defaultSettings(), provider: 'free' }, 'sys', [{ role: 'user', text: 'egg' }], {
+      tools: [{ name: 'add_food', description: 'd', inputSchema: { type: 'object' } }],
+      run,
+    })
+    expect(answer).toBe('Logged an egg.')
+    expect(run).toHaveBeenCalledWith('add_food', { name: 'egg' })
+    expect(fetchSpy.mock.calls[0]?.[0]).toBe('/api/ai')
+    const sent = fetchSpy.mock.calls[0]?.[1]
+    expect(new Headers(sent?.headers).get('Authorization')).toBeNull()
+    expect(JSON.parse(typeof sent?.body === 'string' ? sent.body : '{}').tools[0].function.name).toBe('add_food')
+    fetchSpy.mockRestore()
+  })
+
   it('needs a key for a paid provider', async () => {
     await expect(askAi({ ...defaultSettings(), provider: 'gemini' }, '', [])).rejects.toMatchObject({ code: 'nokey' })
   })
