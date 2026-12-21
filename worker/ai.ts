@@ -258,6 +258,26 @@ export async function toolAnswer(ai: AiBinding, messages: FreeMessage[], tools: 
       ),
     },
   }))
+  // The model asks again for what it already has (the free model loops on a lookup): make it answer from the results.
+  const seen = messages.filter((m) => m.role === 'assistant').map((m) => m.content)
+  const repeats = tool_calls.some((c) =>
+    seen.some((t) =>
+      t.includes(JSON.stringify({ name: c.function.name, parameters: JSON.parse(c.function.arguments) })),
+    ),
+  )
+  if (repeats) {
+    const plain = messages.map((m): FreeMessage =>
+      m.role === 'tool' ? { role: 'user', content: `Tool result:\n${m.content}` } : m,
+    )
+    const final = await askAi(ai, [
+      ...plain,
+      {
+        role: 'user',
+        content: 'You have the tool results above. Answer the question now in plain text; do not call a tool.',
+      },
+    ])
+    return { role: 'assistant' as const, content: final }
+  }
   return { role: 'assistant' as const, content: text, ...(tool_calls.length ? { tool_calls } : {}) }
 }
 

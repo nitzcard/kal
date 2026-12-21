@@ -164,7 +164,7 @@ const anthropicChat = async (
         system,
         messages: convo,
         output_config: { effort: 'low' },
-        ...(agent
+        ...(agent && round < MAX_ROUNDS
           ? {
               tools: agent.tools.map((t) => ({
                 name: t.name,
@@ -261,7 +261,7 @@ async function openAiChat(
         model,
         stream: true,
         messages: convo,
-        ...(agent
+        ...(agent && round < MAX_ROUNDS
           ? {
               tools: agent.tools.map((t) => ({
                 type: 'function',
@@ -319,7 +319,7 @@ async function geminiChat(
         body: JSON.stringify({
           systemInstruction: { parts: [{ text: system }] },
           contents,
-          ...(agent
+          ...(agent && round < MAX_ROUNDS
             ? {
                 tools: [
                   {

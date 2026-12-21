@@ -155,6 +155,28 @@ describe('free AI (/api/ai)', () => {
     expect(retry?.messages).toContainEqual({ role: 'user', content: 'Tool result:\n{}' })
   })
 
+  it('answers from the results when the model asks again for a lookup it already made', async () => {
+    const binding = ai((inputs) =>
+      inputs.tools ? { response: '{"name": "get_profile", "parameters": {}}' } : { response: 'You are on a cut.' },
+    )
+    const res = await freeChat(binding, {
+      messages: [
+        { role: 'user', content: 'goal?' },
+        {
+          role: 'assistant',
+          content: null,
+          tool_calls: [{ id: 'c1', type: 'function', function: { name: 'get_profile', arguments: '{}' } }],
+        },
+        { role: 'tool', tool_call_id: 'c1', content: '{"goal":"lose"}' },
+      ],
+      tools: appTools,
+    })
+    const message = z.object({ choices: z.array(z.object({ message: z.any() })) }).parse(await res.json())
+      .choices[0]?.message
+    expect(message.content).toBe('You are on a cut.')
+    expect(message.tool_calls).toBeUndefined()
+  })
+
   it('answers in the OpenAI shape the app reads', async () => {
     const binding = ai(() => ({ response: '{"items":[]}' }))
     const res = await freeChat(binding, { messages: [{ role: 'user', content: '2 eggs' }] })
