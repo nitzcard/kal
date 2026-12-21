@@ -18,6 +18,7 @@ export type IconName =
   | 'close'
   | 'spark'
   | 'sparkles'
+  | 'plug'
   | 'search'
   | 'down'
   | 'bookmark'
@@ -90,6 +91,8 @@ const PATHS: Record<IconName, ReactNode> = {
   sparkles: (
     <path d="M10 3c.6 4.6 2.4 6.4 7 7-4.6.6-6.4 2.4-7 7-.6-4.6-2.4-6.4-7-7 4.6-.6 6.4-2.4 7-7ZM18.5 2c.25 1.6.9 2.25 2.5 2.5-1.6.25-2.25.9-2.5 2.5-.25-1.6-.9-2.25-2.5-2.5 1.6-.25 2.25-.9 2.5-2.5ZM18 14c.3 1.9 1.1 2.7 3 3-1.9.3-2.7 1.1-3 3-.3-1.9-1.1-2.7-3-3 1.9-.3 2.7-1.1 3-3Z" />
   ),
+  // A plug: the AI connected to the app (MCP).
+  plug: <path d="M9 2v5M15 2v5M6 7h12v3a6 6 0 0 1-12 0V7ZM12 16v6" />,
   search: (
     <>
       <circle cx="11" cy="11" r="7" />

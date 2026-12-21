@@ -263,7 +263,7 @@ export function Chat({
                 preventFocusOnPress
                 aria-label={t('askToolsToggle')}
               >
-                <Icon name="sparkles" size={16} />
+                <Icon name="plug" size={16} />
                 <span className={s.chipText}>{t('askToolsChip')}</span>
               </ToggleButton>
             )}
