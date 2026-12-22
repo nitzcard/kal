@@ -111,6 +111,10 @@
 .note {
   margin: 0;
 }
+/* The MCP explanation sits at the bottom of the empty chat, just above the question box. */
+.intro {
+  margin-top: auto;
+}
 
 /* Sits under the input; on the Ask page its margin keeps the input clear of the nav when the chat scrolls to it. It
  * takes back the gap above it, so nothing but the input's own padding is left under the input. */

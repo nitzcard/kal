@@ -193,7 +193,6 @@ export function Chat({
   return (
     <div className={s.chat}>
       <div className={`${s.log} selectable`} aria-live="polite">
-        {agent && toolsOn && <p className={`${s.note} muted small`}>{t('askIntro')}</p>}
         {items.map((m, i) =>
           'tool' in m ? (
             <p key={i} className={`${s.note} muted small`}>
@@ -207,6 +206,10 @@ export function Chat({
           ),
         )}
         {!question && messages.length === 0 && !busy && <p className="muted">{t('askOpenHint')}</p>}
+        {/* At the bottom, right above the question box, until the first question. */}
+        {agent && toolsOn && items.length === 0 && !busy && (
+          <p className={`${s.note} ${s.intro} muted small`}>{t('askIntro')}</p>
+        )}
         {busy && (
           <p className={`${s.answer} ${partial ? '' : 'muted'}`} dir="auto">
             {partial || t(slow ? 'askSlow' : 'askThinking')}
