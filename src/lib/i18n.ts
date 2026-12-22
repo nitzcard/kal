@@ -315,8 +315,7 @@ const en = {
   askNav: 'Ask AI',
   askLooked: 'Looked at your diary',
   askChanged: 'Changed your diary',
-  askIntro:
-    'This chat controls the app’s data through MCP: your diary, weigh-ins, profile and Thoughts for the day. It reads them and, when you ask, logs or changes them.',
+  askIntro: 'Ask me to log, fix or look up your data (MCP).',
   askToolGetDay: 'Used get_day: read one day',
   askToolGetPeriod: 'Used get_period: read a period',
   askToolFindFoods: 'Used find_foods: searched logged foods',
@@ -820,8 +819,7 @@ const he: Record<DictKey, Msg> = {
   askNav: 'שאל AI',
   askLooked: 'בדק את היומן',
   askChanged: 'עדכן את היומן',
-  askIntro:
-    'הצ׳אט הזה שולט בנתוני האפליקציה דרך MCP: יומן, שקילות, פרופיל ומחשבות היום. הוא קורא אותם, ובבקשתך רושם או משנה.',
+  askIntro: 'אפשר לבקש ממני לרשום, לתקן ולשאול על הנתונים שלך (MCP).',
   askToolGetDay: 'השתמש ב-get_day: קרא יום אחד',
   askToolGetPeriod: 'השתמש ב-get_period: קרא תקופה',
   askToolFindFoods: 'השתמש ב-find_foods: חיפש מזונות שנרשמו',
