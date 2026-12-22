@@ -33,4 +33,4 @@ jobs:
         run: |
           keys=$(printf '%s' "$BODY" | grep -oE '/api/feedback-image/[0-9a-f]{32}' | sed 's|.*/||' | sort -u | sed "s/.*/'&'/" | paste -sd, -)
           if [ -z "$keys" ]; then echo "No screenshot"; exit 0; fi
-          npx wrangler d1 execute kal --remote --yes --command "DELETE FROM feedback_shots WHERE key IN ($keys)"
+          npx cf d1 query 96c6d758-2f01-4eba-906d-889e0b3be300 --sql "DELETE FROM feedback_shots WHERE key IN ($keys)"

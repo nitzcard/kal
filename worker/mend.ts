@@ -1,6 +1,6 @@
 /**
  * Gives a card (English and Hebrew) to stored studies that have none, with the free AI (`./ai`), on the Worker's
- * cron (wrangler.jsonc `triggers`). The daily job (scripts/research.ts) stores a study bare when no AI answers it;
+ * cron (cloudflare.config.ts `triggers`). The daily job (scripts/research.ts) stores a study bare when no AI answers it;
  * this mends a few at a time, so the page is translated within the hour without any key or token.
  */
 import {

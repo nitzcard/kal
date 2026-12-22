@@ -26,6 +26,7 @@ export default defineConfig({
     printWidth: 120,
     ignorePatterns: [
       'dist',
+      '.cloudflare',
       'coverage',
       'test-results',
       'playwright-report',
@@ -113,7 +114,16 @@ export default defineConfig({
       ],
       'vite-plus/prefer-vite-plus-imports': 'error',
     },
-    ignorePatterns: ['dist', 'coverage', 'test-results', 'playwright-report', '.claude', '.agents', 'node_modules'],
+    ignorePatterns: [
+      'dist',
+      '.cloudflare',
+      'coverage',
+      'test-results',
+      'playwright-report',
+      '.claude',
+      '.agents',
+      'node_modules',
+    ],
     overrides: [
       {
         files: ['**/*.test.ts', '**/*.test.tsx'],
@@ -148,7 +158,8 @@ export default defineConfig({
       // React Aria ships its built-in labels in 30-odd languages; the app speaks only Hebrew and English.
       optimizeLocales.vite({ locales: ['he-IL', 'en-US'] }),
       react(),
-      cloudflare({ remoteBindings, ...(state ? { persistState: { path: state } } : {}) }),
+      // The Worker's types come from @cloudflare/workers-types, so a fresh clone type-checks before its first build.
+      cloudflare({ types: { generate: false }, remoteBindings, ...(state ? { persistState: { path: state } } : {}) }),
     ]
   }),
 })

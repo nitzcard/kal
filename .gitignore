@@ -37,7 +37,8 @@ playwright-report
 .env.*
 !.env.example
 
-# Wrangler local state and dev secrets
+# Cloudflare build output, local state and dev secrets
+.cloudflare
 .wrangler
 .dev.vars*
 

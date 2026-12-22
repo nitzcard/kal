@@ -6,7 +6,7 @@ import { defineConfig, devices } from '@playwright/test'
  * (food databases, the AI) are mocked in e2e/fixtures.ts. Run with `npm run e2e`; CI runs them on every push.
  */
 const PORT = 5174
-const STATE = '.wrangler/e2e'
+const STATE = '.cloudflare/e2e'
 
 export default defineConfig({
   testDir: 'e2e',
@@ -38,7 +38,7 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: `rm -rf ${STATE} && wrangler d1 migrations apply kal --local --persist-to ${STATE} && vp build && vp preview --port ${PORT} --strictPort`,
+    command: `rm -rf ${STATE} && npm run db:migrate:local -- --persist-to ${STATE} && vp build && vp preview --port ${PORT} --strictPort`,
     env: { KAL_STATE_DIR: STATE },
     url: `http://localhost:${PORT}`,
     reuseExistingServer: !process.env.CI,

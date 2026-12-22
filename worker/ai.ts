@@ -1,5 +1,5 @@
 /**
- * The free AI: Cloudflare Workers AI through this Worker's `AI` binding (wrangler.jsonc), so it needs no key and no
+ * The free AI: Cloudflare Workers AI through this Worker's `AI` binding (cloudflare.config.ts), so it needs no key and no
  * token. The app's "free" provider (food estimate and Ask AI) calls `POST /api/ai`, which speaks just enough of
  * OpenAI's Chat Completions for the app's own client (src/lib/ai/): `messages`, `stream`, `tools` (the Ask chat's, so
  * the free AI can read and change the diary too), and the answer as `choices[0].message` (with `tool_calls`) or as

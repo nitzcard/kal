@@ -9,18 +9,14 @@
  *
  * Add --local to work on the local development database instead of the deployed one.
  */
-import { execFileSync } from 'node:child_process'
 import { stdin, stdout } from 'node:process'
 import { createInterface } from 'node:readline/promises'
 import { hashPassword, isValidUsername, MIN_PASSWORD_LENGTH } from '../worker/password.ts'
+import { runSql } from './d1.ts'
 
 const args = process.argv.slice(2)
-const target = args.includes('--local') ? '--local' : '--remote'
+const local = args.includes('--local')
 const [command, usernameArg] = args.filter((a) => !a.startsWith('--'))
-
-function d1(sql: string) {
-  execFileSync('npx', ['wrangler', 'd1', 'execute', 'kal', target, '--command', sql], { stdio: 'inherit' })
-}
 
 function fail(message: string): never {
   console.error(message)
@@ -74,18 +70,26 @@ if (command === 'add') {
   if (stdin.isTTY && (await askHidden('Again: ')) !== password) fail('The passwords did not match.')
   const hash = await hashPassword(password)
   // Adding an existing username resets its password and signs out its devices.
-  d1(
+  runSql(
     `INSERT INTO users (username, password_hash, created_at) VALUES ('${username}', '${hash}', ${Date.now()}) ` +
       `ON CONFLICT (username) DO UPDATE SET password_hash = excluded.password_hash; ` +
       `DELETE FROM sessions WHERE username = '${username}'; DELETE FROM login_failures WHERE username = '${username}';`,
+    local,
   )
   stdout.write(`${username} can sign in.\n`)
 } else if (command === 'remove') {
   if (!validUsername(username)) fail('Usage: npm run user -- remove <username> [--local]')
-  d1(`DELETE FROM users WHERE username = '${username}'; DELETE FROM sessions WHERE username = '${username}';`)
+  runSql(
+    `DELETE FROM users WHERE username = '${username}'; DELETE FROM sessions WHERE username = '${username}';`,
+    local,
+  )
   stdout.write(`${username} removed. Their diary is kept; adding the username again restores access to it.\n`)
 } else if (command === 'list') {
-  d1("SELECT username, datetime(created_at / 1000, 'unixepoch') AS added FROM users ORDER BY username")
+  const users = runSql(
+    "SELECT username, datetime(created_at / 1000, 'unixepoch') AS added FROM users ORDER BY username",
+    local,
+  )
+  for (const u of users) stdout.write(`${String(u.added)}  ${String(u.username)}\n`)
 } else {
   fail('Usage: npm run user -- add|remove <username> [--local]  |  npm run user -- list [--local]')
 }

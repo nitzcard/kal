@@ -1,5 +1,5 @@
 /**
- * The diary API: `/api/*`, the read-only MCP server `/mcp` (`./mcp`), and `/research/<pmid>` for link previews (wrangler.jsonc `run_worker_first`); everything
+ * The diary API: `/api/*`, the read-only MCP server `/mcp` (`./mcp`), and `/research/<pmid>` for link previews (cloudflare.config.ts `runWorkerFirst`); everything
  * else is the static app.
  * Sign-in is username + password with a session cookie (`./auth`). Every body is validated with the app's own schemas
  * (src/schema.ts) before it reaches the database.
@@ -40,11 +40,11 @@ import {
 export interface Env {
   DB: D1Database
   ASSETS: Fetcher
-  /** A GitHub token that may start workflows and open issues (`wrangler secret put GITHUB_TOKEN`); without it, research refresh and feedback are off. */
+  /** A GitHub token that may start workflows and open issues (`cf workers secrets update GITHUB_TOKEN --worker kal`); without it, research refresh and feedback are off. */
   GITHUB_TOKEN?: string
-  /** `owner/name` of the repository whose research workflow the refresh starts (wrangler.jsonc `vars`). */
+  /** `owner/name` of the repository whose research workflow the refresh starts (cloudflare.config.ts `env`). */
   GITHUB_REPO?: string
-  /** Workers AI (wrangler.jsonc `ai`): the app's free AI and the research mend, with no key. */
+  /** Workers AI (cloudflare.config.ts `AI`): the app's free AI and the research mend, with no key. */
   AI?: AiBinding
 }
 

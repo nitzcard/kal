@@ -8,10 +8,6 @@
  *   npm run research -- --dry-run    # print what it would store; touch no database
  *   npm run research -- --days 14    # look further back (e.g. to fill the page the first time)
  */
-import { execFileSync } from 'node:child_process'
-import { mkdtempSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
-import { join } from 'node:path'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { z } from 'zod/mini'
 import {
@@ -21,6 +17,7 @@ import {
   type ResearchPaper,
   type ResearchTopic,
 } from '../src/schema.ts'
+import { runLines, runSql as query } from './d1.ts'
 import {
   aiProviders,
   aiRefusal,
@@ -47,7 +44,7 @@ import {
 
 const args = process.argv.slice(2)
 const dryRun = args.includes('--dry-run')
-const target = args.includes('--local') ? '--local' : '--remote'
+const local = args.includes('--local')
 const daysArg = args.indexOf('--days')
 const days = daysArg === -1 ? 3 : Number(args[daysArg + 1])
 if (!Number.isInteger(days) || days < 1 || days > 60) throw new Error('--days must be 1–60')
@@ -108,21 +105,11 @@ async function fetchArticles(pmids: string[]) {
   return out
 }
 
-function d1(sqlArgs: string[]): string {
-  return execFileSync('npx', ['wrangler', 'd1', 'execute', 'kal', target, '--yes', ...sqlArgs], {
-    encoding: 'utf8',
-    stdio: ['ignore', 'pipe', 'inherit'],
-  })
-}
-
-const d1Result = z.array(z.object({ results: z.array(z.object({ pmid: z.string() })) }))
-
 /** The PMIDs among these that are already stored, so they are not summarized again. */
 function alreadyStored(pmids: string[]): Set<string> {
   if (dryRun || pmids.length === 0) return new Set()
-  const out = d1(['--json', '--command', `SELECT pmid FROM research WHERE pmid IN (${pmidList(pmids)})`])
-  const rows = d1Result.parse(JSON.parse(out.slice(out.indexOf('[')))).flatMap((r) => r.results)
-  return new Set(rows.map((r) => r.pmid))
+  const rows = query(`SELECT pmid FROM research WHERE pmid IN (${pmidList(pmids)})`, local)
+  return new Set(rows.map((r) => String(r.pmid)))
 }
 
 const aiSchema = z.object({
@@ -185,22 +172,16 @@ const now = () => new Date().toISOString()
 /** Run SQL against D1 (not on a dry run). */
 function runSql(sql: string) {
   if (dryRun) return
-  const file = join(mkdtempSync(join(tmpdir(), 'kal-research-')), 'step.sql')
-  writeFileSync(file, sql)
-  d1(['--file', file])
+  runLines(sql, local)
 }
-
-const storedRows = z.array(z.object({ results: z.array(z.object({ data: z.string() })) }))
 
 /**
  * Gives a card (English and Hebrew) to studies stored without one: on a busy day the free AI answers none, and the
  * study was kept bare, so the page showed only the English abstract line. The abstract is read from PubMed again.
  */
 function storedPapers(sql: string): ResearchPaper[] {
-  const out = d1(['--json', '--command', sql])
-  const rows = storedRows.parse(JSON.parse(out.slice(out.indexOf('[')))).flatMap((r) => r.results)
-  return rows.flatMap((r) => {
-    const p = researchPaperSchema.safeParse(JSON.parse(r.data))
+  return query(sql, local).flatMap((r) => {
+    const p = researchPaperSchema.safeParse(JSON.parse(String(r.data)))
     return p.success ? [p.data] : []
   })
 }

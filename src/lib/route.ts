@@ -7,7 +7,7 @@ export const TABS: Tab[] = ['diary', 'stats', 'research', 'ask', 'settings']
 
 /**
  * Where the app is: a page, plus one study (`/research/<pmid>`), the study guide (`/research/guide`) or the hidden docs viewer (`/docs`, `/docs/<name>`).
- * Plain paths (the History API). The Worker answers every path that isn't a file with the app (wrangler.jsonc
+ * Plain paths (the History API). The Worker answers every path that isn't a file with the app (cloudflare.config.ts
  * `not_found_handling`), so a reload or a shared link opens the same page.
  */
 export interface Route {

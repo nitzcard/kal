@@ -422,7 +422,7 @@ export function toPaper(c: Candidate, card: ResearchCard | null): ResearchPaper 
 /** How long a study stays on the page. */
 export const KEEP_DAYS = 365
 
-/** SQL for `wrangler d1 execute --file`: store the new studies, and drop ones older than KEEP_DAYS or rated low. */
+/** SQL, one statement per line (scripts/d1.ts `runLines`): store the new studies, and drop ones older than KEEP_DAYS or rated low. */
 export function insertSql(papers: ResearchPaper[]): string {
   const rows = papers.map(
     (p) =>
