@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { useStore } from '../store'
 import { useT } from '../lib/i18n'
 import { toast } from '../lib/toast'
@@ -8,6 +8,7 @@ import { TextField } from './Field'
 import { Button } from './Button'
 import { PageTitle } from './PageTitle'
 import { LangSwitch } from './LangSwitch'
+import { Sheet } from './Sheet'
 
 /**
  * Shows its children once the diary has loaded from the server, and a loading, sign-in or retry screen until then.
@@ -74,7 +75,10 @@ const errorText = {
   error: 'loadErrorBody',
 } as const
 
-/** Sign in, or (toggled by the link under the form) create an account with just a username and password. */
+/**
+ * Sign in on the page itself; creating an account slides up as a sheet over it, so the two (same fields) can't be
+ * taken for each other. What was typed carries over between them.
+ */
 function SignIn() {
   const { t } = useT()
   const load = useStore((s) => s.load)
@@ -83,6 +87,11 @@ function SignIn() {
   const [password, setPassword] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<keyof typeof errorText | null>(null)
+
+  const show = (create: boolean) => {
+    setCreating(create)
+    setError(null)
+  }
 
   const submit = async () => {
     setBusy(true)
@@ -98,55 +107,61 @@ function SignIn() {
     }
   }
 
+  const onSubmit = (e: FormEvent) => {
+    e.preventDefault()
+    if (!busy) void submit()
+  }
+
+  const fields = (create: boolean) => (
+    <>
+      <TextField
+        label={t('username')}
+        type="username"
+        autoComplete="username"
+        value={username}
+        onChange={setUsername}
+        isRequired
+        // Not in the sheet: React Aria would keep it invisible until the keyboard is up (0.6 s if it never comes).
+        autoFocus={!create}
+      />
+      <TextField
+        label={t('password')}
+        type="password"
+        autoComplete={create ? 'new-password' : 'current-password'}
+        value={password}
+        onChange={setPassword}
+        isRequired
+      />
+      {error && create === creating && (
+        <p className="muted" role="alert">
+          {t(errorText[error])}
+        </p>
+      )}
+      <Button className="btn primary block" type="submit" isDisabled={busy || !username || !password}>
+        {t(create ? 'register' : 'signIn')}
+      </Button>
+    </>
+  )
+
   return (
     <div className="page">
-      <Form
-        className="card form"
-        onSubmit={(e) => {
-          e.preventDefault()
-          if (!busy) void submit()
-        }}
-      >
+      <Form className="card form" onSubmit={onSubmit}>
         <div className="sign-in-head">
-          <h1 className="card-title">{t(creating ? 'registerTitle' : 'signInTitle')}</h1>
+          <h1 className="card-title">{t('signInTitle')}</h1>
           <LangSwitch />
         </div>
         <p className="muted">{t('signInBody')}</p>
-        <TextField
-          label={t('username')}
-          type="username"
-          autoComplete="username"
-          value={username}
-          onChange={setUsername}
-          isRequired
-          autoFocus
-        />
-        <TextField
-          label={t('password')}
-          type="password"
-          autoComplete={creating ? 'new-password' : 'current-password'}
-          value={password}
-          onChange={setPassword}
-          isRequired
-        />
-        {error && (
-          <p className="muted" role="alert">
-            {t(errorText[error])}
-          </p>
-        )}
-        <Button className="btn primary block" type="submit" isDisabled={busy || !username || !password}>
-          {t(creating ? 'register' : 'signIn')}
-        </Button>
-        <Button
-          className="btn soft small block"
-          onPress={() => {
-            setCreating(!creating)
-            setError(null)
-          }}
-        >
-          {t(creating ? 'signIn' : 'register')}
+        {fields(false)}
+        <Button className="btn soft small block" onPress={() => show(true)}>
+          {t('register')}
         </Button>
       </Form>
+      <Sheet open={creating} onClose={() => show(false)} title={t('registerTitle')}>
+        <Form className="form" onSubmit={onSubmit}>
+          <p className="muted">{t('registerBody')}</p>
+          {fields(true)}
+        </Form>
+      </Sheet>
     </div>
   )
 }

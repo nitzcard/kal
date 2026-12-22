@@ -73,14 +73,15 @@ describe('App smoke test', () => {
     render(<App />)
     await screen.findByLabelText('Username')
     fireEvent.click(screen.getByRole('button', { name: 'Create account' }))
-    expect(screen.getByRole('heading', { name: 'Create an account' })).toBeTruthy()
-    expect(screen.getByLabelText('Password').getAttribute('autocomplete')).toBe('new-password')
-    fireEvent.change(screen.getByLabelText('Username'), { target: { value: 'dana' } })
-    fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'pass' } })
-    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Create account' })))
-    expect((await screen.findByRole('alert')).textContent).toBe('That username is taken.')
+    // Its own sheet, over the sign-in form with the same fields.
+    const sheet = within(screen.getByRole('dialog', { name: 'Create an account' }))
+    expect(sheet.getByLabelText('Password').getAttribute('autocomplete')).toBe('new-password')
+    fireEvent.change(sheet.getByLabelText('Username'), { target: { value: 'dana' } })
+    fireEvent.change(sheet.getByLabelText('Password'), { target: { value: 'pass' } })
+    await act(async () => fireEvent.click(sheet.getByRole('button', { name: 'Create account' })))
+    expect((await sheet.findByRole('alert')).textContent).toBe('That username is taken.')
     taken = false
-    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Create account' })))
+    await act(async () => fireEvent.click(sheet.getByRole('button', { name: 'Create account' })))
     expect((await screen.findAllByText('Breakfast')).length).toBeGreaterThan(0)
   })
 
