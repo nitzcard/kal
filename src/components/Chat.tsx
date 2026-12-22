@@ -131,13 +131,15 @@ export function Chat({
     if (asked.current || !question) return
     asked.current = true
     void send(question, [])
-    // oxlint-disable-next-line react-hooks/exhaustive-deps -- runs once per open
+    // oxlint-disable-next-line react-hooks/exhaustive-deps, react/exhaustive-effect-dependencies -- runs once per open
   }, [])
 
   // When the screen changes size (a phone's keyboard opens or closes, the nav comes back), the input can land on the
   // newest lines: bring them back above it.
   const said = useRef(0)
-  said.current = messages.length
+  useEffect(() => {
+    said.current = messages.length
+  }, [messages.length])
   useEffect(() => {
     let frame = 0
     const follow = () => {
@@ -188,6 +190,7 @@ export function Chat({
   // Follow the newest line; an empty chat stays where it is (the page starts at its top).
   useEffect(() => {
     if (items.length || busy || error) end.current?.scrollIntoView({ block: 'end' })
+    // oxlint-disable-next-line react/exhaustive-effect-dependencies -- partial and slow change the last line's height
   }, [items, busy, error, partial, slow])
 
   return (

@@ -72,7 +72,10 @@ function pageName(html: string, ldName?: string) {
 function jsonLd(html: string): Record<string, unknown>[] {
   const out: Record<string, unknown>[] = []
   const walk = (v: unknown) => {
-    if (Array.isArray(v)) return v.forEach(walk)
+    if (Array.isArray(v)) {
+      v.forEach(walk)
+      return
+    }
     if (!isRecord(v)) return
     out.push(v)
     if (v['@graph']) walk(v['@graph'])

@@ -87,7 +87,10 @@ export function MyFoods({
     return { id, name, amount, kcal, protein, carbs, fat, fiber, source: 'ai' }
   }
   const press = (f: SavedFood) => {
-    if (confirm) return onOpen(saved(f))
+    if (confirm) {
+      onOpen(saved(f))
+      return
+    }
     const { name, amount, kcal, protein, carbs, fat, fiber = 0 } = f
     onAdd({ name, amount, kcal, protein, carbs, fat, fiber, source: 'ai' })
   }
@@ -175,7 +178,10 @@ export function HistoryList({
             <Button
               className="entry"
               onPress={() => {
-                if (confirm) return onOpen(e)
+                if (confirm) {
+                  onOpen(e)
+                  return
+                }
                 const { name, amount, kcal, protein, carbs, fat, fiber, source } = e
                 onAdd({ name, amount, kcal, protein, carbs, fat, fiber, source })
               }}

@@ -185,7 +185,7 @@ export function PortionPicker({
       )
       .finally(() => !ctrl.signal.aborted && setLooking(false))
     return () => ctrl.abort()
-    // oxlint-disable-next-line react-hooks/exhaustive-deps -- asked once, when the page opens
+    // oxlint-disable-next-line react-hooks/exhaustive-deps, react/exhaustive-effect-dependencies -- asked once, when the page opens
   }, [])
 
   const chooseGrams = (g: number | '') => {

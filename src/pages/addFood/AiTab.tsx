@@ -73,7 +73,10 @@ export function AiTab({
   }
   const toggleSaved = (it: EstimatedItem) => {
     const saved = savedAs(it)
-    if (saved) return deleteFood(saved.id)
+    if (saved) {
+      deleteFood(saved.id)
+      return
+    }
     const { name, amount, grams, kcal, protein, carbs, fat, fiber } = it
     // Saving under a name that is already there updates that food.
     const id = sameName(name)?.id ?? uid()
