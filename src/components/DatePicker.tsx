@@ -16,6 +16,7 @@ import {
 } from 'react-aria-components'
 import { useT } from '../lib/i18n'
 import { useBackClose } from '../lib/backClose'
+import { useSwipeClose } from '../lib/swipeClose'
 import { Button } from './Button'
 import { Icon } from './ui'
 import s from './DatePicker.module.css'
@@ -78,6 +79,7 @@ export function DateField({
   onChange: (v: string) => void
 }) {
   const [open, setOpen] = useState(false)
+  const swipeRef = useSwipeClose(() => setOpen(false))
   useBackClose(open, () => setOpen(false))
   return (
     <DatePicker
@@ -99,7 +101,7 @@ export function DateField({
           <Icon name="calendar" size={18} />
         </Button>
       </Group>
-      <Popover className={`${s.popover} pop-bottom`}>
+      <Popover ref={swipeRef} className={`${s.popover} pop-bottom`}>
         <Dialog className={s.dialog}>
           <MonthCalendar max={max} />
         </Dialog>
@@ -127,6 +129,7 @@ export function DateButton({
   marked?: ReadonlySet<string>
 }) {
   const [open, setOpen] = useState(false)
+  const swipeRef = useSwipeClose(() => setOpen(false))
   useBackClose(open, () => setOpen(false))
   return (
     <DialogTrigger isOpen={open} onOpenChange={setOpen}>
@@ -134,7 +137,7 @@ export function DateButton({
         {children}
       </Button>
       {/* No <Dialog> inside: the popover is then the dialog itself, so its hidden dismiss buttons are inside it too. */}
-      <Popover className={`${s.popover} ${s.dialog} pop-bottom`} aria-label={label}>
+      <Popover ref={swipeRef} className={`${s.popover} ${s.dialog} pop-bottom`} aria-label={label}>
         <MonthCalendar
           value={value}
           max={max}

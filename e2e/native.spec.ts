@@ -46,3 +46,19 @@ test('a long press on a control selects nothing and opens no browser menu', asyn
   })
   expect(result).toEqual({ menuCancelled: true, select: 'none' })
 })
+
+test('a mouse drags a sheet by its header only', async ({ signedIn: page }) => {
+  const sheet = await openAddFood(page)
+  const drag = async (y: number) => {
+    const box = await sheet.boundingBox()
+    if (!box) throw new Error('not on screen')
+    await page.mouse.move(box.x + box.width / 2, box.y + y)
+    await page.mouse.down()
+    await page.mouse.move(box.x + box.width / 2, box.y + y + 180, { steps: 5 })
+    await page.mouse.up()
+  }
+  await drag(300)
+  await expect(sheet).toBeVisible()
+  await drag(30)
+  await expect(sheet).toBeHidden()
+})
