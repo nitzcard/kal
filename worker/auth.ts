@@ -6,7 +6,7 @@
  * Failed sign-ins are counted per username from one address, and (with a higher limit) per username from anywhere. Too
  * many in a short window lock sign-in for a while, so a stranger's few wrong guesses don't lock out the account's owner.
  */
-import { DUMMY_HASH, hashPassword, MIN_PASSWORD_LENGTH, USERNAME_PATTERN, verifyPassword } from './password'
+import { DUMMY_HASH, hashPassword, isValidUsername, MIN_PASSWORD_LENGTH, verifyPassword } from './password'
 
 const SESSION_COOKIE = 'kal_session'
 const SESSION_DAYS = 180
@@ -129,7 +129,7 @@ export async function register(
   now = Date.now(),
 ): Promise<RegisterResult> {
   const username = usernameInput.trim().toLowerCase()
-  if (!USERNAME_PATTERN.test(username)) return { ok: false, reason: 'badUsername' }
+  if (!isValidUsername(username)) return { ok: false, reason: 'badUsername' }
   if (password.length < MIN_PASSWORD_LENGTH) return { ok: false, reason: 'badPassword' }
   const ip = clientIp(req)
   if (ip && (await marks(db, `signup:${ip}`, now)) >= MAX_IP_SIGNUPS) return { ok: false, reason: 'locked' }

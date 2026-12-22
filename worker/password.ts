@@ -36,5 +36,13 @@ export const DUMMY_HASH = `${PREFIX}$${ITERATIONS}$AAAAAAAAAAAAAAAAAAAAAA==$AAAA
 
 export const MIN_PASSWORD_LENGTH = 4
 
-/** 4-32 characters: lowercase letters, digits, '.', '_' and '-' (also keeps usernames safe in `scripts/user.ts` SQL). */
-export const USERNAME_PATTERN = /^[a-z0-9._-]{4,32}$/
+/** Longest username (an email can be long). */
+export const MAX_USERNAME_LENGTH = 100
+
+/**
+ * 4-32 characters: lowercase letters, digits, '.', '_' and '-'; or an email address, which may also have '+'. No quotes
+ * or spaces, which also keeps usernames safe in `scripts/user.ts` SQL.
+ */
+const USERNAME_PATTERN = /^(?:[a-z0-9._-]{4,32}|[a-z0-9._+-]+@[a-z0-9-]+(?:\.[a-z0-9-]+)+)$/
+
+export const isValidUsername = (u: string) => u.length <= MAX_USERNAME_LENGTH && USERNAME_PATTERN.test(u)

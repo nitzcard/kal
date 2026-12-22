@@ -1,5 +1,6 @@
 /** The diary API (worker/index.ts). The diary lives only on the server; this is the one way the app reaches it. */
 import { parseRows, researchPaperSchema } from '../schema'
+import { isRecord } from './guards'
 import { hebrewNameSchema, pageResponseSchema, researchResponseSchema, type ResearchResponse } from './apiContract'
 import type { PageFood } from './pageFood'
 
@@ -15,11 +16,14 @@ export class ApiError extends Error {
   readonly failure: ApiFailure
   /** The HTTP status the server answered with, when it answered. */
   readonly status: number | undefined
-  constructor(failure: ApiFailure, message: string, status?: number) {
+  /** Why the server refused, when it said (the answer's `error`). */
+  readonly reason: string | undefined
+  constructor(failure: ApiFailure, message: string, status?: number, reason?: string) {
     super(message)
     this.name = 'ApiError'
     this.failure = failure
     this.status = status
+    this.reason = reason
   }
 }
 
@@ -43,7 +47,11 @@ export async function api(method: string, path: string, body?: unknown): Promise
   if (res.status === 404 || (res.ok && res.status !== 204 && !res.headers.get('Content-Type')?.includes('json'))) {
     throw new ApiError('unreachable', `${method} ${path}: no API here`, res.status)
   }
-  if (!res.ok) throw new ApiError('server', `${method} ${path}: ${res.status}`, res.status)
+  if (!res.ok) {
+    const answer: unknown = await res.json().catch(() => null)
+    const reason = isRecord(answer) && typeof answer.error === 'string' ? answer.error : undefined
+    throw new ApiError('server', `${method} ${path}: ${res.status}`, res.status, reason)
+  }
   return res
 }
 
@@ -62,7 +70,7 @@ export async function signIn(username: string, password: string): Promise<SignIn
   }
 }
 
-export type RegisterResult = 'ok' | 'taken' | 'invalid' | 'unreachable' | 'error'
+export type RegisterResult = 'ok' | 'taken' | 'badUsername' | 'badPassword' | 'tooMany' | 'unreachable' | 'error'
 
 /** Create an account; on success the server signs it in (sets the session cookie). */
 export async function register(username: string, password: string): Promise<RegisterResult> {
@@ -73,7 +81,10 @@ export async function register(username: string, password: string): Promise<Regi
     if (!(e instanceof ApiError)) return 'error'
     if (e.failure === 'unreachable') return 'unreachable'
     if (e.status === 409) return 'taken'
-    return e.status === 400 ? 'invalid' : 'error'
+    if (e.status === 429) return 'tooMany'
+    if (e.status !== 400) return 'error'
+    // Any other 400 is a username too long to be read.
+    return e.reason === 'badPassword' ? 'badPassword' : 'badUsername'
   }
 }
 

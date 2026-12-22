@@ -71,7 +71,10 @@ const errorText = {
   invalid: 'signInInvalid',
   locked: 'signInLocked',
   taken: 'registerTaken',
-  badInput: 'registerInvalid',
+  badUsername: 'registerBadUsername',
+  badEmail: 'registerBadEmail',
+  badPassword: 'registerBadPassword',
+  tooMany: 'registerTooMany',
   unreachable: 'unreachableBody',
   error: 'loadErrorBody',
 } as const
@@ -104,7 +107,7 @@ function SignIn() {
     if (r === 'ok') {
       await load()
     } else {
-      setError(creating && r === 'invalid' ? 'badInput' : r)
+      setError(r === 'badUsername' && username.includes('@') ? 'badEmail' : r)
       setBusy(false)
     }
   }
@@ -150,7 +153,7 @@ function SignIn() {
           isRequired
         />
         {error && (
-          <p className="muted" role="alert">
+          <p className="error" role="alert">
             {t(errorText[error])}
           </p>
         )}

@@ -25,8 +25,9 @@ describe('api', () => {
   it('maps register answers', async () => {
     for (const [status, result] of [
       [409, 'taken'],
-      [400, 'invalid'],
-      [429, 'error'],
+      [400, 'badUsername'],
+      [429, 'tooMany'],
+      [500, 'error'],
     ] as const) {
       fakeServer().intercept(answer(status))
       expect(await register('new', 'pass word')).toBe(result)

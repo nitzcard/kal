@@ -12,7 +12,7 @@
 import { execFileSync } from 'node:child_process'
 import { stdin, stdout } from 'node:process'
 import { createInterface } from 'node:readline/promises'
-import { hashPassword, MIN_PASSWORD_LENGTH, USERNAME_PATTERN } from '../worker/password.ts'
+import { hashPassword, isValidUsername, MIN_PASSWORD_LENGTH } from '../worker/password.ts'
 
 const args = process.argv.slice(2)
 const target = args.includes('--local') ? '--local' : '--remote'
@@ -62,13 +62,13 @@ async function askHidden(prompt: string): Promise<string> {
   })
 }
 
-// Usernames go into SQL text; USERNAME_PATTERN allows no quotes, spaces or other specials.
+// Usernames go into SQL text; isValidUsername allows no quotes, spaces or other specials.
 const username = usernameArg?.trim().toLowerCase()
-const validUsername = (u: string | undefined): u is string => !!u && USERNAME_PATTERN.test(u)
+const validUsername = (u: string | undefined): u is string => !!u && isValidUsername(u)
 
 if (command === 'add') {
   if (!validUsername(username))
-    fail('Usage: npm run user -- add <username> [--local]   (4-32 characters: a-z, 0-9, . _ -)')
+    fail('Usage: npm run user -- add <username> [--local]   (4-32 characters: a-z, 0-9, . _ -; or an email)')
   const password = await askHidden(`Password for ${username}: `)
   if (password.length < MIN_PASSWORD_LENGTH) fail(`Use at least ${MIN_PASSWORD_LENGTH} characters.`)
   if (stdin.isTTY && (await askHidden('Again: ')) !== password) fail('The passwords did not match.')

@@ -79,6 +79,17 @@ describe('register', () => {
     expect((await signIn(env, 'dana', 'firstpass')).res.status).toBe(200)
   })
 
+  it('takes an email as the username, in any case', async () => {
+    const { env } = await server()
+    const res = await register(env, 'Dana.Levi+kal@Mail.example.co.il', 'passwords')
+    expect(await res.json()).toEqual({ user: 'dana.levi+kal@mail.example.co.il' })
+    expect((await signIn(env, 'dana.levi+kal@mail.example.co.il', 'passwords')).res.status).toBe(200)
+    for (const bad of ['dana@', '@mail.com', 'dana@mail', "o'x@mail.com", 'a@b@mail.com', 'dana levi@mail.com']) {
+      const refused = await register(env, bad, 'passwords')
+      expect([bad, refused.status, await refused.json()]).toEqual([bad, 400, { error: 'badUsername' }])
+    }
+  })
+
   it('refuses a bad username or a short password', async () => {
     const { env } = await server()
     expect((await register(env, 'ab', 'passwords')).status).toBe(400)

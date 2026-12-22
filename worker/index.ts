@@ -25,6 +25,7 @@ import { authenticate, login, logout, register } from './auth'
 import * as db from './db'
 import { createToken, handleMcp, revokeToken, tokenStatus } from './mcp'
 import { BadRequest, json, noContent, readBody } from './http'
+import { MAX_USERNAME_LENGTH } from './password'
 import {
   FEEDBACK_MAX,
   issueBody,
@@ -69,7 +70,7 @@ async function startWorkflow(env: Env, file: string, inputs: Record<string, stri
 const MAX_ENTRIES = 200
 
 const loginBody = z.object({
-  username: z.string().check(z.maxLength(64)),
+  username: z.string().check(z.maxLength(MAX_USERNAME_LENGTH)),
   password: z.string().check(z.maxLength(1000)),
 })
 

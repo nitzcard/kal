@@ -22,6 +22,12 @@ describe('feedback issues', () => {
     expect(body).toContain('**me**, 2026-12-13 21:05 UTC · page `/stats` · `EdgeAndroid`')
   })
 
+  it('never puts a whole email in the issue', () => {
+    const body = issueBody({ message: 'hi', user: 'dana.levi@mail.com', at: '2026-12-13T21:05:09.000Z' })
+    expect(body).toContain('**da…@…**')
+    expect(body).not.toContain('mail.com')
+  })
+
   it('takes only JPEG or PNG data URLs as screenshots', () => {
     expect(parseShot('data:image/jpeg;base64,AAAA')).toEqual({ type: 'image/jpeg', data: 'AAAA' })
     expect(parseShot('data:image/svg+xml;base64,AAAA')).toBeNull()

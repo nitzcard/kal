@@ -43,7 +43,7 @@ describe('App smoke test', () => {
       return path === '/api/diary' && !signedIn ? new Response(null, { status: 401 }) : undefined
     })
     render(<App />)
-    const username = await screen.findByLabelText('Username')
+    const username = await screen.findByLabelText('Username or email')
     const password = screen.getByLabelText('Password')
     expect(password.getAttribute('type')).toBe('password')
 
@@ -54,7 +54,7 @@ describe('App smoke test', () => {
 
     fireEvent.click(screen.getByRole('link', { name: /settings/i }))
     await act(async () => fireEvent.click(await screen.findByRole('button', { name: 'Sign out' })))
-    expect(await screen.findByLabelText('Username')).toBeTruthy()
+    expect(await screen.findByLabelText('Username or email')).toBeTruthy()
     expect(server.calls).toContain('POST /api/logout')
     expect(useStore.getState()).toMatchObject({ entries: [], user: null })
   })
@@ -71,32 +71,51 @@ describe('App smoke test', () => {
       return path === '/api/diary' && !signedIn ? new Response(null, { status: 401 }) : undefined
     })
     render(<App />)
-    await screen.findByLabelText('Username')
+    await screen.findByLabelText('Username or email')
     fireEvent.click(screen.getByRole('button', { name: 'Create account' }))
     expect(screen.getByRole('heading', { name: 'Create an account' })).toBeTruthy()
     expect(screen.getByLabelText('Password').getAttribute('autocomplete')).toBe('new-password')
-    fireEvent.change(screen.getByLabelText('Username'), { target: { value: 'dana' } })
+    fireEvent.change(screen.getByLabelText('Username or email'), { target: { value: 'dana' } })
     fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'pass' } })
     await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Create account' })))
-    expect((await screen.findByRole('alert')).textContent).toBe('That username is taken.')
+    expect((await screen.findByRole('alert')).textContent).toBe('That username or email already has an account.')
     taken = false
     await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Create account' })))
     expect((await screen.findAllByText('Breakfast')).length).toBeGreaterThan(0)
   })
 
+  it.each([
+    ['dana@mail', 400, 'badUsername', /^That email doesn’t look right/],
+    ['דנה', 400, 'badUsername', /^Choose a username of 4 to 32/],
+    ['dana', 400, 'badPassword', /^The password is too short/],
+    ['dana', 429, 'locked', /^Too many new accounts/],
+  ])('says why signing %s up was refused (%s %s)', async (name, status, error, text) => {
+    fakeServer().intercept((_, path) => {
+      if (path === '/api/register') return Response.json({ error }, { status })
+      return path === '/api/diary' ? new Response(null, { status: 401 }) : undefined
+    })
+    render(<App />)
+    await screen.findByLabelText('Username or email')
+    fireEvent.click(screen.getByRole('button', { name: 'Create account' }))
+    fireEvent.change(screen.getByLabelText('Username or email'), { target: { value: name } })
+    fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'pass' } })
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Create account' })))
+    expect((await screen.findByRole('alert')).textContent).toMatch(text)
+  })
+
   it('says so when the password is wrong', async () => {
     fakeServer().intercept((_, path) => (path === '/api/diary' ? new Response(null, { status: 401 }) : undefined))
     render(<App />)
-    fireEvent.change(await screen.findByLabelText('Username'), { target: { value: 'me' } })
+    fireEvent.change(await screen.findByLabelText('Username or email'), { target: { value: 'me' } })
     fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'wrong pass' } })
     await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Sign in' })))
-    expect((await screen.findByRole('alert')).textContent).toBe('Wrong username or password.')
+    expect((await screen.findByRole('alert')).textContent).toBe('Wrong username, email or password.')
   })
 
   it('switches the language from the sign-in screen', async () => {
     fakeServer().intercept((_, path) => (path === '/api/diary' ? new Response(null, { status: 401 }) : undefined))
     render(<App />)
-    await screen.findByLabelText('Username')
+    await screen.findByLabelText('Username or email')
     fireEvent.click(screen.getByRole('button', { name: 'עברית' }))
     expect(await screen.findByRole('heading', { name: 'התחברות לקל' })).toBeTruthy()
     expect(document.documentElement.dir).toBe('rtl')
@@ -109,7 +128,7 @@ describe('App smoke test', () => {
   it('signed out, the nav offers only Research and Sign in', async () => {
     fakeServer().intercept((_, path) => (path === '/api/diary' ? new Response(null, { status: 401 }) : undefined))
     render(<App />)
-    await screen.findByLabelText('Username')
+    await screen.findByLabelText('Username or email')
     const links = within(screen.getByRole('navigation')).getAllByRole('link')
     expect(links.map((l) => l.textContent)).toEqual(['Research', 'Sign in'])
     expect(links[1]?.getAttribute('aria-current')).toBe('page')
@@ -126,7 +145,7 @@ describe('App smoke test', () => {
     expect(localStorage.getItem(WELCOMED_KEY)).toBe('1')
     unmount()
     render(<App />)
-    await screen.findByLabelText('Username')
+    await screen.findByLabelText('Username or email')
     expect(screen.queryByRole('dialog')).toBeNull()
   })
 

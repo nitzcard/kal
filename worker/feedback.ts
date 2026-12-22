@@ -34,11 +34,14 @@ export interface Feedback {
   shotUrl?: string
 }
 
+/** The sender as the issue names them. Issues can be public, so an email shows only its first letters: `da…@…`. */
+const senderName = (user: string) => (user.includes('@') ? `${user.split('@')[0]!.slice(0, 2)}…@…` : user)
+
 /** The issue body: the message as written, the screenshot, then who sent it, when and from where. */
 export function issueBody(f: Feedback): string {
   const shot = f.shotUrl ? `\n\n![screenshot](${f.shotUrl})` : ''
   const where = [f.page && `page \`${f.page}\``, f.browser && `\`${f.browser.replace(/`/g, '')}\``].filter(Boolean)
-  return `${f.message.trim()}${shot}\n\n---\n_Sent from Kal by **${f.user}**, ${f.at.slice(0, 16).replace('T', ' ')} UTC${where.length ? ` · ${where.join(' · ')}` : ''}._`
+  return `${f.message.trim()}${shot}\n\n---\n_Sent from Kal by **${senderName(f.user)}**, ${f.at.slice(0, 16).replace('T', ' ')} UTC${where.length ? ` · ${where.join(' · ')}` : ''}._`
 }
 
 /** Splits a screenshot data: URL into its type and base64 data; null when it isn't one. */
