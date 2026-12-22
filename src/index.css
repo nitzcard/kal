@@ -175,6 +175,29 @@ h3 {
   align-items: center;
   justify-content: space-between;
 }
+/* Two short fields: a full-width card leaves them far too wide on a desktop. */
+.auth {
+  width: 100%;
+  max-width: 400px;
+  margin-inline: auto;
+}
+.card.registering {
+  border: 2px solid var(--accent);
+  overflow: hidden;
+}
+/* Edge to edge across the top of the card. */
+.register-head {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  margin: -18px -18px 0;
+  padding: 16px 18px;
+  background: var(--accent);
+  color: var(--accent-text);
+}
+.register-head h1 {
+  font-size: 1.4rem;
+}
 h2.plain {
   font: inherit;
   letter-spacing: normal;

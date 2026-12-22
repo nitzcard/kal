@@ -4,15 +4,18 @@ test('create an account, sign out and sign back in', async ({ page }) => {
   const user = newUser()
   await page.goto('/')
   await page.getByRole('button', { name: t('register') }).click()
-  // Its own sheet over the sign-in form; Back returns to signing in.
-  const sheet = page.getByRole('dialog', { name: t('registerTitle') })
-  await expect(sheet).toBeVisible()
+  // Same place and fields, its own look; Back returns to signing in.
+  const title = page.getByRole('heading', { level: 1, name: t('registerTitle') })
+  await expect(title).toBeVisible()
   await page.goBack()
-  await expect(sheet).toBeHidden()
+  await expect(title).toBeHidden()
   await page.getByRole('button', { name: t('register') }).click()
-  await sheet.getByRole('textbox', { name: t('username') }).fill(user.username)
-  await sheet.getByRole('textbox', { name: t('password') }).fill(user.password)
-  await sheet.getByRole('button', { name: t('register') }).click()
+  await page.getByRole('textbox', { name: t('username') }).fill(user.username)
+  await page.getByRole('textbox', { name: t('password') }).fill(user.password)
+  await page
+    .getByRole('main')
+    .getByRole('button', { name: t('register') })
+    .click()
   await expect(page.getByRole('heading', { level: 1, name: t('navDiary') })).toBeVisible()
 
   await page.getByRole('link', { name: t('navSettings') }).click()

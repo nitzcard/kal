@@ -1,14 +1,15 @@
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useStore } from '../store'
 import { useT } from '../lib/i18n'
 import { toast } from '../lib/toast'
+import { useBackClose } from '../lib/backClose'
 import { register, signIn, type RegisterResult, type SignInResult } from '../lib/api'
 import { Form } from 'react-aria-components'
 import { TextField } from './Field'
 import { Button } from './Button'
 import { PageTitle } from './PageTitle'
 import { LangSwitch } from './LangSwitch'
-import { Sheet } from './Sheet'
+import { Icon } from './ui'
 
 /**
  * Shows its children once the diary has loaded from the server, and a loading, sign-in or retry screen until then.
@@ -76,8 +77,8 @@ const errorText = {
 } as const
 
 /**
- * Sign in on the page itself; creating an account slides up as a sheet over it, so the two (same fields) can't be
- * taken for each other. What was typed carries over between them.
+ * Sign in, or create an account in the same place with the same fields. Creating has its own look (a coloured header
+ * and frame) so the two can't be taken for each other. Back returns to signing in.
  */
 function SignIn() {
   const { t } = useT()
@@ -92,6 +93,7 @@ function SignIn() {
     setCreating(create)
     setError(null)
   }
+  useBackClose(creating, () => show(false))
 
   const submit = async () => {
     setBusy(true)
@@ -107,61 +109,58 @@ function SignIn() {
     }
   }
 
-  const onSubmit = (e: FormEvent) => {
-    e.preventDefault()
-    if (!busy) void submit()
-  }
-
-  const fields = (create: boolean) => (
-    <>
-      <TextField
-        label={t('username')}
-        type="username"
-        autoComplete="username"
-        value={username}
-        onChange={setUsername}
-        isRequired
-        // Not in the sheet: React Aria would keep it invisible until the keyboard is up (0.6 s if it never comes).
-        autoFocus={!create}
-      />
-      <TextField
-        label={t('password')}
-        type="password"
-        autoComplete={create ? 'new-password' : 'current-password'}
-        value={password}
-        onChange={setPassword}
-        isRequired
-      />
-      {error && create === creating && (
-        <p className="muted" role="alert">
-          {t(errorText[error])}
-        </p>
-      )}
-      <Button className="btn primary block" type="submit" isDisabled={busy || !username || !password}>
-        {t(create ? 'register' : 'signIn')}
-      </Button>
-    </>
-  )
-
   return (
-    <div className="page">
-      <Form className="card form" onSubmit={onSubmit}>
-        <div className="sign-in-head">
-          <h1 className="card-title">{t('signInTitle')}</h1>
-          <LangSwitch />
-        </div>
-        <p className="muted">{t('signInBody')}</p>
-        {fields(false)}
-        <Button className="btn soft small block" onPress={() => show(true)}>
-          {t('register')}
+    <div className="page auth">
+      <Form
+        // A new form for each, so focus starts on its first field.
+        key={creating ? 'register' : 'signIn'}
+        className={creating ? 'card form registering' : 'card form'}
+        onSubmit={(e) => {
+          e.preventDefault()
+          if (!busy) void submit()
+        }}
+      >
+        {creating ? (
+          <div className="register-head">
+            <Icon name="userPlus" size={28} />
+            <h1>{t('registerTitle')}</h1>
+          </div>
+        ) : (
+          <div className="sign-in-head">
+            <h1 className="card-title">{t('signInTitle')}</h1>
+            <LangSwitch />
+          </div>
+        )}
+        <p className="muted">{t(creating ? 'registerBody' : 'signInBody')}</p>
+        <TextField
+          label={t('username')}
+          type="username"
+          autoComplete="username"
+          value={username}
+          onChange={setUsername}
+          isRequired
+          autoFocus
+        />
+        <TextField
+          label={t('password')}
+          type="password"
+          autoComplete={creating ? 'new-password' : 'current-password'}
+          value={password}
+          onChange={setPassword}
+          isRequired
+        />
+        {error && (
+          <p className="muted" role="alert">
+            {t(errorText[error])}
+          </p>
+        )}
+        <Button className="btn primary block" type="submit" isDisabled={busy || !username || !password}>
+          {t(creating ? 'register' : 'signIn')}
+        </Button>
+        <Button className="btn soft small block" onPress={() => show(!creating)}>
+          {t(creating ? 'haveAccount' : 'register')}
         </Button>
       </Form>
-      <Sheet open={creating} onClose={() => show(false)} title={t('registerTitle')}>
-        <Form className="form" onSubmit={onSubmit}>
-          <p className="muted">{t('registerBody')}</p>
-          {fields(true)}
-        </Form>
-      </Sheet>
     </div>
   )
 }
