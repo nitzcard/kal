@@ -703,10 +703,11 @@ textarea:focus {
   gap: 14px;
   animation: day-in 280ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
 }
-/* Swipe cue: the body trails the finger and an arrow badge appears on the side it leads to. */
+/* Swipe cue: the body trails the finger and an arrow badge appears on the side it leads to. It moves by `translate`,
+   not by stopping the slide-in animation: a stopped animation would replay on release, sliding the day in again even
+   when it didn't change (a blocked swipe toward tomorrow). */
 .day-body[data-dragging] {
-  animation: none;
-  transform: translateX(var(--drag, 0));
+  translate: var(--drag, 0) 0;
 }
 .swipe-cue {
   position: fixed;

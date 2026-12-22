@@ -44,33 +44,44 @@ test('light/dark and feedback sit in the title row on every page and scroll away
 })
 
 test('dragging toward tomorrow from today keeps the day locked in place', async ({ signedIn: page }) => {
+  test.skip(!test.info().project.use.hasTouch, 'The day swipe is a touch gesture; desktop steps days with the arrows')
   const body = page.locator('.day-body')
   // Let the day's slide-in finish first, so only the drag moves the body.
   await body.evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)))
-  const shift = (from: number, to: number) =>
-    body.evaluate(
-      (el, { a, b }) => {
-        const touch = (x: number) => new Touch({ identifier: 1, target: el, clientX: x, clientY: 300 })
-        el.dispatchEvent(new TouchEvent('touchstart', { bubbles: true, touches: [touch(a)] }))
-        el.dispatchEvent(new TouchEvent('touchmove', { bubbles: true, touches: [touch(b)] }))
-        return new Promise<string>((done) =>
-          requestAnimationFrame(() =>
-            requestAnimationFrame(() => {
-              const matrix = getComputedStyle(el).transform
-              el.dispatchEvent(new TouchEvent('touchend', { bubbles: true, changedTouches: [touch(b)] }))
-              done(matrix)
-            }),
-          ),
-        )
-      },
-      { a: from, b: to },
+  // A real finger drag (CDP touch events): how far the body moved mid-drag, and whether anything animates after release.
+  const cdp = await page.context().newCDPSession(page)
+  const box = await body.boundingBox()
+  const width = page.viewportSize()?.width ?? 0
+  expect(box).toBeTruthy()
+  if (!box) return
+  // Near the top of the summary card, clear of the floating + button.
+  const y = box.y + 40
+  const drag = async (from: number, to: number) => {
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: from, y }] })
+    for (let i = 1; i <= 8; i++) {
+      await cdp.send('Input.dispatchTouchEvent', {
+        type: 'touchMove',
+        touchPoints: [{ x: from + ((to - from) * i) / 8, y }],
+      })
+    }
+    await page.waitForTimeout(50)
+    const moved = (await body.boundingBox())?.x ?? box.x
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+    const running = await body.evaluate(
+      (el) =>
+        new Promise<number>((done) =>
+          requestAnimationFrame(() => done(el.getAnimations().filter((a) => a.playState === 'running').length)),
+        ),
     )
+    return { shift: moved - box.x, running }
+  }
   // Forward follows the page direction: left in LTR, right in RTL.
   const rtl = await page.evaluate(() => document.dir === 'rtl')
-  const [forwardFrom, forwardTo] = rtl ? [100, 250] : [250, 100]
-  const locked = await shift(forwardFrom, forwardTo)
-  expect(locked === 'none' || /matrix\(1, 0, 0, 1, 0, 0\)/.test(locked)).toBe(true)
+  const [ahead, behind] = rtl ? [width * 0.3, width * 0.8] : [width * 0.8, width * 0.3]
+  // Toward tomorrow: no move while dragging, and no slide-in replayed after letting go.
+  expect(await drag(ahead, behind)).toEqual({ shift: 0, running: 0 })
   await expect(page.locator('.swipe-cue')).toHaveCount(0)
-  const back = await shift(forwardTo, forwardFrom)
-  expect(back).not.toMatch(/matrix\(1, 0, 0, 1, 0, 0\)|^none$/)
+  // Toward yesterday the body still trails the finger (and the day then steps back).
+  expect(Math.abs((await drag(behind, ahead)).shift)).toBeGreaterThan(10)
+  await expect(page.getByRole('button', { name: t('backToToday') })).toBeVisible()
 })
