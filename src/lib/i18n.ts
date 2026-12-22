@@ -819,7 +819,7 @@ const he: Record<DictKey, Msg> = {
   askNav: 'שאל AI',
   askLooked: 'בדק את היומן',
   askChanged: 'עדכן את היומן',
-  askIntro: 'אפשר לבקש ממני לרשום, לתקן ולשאול על הנתונים שלך (MCP).',
+  askIntro: 'אפשר לבקש ממני לרשום, לתקן או לבדוק את הנתונים שלך (MCP).',
   askToolGetDay: 'השתמש ב-get_day: קרא יום אחד',
   askToolGetPeriod: 'השתמש ב-get_period: קרא תקופה',
   askToolFindFoods: 'השתמש ב-find_foods: חיפש מזונות שנרשמו',
