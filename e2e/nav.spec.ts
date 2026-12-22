@@ -23,7 +23,7 @@ test('the + button does not cover the navigation', async ({ signedIn: page }) =>
   expect(overlaps).toBe(false)
 })
 
-test('light/dark and feedback sit in the title row on every page and scroll away with it', async ({
+test('light/dark, feedback and sign out sit in the title row on every page and scroll away with it', async ({
   signedIn: page,
 }) => {
   const nav = page.getByRole('navigation')
@@ -33,12 +33,17 @@ test('light/dark and feedback sit in the title row on every page and scroll away
     const quick = page.locator('.quick')
     const theme = quick.getByRole('button', { name: t('toDarkMode') })
     const feedback = quick.getByRole('button', { name: t('feedback') })
-    const [a, b] = [await theme.boundingBox(), await feedback.boundingBox()]
-    expect(a && b).toBeTruthy()
-    if (!a || !b) return
+    const signOut = quick.getByRole('button', { name: t('signOut') })
+    const [a, b, c] = [await theme.boundingBox(), await feedback.boundingBox(), await signOut.boundingBox()]
+    expect(a && b && c).toBeTruthy()
+    if (!a || !b || !c) return
     // Near the top of the page, in the flow: nothing fixed over the content.
     expect(a.y).toBeLessThan(120)
     expect(Math.abs(a.y - b.y)).toBeLessThan(2)
+    expect(Math.abs(a.y - c.y)).toBeLessThan(2)
+    // The row fits: nothing pushed off the side of the screen.
+    expect(c.x).toBeGreaterThanOrEqual(0)
+    expect(c.x + c.width).toBeLessThanOrEqual(page.viewportSize()?.width ?? 0)
     await expect(quick).not.toHaveCSS('position', 'fixed')
   }
 })

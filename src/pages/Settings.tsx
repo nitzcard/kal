@@ -21,7 +21,6 @@ export default function SettingsPage() {
   const settings = useStore((s) => s.settings)
   const setSettings = useStore((s) => s.setSettings)
   const user = useStore((s) => s.user)
-  const signOut = useStore((s) => s.signOut)
   /** Bumped when an import or erase replaces the profile, so the form starts again from the stored one. */
   const [profileKey, setProfileKey] = useState(0)
 
@@ -88,17 +87,9 @@ export default function SettingsPage() {
       <Feedback />
 
       {user && (
-        <section className="card form">
-          <h2>{t('account')}</h2>
-          <div className="row wrap">
-            <p className="muted small" dir="auto">
-              {t('signedInAs', { name: user })}
-            </p>
-            <Button className="btn soft small" onPress={() => void signOut()}>
-              {t('signOut')}
-            </Button>
-          </div>
-        </section>
+        <p className="muted small" dir="auto">
+          {t('signedInAs', { name: user })}
+        </p>
       )}
 
       <p className="muted small num">

@@ -10,7 +10,7 @@ const darkNow = (theme: 'system' | 'light' | 'dark') =>
   (theme === 'system' && typeof matchMedia === 'function' && matchMedia('(prefers-color-scheme: dark)').matches)
 
 /**
- * Light/dark mode in one tap, and Send feedback: two plain icons at the end of every page's title row (the diary's date
+ * Light/dark mode in one tap, Send feedback and Sign out: plain icons at the end of every page's title row (the diary's date
  * row), so they scroll away with the page and never cover what it shows. `children`: the page's own title-row
  * controls, which sit just before them. Signed out: only the children.
  */
@@ -19,6 +19,7 @@ export function QuickActions({ children }: { children?: ReactNode }) {
   const theme = useStore((s) => s.settings.theme)
   const signedOut = useStore((s) => s.status === 'signedOut')
   const setSettings = useStore((s) => s.setSettings)
+  const signOut = useStore((s) => s.signOut)
   const [feedback, setFeedback] = useState(false)
   const dark = darkNow(theme)
   return (
@@ -35,6 +36,9 @@ export function QuickActions({ children }: { children?: ReactNode }) {
           </Button>
           <Button className="icon-btn quick-btn" aria-label={t('feedback')} onPress={() => setFeedback(true)}>
             <Icon name="feedback" size={20} />
+          </Button>
+          <Button className="icon-btn quick-btn" aria-label={t('signOut')} onPress={() => void signOut()}>
+            <Icon name="logout" size={20} />
           </Button>
           <FeedbackSheet open={feedback} onClose={() => setFeedback(false)} />
         </>
