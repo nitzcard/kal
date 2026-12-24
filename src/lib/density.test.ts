@@ -1,21 +1,21 @@
 import { describe, expect, it } from 'vite-plus/test'
-import { foodDensity } from './density'
+import { kcalPerGram, proteinPer100Kcal } from './density'
 
-describe('food density per gram', () => {
-  it('gives calories per gram, and protein in 100 g against 10 g', () => {
-    // Schnitzel, 175 g: 270 kcal and 25.7 g protein per 100 g.
-    expect(foodDensity({ kcal: 472.5, protein: 45 }, 175)).toEqual({ kcal: 2.7, protein: 2.6 })
+describe('food density', () => {
+  it('gives calories per gram of the food, only with its weight', () => {
+    expect(kcalPerGram({ kcal: 472.5 }, 175)).toBe(2.7)
+    expect(kcalPerGram({ kcal: 100 }, undefined)).toBeNull()
+    expect(kcalPerGram({ kcal: 100 }, 0)).toBeNull()
   })
 
-  it('does not depend on the portion', () => {
-    expect(foodDensity({ kcal: 165, protein: 31 }, 100)).toEqual(foodDensity({ kcal: 330, protein: 62 }, 200))
+  it('gives protein per 100 kcal, the same at any portion', () => {
+    // Schnitzel: 25.7 g protein in 270 kcal.
+    expect(proteinPer100Kcal({ kcal: 270, protein: 25.7 })).toBe(9.5)
+    expect(proteinPer100Kcal({ kcal: 165, protein: 31 })).toBe(proteinPer100Kcal({ kcal: 330, protein: 62 }))
   })
 
-  it('needs the weight, and shows protein only above ×1', () => {
-    expect(foodDensity({ kcal: 100, protein: 10 }, 100)?.protein).toBeNull()
-    expect(foodDensity({ kcal: 100, protein: 11 }, 100)?.protein).toBe(1.1)
-    expect(foodDensity({ kcal: 100, protein: 5 }, undefined)).toBeNull()
-    expect(foodDensity({ kcal: 100, protein: 5 }, 0)).toBeNull()
-    expect(foodDensity({ kcal: 884, protein: 0 }, 100)).toEqual({ kcal: 8.8, protein: null })
+  it('leaves out no protein and almost no calories', () => {
+    expect(proteinPer100Kcal({ kcal: 884, protein: 0 })).toBeNull()
+    expect(proteinPer100Kcal({ kcal: 2, protein: 0.3 })).toBeNull()
   })
 })

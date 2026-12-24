@@ -1,10 +1,11 @@
 import { useT } from '../lib/i18n'
-import { foodDensity } from '../lib/density'
+import { GOOD_PROTEIN_PER_100KCAL, kcalPerGram, proteinPer100Kcal } from '../lib/density'
 import type { Macros } from '../types'
 
 /**
- * A food's calories per gram and its protein in 100 g against 10 g (src/lib/density.ts), as small chips at the end
- * of its row: "1g:2.7cal 💪×2.6". Left out without the food's weight. `kcal={false}` where the row already gives calories per 100 g.
+ * A food's calories per gram and its protein per 100 kcal (src/lib/density.ts), as small chips at the end of its row:
+ * "1g:2.7cal 💪9.5g/100cal". The protein chip turns bold from 10 g per 100 kcal, a good protein food. The calories
+ * need the food's weight; `kcal={false}` where the row already gives calories per 100 g.
  */
 export function DensityChips({
   m,
@@ -16,23 +17,26 @@ export function DensityChips({
   kcal?: boolean
 }) {
   const { t, n } = useT()
-  const d = foodDensity(m, grams)
-  if (!d || (!kcal && d.protein === null)) return null
+  const perG = kcal ? kcalPerGram(m, grams) : null
+  const protein = proteinPer100Kcal(m)
+  if (perG === null && protein === null) return null
   return (
     <span className="density">
-      {kcal && (
+      {perG !== null && (
         <span className="density-chip kcal num">
           <bdi dir="ltr" aria-hidden="true">
-            {t('kcalPerGram', { n: n(d.kcal, 1) })}
+            {t('kcalPerGram', { n: n(perG, 1) })}
           </bdi>
-          <span className="sr-only">{t('kcalPerGramLong', { n: n(d.kcal, 1) })}</span>
+          <span className="sr-only">{t('kcalPerGramLong', { n: n(perG, 1) })}</span>
         </span>
       )}
-      {d.protein !== null && (
-        <span className="density-chip protein num">
+      {protein !== null && (
+        <span className={`density-chip protein num${protein >= GOOD_PROTEIN_PER_100KCAL ? ' good' : ''}`}>
           <span aria-hidden="true">💪</span>
-          <span className="sr-only">{t('proteinPerGram')} </span>
-          <bdi dir="ltr">×{n(d.protein, 1)}</bdi>
+          <bdi dir="ltr" aria-hidden="true">
+            {t('proteinPer100Kcal', { n: n(protein, 1) })}
+          </bdi>
+          <span className="sr-only">{t('proteinPer100KcalLong', { n: n(protein, 1) })}</span>
         </span>
       )}
     </span>

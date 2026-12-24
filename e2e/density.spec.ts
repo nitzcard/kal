@@ -2,7 +2,7 @@ import { expect, HUMMUS, openAddFood, test } from './fixtures'
 
 const shot = (name: string, project: string) => process.env.SHOTS && `${process.env.SHOTS}/${project}-${name}.png`
 
-test('food rows show calories per gram and protein in 100 g against 10 g', async ({ signedIn: page }, info) => {
+test('food rows show calories per gram and protein per 100 kcal', async ({ signedIn: page }, info) => {
   const today = await page.evaluate(() => new Date().toLocaleDateString('sv-SE'))
   const food = { date: today, meal: 'lunch', source: 'manual', carbs: 0, createdAt: Date.now() }
   const entries = [
@@ -14,20 +14,23 @@ test('food rows show calories per gram and protein in 100 g against 10 g', async
   await page.reload()
 
   const row = (name: string) => page.getByRole('main').locator('.entry').filter({ hasText: name })
-  // Chicken: 1.65 kcal in each gram, 31 g protein in 100 g (×3.1).
+  // Chicken: 1.65 kcal in each gram, 18.8 g protein per 100 kcal: a good protein food (bold).
   const chicken = row('חזה עוף')
   await expect(chicken.locator('.density-chip.kcal')).toContainText('1g:1.7cal')
-  await expect(chicken.locator('.density-chip.protein')).toContainText('×3.1')
-  // Oil has no protein: calories only. Bread has no weight: nothing.
+  await expect(chicken.locator('.density-chip.protein.good')).toContainText('18.8g/100cal')
+  // Oil has no protein: calories only. Bread has no weight: protein only, under 10 so not bold.
   await expect(row('שמן זית').locator('.density-chip.kcal')).toContainText('1g:8.8cal')
   await expect(row('שמן זית').locator('.density-chip.protein')).toHaveCount(0)
-  await expect(row('לחם').locator('.density-chip')).toHaveCount(0)
-  // The chips share the amount line: the row is no taller than before.
-  const [line, chip] = await Promise.all([
-    chicken.locator('.food-meta-text').boundingBox(),
-    chicken.locator('.density-chip.kcal').boundingBox(),
-  ])
-  expect(Math.abs(line!.y + line!.height / 2 - (chip!.y + chip!.height / 2))).toBeLessThan(3)
+  await expect(row('לחם').locator('.density-chip.kcal')).toHaveCount(0)
+  await expect(row('לחם').locator('.density-chip.protein:not(.good)')).toContainText('4.4g/100cal')
+  // On the owner's phones (384px and up) the chips share the amount line; narrower ones wrap them under it.
+  if (page.viewportSize()!.width >= 384) {
+    const [line, chip] = await Promise.all([
+      chicken.locator('.food-meta-text').boundingBox(),
+      chicken.locator('.density-chip.kcal').boundingBox(),
+    ])
+    expect(Math.abs(line!.y + line!.height / 2 - (chip!.y + chip!.height / 2))).toBeLessThan(3)
+  }
   const diary = shot('diary', info.project.name)
   if (diary) await page.screenshot({ path: diary })
 
@@ -41,8 +44,9 @@ test('food rows show calories per gram and protein in 100 g against 10 g', async
   // A search result already says per 100 g: protein only.
   await sheet.getByRole('searchbox').fill('חומוס')
   const result = sheet.locator('.entry').filter({ hasText: HUMMUS.name })
-  // Hummus has 8 g in 100 g: under ×1, so no protein chip.
-  await expect(result.locator('.density-chip')).toHaveCount(0)
+  // Hummus: 8 g protein in 250 kcal.
+  await expect(result.locator('.density-chip.protein')).toContainText('3.2g/100cal')
+  await expect(result.locator('.density-chip.kcal')).toHaveCount(0)
   await expect(result.locator('.density-chip.kcal')).toHaveCount(0)
   const search = shot('search', info.project.name)
   if (search) await page.screenshot({ path: search })

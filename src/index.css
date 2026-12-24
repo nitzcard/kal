@@ -2208,7 +2208,10 @@ a.card[data-hovered] {
   line-height: 1.5;
   white-space: nowrap;
 }
-/* Protein teal, as its bar on the Diary. */
+/* Protein teal, as its bar on the Diary; bold from 10 g per 100 kcal, a good protein food. */
 .density-chip.protein {
   color: var(--teal);
+}
+.density-chip.protein.good {
+  font-weight: 700;
 }
