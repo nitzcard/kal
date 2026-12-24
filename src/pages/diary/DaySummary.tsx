@@ -5,7 +5,7 @@ import { meetsProteinMin, proteinPerKg } from '../../lib/protein'
 import { Icon, MacroBar, Ring } from '../../components/ui'
 import { Button } from '../../components/Button'
 
-/** The day's ring (eaten next to TDEE) and the macro bars. */
+/** The day's ring (eaten next to TDEE and the deficit or surplus against it) and the macro bars. */
 export function DaySummary({
   totals,
   targets,
@@ -17,6 +17,8 @@ export function DaySummary({
 }) {
   const { t, n } = useT()
   const perKg = proteinPerKg(totals.protein, targets.weightKg)
+  // Rounded before subtracting, so the three numbers on screen add up.
+  const balance = Math.round(totals.kcal) - Math.round(targets.tdee)
   return (
     <section className="card summary">
       {/* No calorie target: eaten fills the ring towards TDEE, in one neutral colour, with no over/under wording. */}
@@ -31,6 +33,15 @@ export function DaySummary({
             {n(targets.tdee)} <small>{t('kcal')}</small>
           </strong>
         </div>
+        {/* Nothing logged is not a deficit of a whole day. */}
+        {totals.kcal > 0 && (
+          <div className="kv">
+            <span className="muted">{t(balance > 0 ? 'surplus' : 'deficit')}</span>
+            <strong className="num">
+              {n(Math.abs(balance))} <small>{t('kcal')}</small>
+            </strong>
+          </div>
+        )}
       </div>
       <div className="macros">
         <MacroBar

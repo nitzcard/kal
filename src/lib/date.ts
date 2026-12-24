@@ -48,6 +48,10 @@ export const formatLong = (key: string, lang: string) =>
 export const formatShort = (key: string, lang: string) =>
   fromKey(key).toLocaleDateString(locale(lang), { day: 'numeric', month: 'short' })
 
+/** The weekday with the short date, for a chart's tap label. */
+export const formatWeekdayShort = (key: string, lang: string) =>
+  fromKey(key).toLocaleDateString(locale(lang), { weekday: 'short', day: 'numeric', month: 'short' })
+
 export const formatDateTime = (iso: string, lang: string) =>
   new Date(iso).toLocaleString(locale(lang), { dateStyle: 'medium', timeStyle: 'short' })
 

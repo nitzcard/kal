@@ -10,15 +10,25 @@ import {
   YAxis,
 } from 'recharts'
 import type { ReactNode } from 'react'
-import { formatShort, formatWithYear, fromKey, toKey } from '../lib/date'
+import { formatShort, formatWeekdayShort, formatWithYear, fromKey, toKey } from '../lib/date'
 import { useT } from '../lib/i18n'
 import { Disclosure } from './Disclosure'
 
 const axis = { fontSize: 11, fill: 'var(--muted)' }
-const tooltipStyle = {
-  contentStyle: { background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 10, fontSize: 13 },
+/** The tooltip reads in the app's direction. */
+const tooltipStyle = (lang: string) => ({
+  contentStyle: {
+    background: 'var(--surface)',
+    border: '1px solid var(--border)',
+    borderRadius: 10,
+    fontSize: 13,
+    direction: lang === 'he' ? ('rtl' as const) : ('ltr' as const),
+  },
   labelStyle: { color: 'var(--muted)' },
-}
+})
+
+/** The Latin "TDEE" would join the number after it into one left-to-right run in Hebrew; a right-to-left mark stops that. */
+const tdeeName = (lang: string, label: string) => (lang === 'he' ? `${label}\u200F` : label)
 
 const ts = (k: string) => fromKey(k).getTime()
 
@@ -124,8 +134,8 @@ export function WeightChart({ data, goal }: { data: { date: string; kg: number; 
           />
           <YAxis domain={[min, max]} tick={axis} tickLine={false} axisLine={false} width={48} />
           <Tooltip
-            {...tooltipStyle}
-            labelFormatter={(v) => formatShort(toKey(new Date(Number(v))), lang)}
+            {...tooltipStyle(lang)}
+            labelFormatter={(v) => formatWeekdayShort(toKey(new Date(Number(v))), lang)}
             formatter={(v, name) => [
               `${n(Number(v), name === 'trend' ? 1 : 2, 1)} ${t('kg')}`,
               name === 'trend' ? t('trend') : t('weightTitle'),
@@ -172,10 +182,13 @@ export function CaloriesChart({ data }: { data: { date: string; kcal: number; td
           />
           <YAxis tick={axis} tickLine={false} axisLine={false} width={48} />
           <Tooltip
-            {...tooltipStyle}
+            {...tooltipStyle(lang)}
             cursor={{ fill: 'var(--track)' }}
-            labelFormatter={(k) => (typeof k === 'string' ? formatShort(k, lang) : k)}
-            formatter={(v, name) => [`${n(Number(v))} ${t('kcal')}`, name === 'tdee' ? t('tdee') : t('eaten')]}
+            labelFormatter={(k) => (typeof k === 'string' ? formatWeekdayShort(k, lang) : k)}
+            formatter={(v, name) => [
+              `${n(Number(v))} ${t('kcal')}`,
+              name === 'tdee' ? tdeeName(lang, t('tdee')) : t('eaten'),
+            ]}
           />
           <Bar dataKey="kcal" fill="var(--accent)" radius={[6, 6, 6, 6]} maxBarSize={28} isAnimationActive={false} />
           <Line
@@ -218,9 +231,12 @@ export function TdeeChart({ data }: { data: { date: string; tdee: number; intake
           />
           <YAxis domain={['auto', 'auto']} tick={axis} tickLine={false} axisLine={false} width={48} />
           <Tooltip
-            {...tooltipStyle}
-            labelFormatter={(k) => (typeof k === 'string' ? formatShort(k, lang) : k)}
-            formatter={(v, name) => [`${n(Number(v))} ${t('kcal')}`, name === 'tdee' ? t('tdee') : t('avgIntake')]}
+            {...tooltipStyle(lang)}
+            labelFormatter={(k) => (typeof k === 'string' ? formatWeekdayShort(k, lang) : k)}
+            formatter={(v, name) => [
+              `${n(Number(v))} ${t('kcal')}`,
+              name === 'tdee' ? tdeeName(lang, t('tdee')) : t('avgIntake'),
+            ]}
           />
           <Line
             dataKey="intake"

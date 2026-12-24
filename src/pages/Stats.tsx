@@ -66,6 +66,8 @@ export default function Stats({ openDay }: { openDay: (d: string) => void }) {
     [chartKeys, daily, profile, entries, weights],
   )
 
+  const tdeeByDay = useMemo(() => new Map(calorieRows.map((r) => [r.date, r.tdee])), [calorieRows])
+
   const logged = keys.filter((k) => (daily.get(k)?.kcal ?? 0) > 0)
   const avg = (f: 'kcal' | 'protein' | 'fiber') =>
     logged.length ? logged.reduce((s, k) => s + (daily.get(k)?.[f] ?? 0), 0) / logged.length : 0
@@ -271,6 +273,7 @@ export default function Stats({ openDay }: { openDay: (d: string) => void }) {
               .slice(0, showAll ? undefined : 21)
               .map((k) => {
                 const d = daily.get(k)!
+                const balance = Math.round(d.kcal) - (tdeeByDay.get(k) ?? Math.round(targetsNow.tdee))
                 return (
                   <li key={k}>
                     <Button className="entry" onPress={() => openDay(k)}>
@@ -283,6 +286,9 @@ export default function Stats({ openDay }: { openDay: (d: string) => void }) {
                       </span>
                       <span className="day-kcal">
                         <span className="num">{n(d.kcal)}</span>
+                        <span className="muted small num">
+                          {t(balance > 0 ? 'surplus' : 'deficit')} {n(Math.abs(balance))}
+                        </span>
                       </span>
                     </Button>
                   </li>

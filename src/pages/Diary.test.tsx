@@ -348,6 +348,36 @@ describe('Diary meals', () => {
 describe('Diary summary', () => {
   const profile = { sex: 'male', birthYear: 1990, heightCm: 178, activity: 'moderate', rate: 0.5 } as const
 
+  it('shows how big the deficit or surplus against TDEE is, only once food is logged', () => {
+    useStore.setState({ profile: { ...profile, goal: 'lose' }, weights: [{ date: todayKey(), kg: 78 }] })
+    renderDiary(todayKey())
+    expect(screen.queryByText('Deficit')).toBeNull()
+    for (const [kcal, word] of [
+      [500, 'Deficit'],
+      [9000, 'Surplus'],
+    ] as const) {
+      cleanup()
+      useStore.setState({
+        entries: [
+          {
+            id: 'e',
+            date: todayKey(),
+            meal: 'lunch',
+            name: 'a',
+            source: 'manual',
+            createdAt: 1,
+            kcal,
+            protein: 0,
+            carbs: 0,
+            fat: 0,
+          },
+        ],
+      })
+      renderDiary(todayKey())
+      expect(screen.getByText(word)).toBeTruthy()
+    }
+  })
+
   it('shows eaten next to TDEE, with no target and no over/remaining', () => {
     useStore.setState({ profile: { ...profile, goal: 'lose' }, weights: [{ date: todayKey(), kg: 78 }] })
     renderDiary(todayKey())
