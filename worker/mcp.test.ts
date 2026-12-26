@@ -177,8 +177,14 @@ describe('MCP', () => {
 
     const init = await (
       await fetchWorker(env, path, rpc('initialize', { protocolVersion: '2025-06-18', capabilities: {} }))
-    ).json()
+    ).json<{
+      id: number
+      result: { protocolVersion: string; capabilities: { tools: unknown }; instructions: string }
+    }>()
     expect(init).toMatchObject({ id: 1, result: { protocolVersion: '2025-06-18', capabilities: { tools: {} } } })
+    // A food's values come from Israeli data, not from USDA figures the model knows.
+    expect(init.result.instructions).toContain('Tzameret')
+    expect(init.result.instructions).toContain('not from USDA')
     expect((await fetchWorker(env, path, { jsonrpc: '2.0', method: 'notifications/initialized' })).status).toBe(202)
 
     const list = await (

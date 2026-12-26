@@ -107,7 +107,9 @@ async function answer(env: { DB: D1Database }, access: Access, msg: unknown) {
             ? 'Access to one person’s calorie and macro diary from Kal: it can be read, and food, weigh-ins, the Thoughts for the day and the profile can be added, changed or deleted. Ask before changing anything the person did not clearly ask you to change. '
             : 'Read-only access to one person’s calorie and macro diary from Kal. ') +
           'It can also search the recent nutrition and training studies on Kal’s Research page. ' +
-          'Dates are YYYY-MM-DD in their local time. Without a date, tools take today in Israel (Asia/Jerusalem); pass the date if the person is elsewhere. Food names may be Hebrew.',
+          'Dates are YYYY-MM-DD in their local time. Without a date, tools take today in Israel (Asia/Jerusalem); pass the date if the person is elsewhere. ' +
+          'Food names and portions stay in the person’s own language: send them exactly as they said them, never translated (they may be Hebrew). ' +
+          'When a food’s calories or macros are needed and the person gave none, take them from Israeli data — Tzameret, the Ministry of Health database, or the product as sold in Israel — not from USDA or other American values you happen to know, and say it is an estimate.',
       })
     }
     case 'ping':
