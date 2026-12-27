@@ -8,8 +8,17 @@ import { tool, DATE, optDate, type Tool } from './core'
 const macro = z.number().check(z.gte(0), z.lte(100_000))
 const MACRO = { type: 'number', minimum: 0, maximum: 100_000 }
 const MEAL = { type: 'string', enum: ['breakfast', 'lunch', 'dinner', 'snack'] }
-const NAME = { type: 'string', minLength: 1, maxLength: 500 }
-const AMOUNT = { type: 'string', maxLength: 200, description: 'The portion, e.g. "2 slices" or "150 g"' }
+const NAME = {
+  type: 'string',
+  minLength: 1,
+  maxLength: 500,
+  description: 'Food name in the original language, never translated',
+}
+const AMOUNT = {
+  type: 'string',
+  maxLength: 200,
+  description: 'Portion in the original language, e.g. "שתי פרוסות" or "2 slices"',
+}
 const grams = (what: string) => ({ ...MACRO, description: `${what}, grams for the whole portion` })
 
 export const WRITE_TOOLS: readonly Tool[] = [

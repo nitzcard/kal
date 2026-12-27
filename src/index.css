@@ -635,7 +635,18 @@ textarea:focus {
 }
 
 /* ---------- diary ---------- */
+/* Keep focused diary controls below the sticky date row, including its padding. */
+.app:has(.date-nav) {
+  --date-height: 3.4rem;
+  scroll-padding-top: calc(var(--date-height) + 16px);
+}
 .date-nav {
+  position: sticky;
+  top: 0;
+  z-index: 6;
+  background: var(--bg);
+  padding-block: 8px;
+  margin-block: -8px;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -643,7 +654,7 @@ textarea:focus {
 .date-center {
   flex: 1;
   min-width: 0;
-  height: 3.4rem; /* fixed: the title row never changes height, so the arrows stay put */
+  height: var(--date-height); /* fixed: the title row never changes height, so the arrows stay put */
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -1152,7 +1163,7 @@ textarea:focus {
   max-width: 70%;
   border: 1px solid var(--track);
   border-radius: 999px;
-  background: var(--surface-2);
+  background: var(--chip-fill, var(--surface-2));
 }
 .added-item {
   flex: 1;
@@ -1200,7 +1211,7 @@ textarea:focus {
   width: 24px;
   height: 24px;
   border-radius: 50%;
-  background: var(--surface);
+  background: var(--chip-fill, var(--surface));
 }
 .added-remove {
   flex: none;
@@ -1218,8 +1229,13 @@ textarea:focus {
   color: var(--text);
 }
 /* Hover and press light the whole chip, never just the part under the pointer. */
+@media (hover: hover) {
+  .added-chip:hover {
+    --chip-fill: color-mix(in srgb, var(--accent) 16%, var(--surface-2));
+  }
+}
 .added-chip:has(> [data-hovered]) {
-  background: color-mix(in srgb, var(--accent) 16%, var(--surface-2));
+  --chip-fill: color-mix(in srgb, var(--accent) 16%, var(--surface-2));
 }
 .added-chip > [data-pressed] {
   background-image: none;
@@ -2033,6 +2049,8 @@ textarea::placeholder {
   min-height: 28px;
 }
 .shot {
+  max-width: 40%;
+  object-fit: contain;
   height: 64px;
   border-radius: var(--radius-sm);
   border: 1px solid var(--border);

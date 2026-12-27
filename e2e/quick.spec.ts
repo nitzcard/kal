@@ -68,3 +68,49 @@ test.describe('updates', () => {
     await expect(page.getByText(t('appUpdated'))).toBeVisible({ timeout: 15_000 })
   })
 })
+
+test('pasting an image previews it and sends it with the feedback', async ({ signedIn: page }) => {
+  let sent: unknown
+  await page.route('**/api/feedback', async (route) => {
+    sent = route.request().postDataJSON()
+    await route.fulfill({ status: 201, json: { issue: 1 } })
+  })
+  await page.getByRole('button', { name: t('feedback') }).click()
+  const sheet = page.getByRole('dialog', { name: t('feedback') })
+  const field = sheet.getByRole('textbox')
+  await field.fill('See image')
+  await field.evaluate(async (el) => {
+    const canvas = document.createElement('canvas')
+    canvas.width = 1600
+    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve))
+    if (!blob) throw new Error('missing image')
+    const clipboardData = new DataTransfer()
+    clipboardData.items.add(new File([blob], 'image.png', { type: blob.type }))
+    el.dispatchEvent(new ClipboardEvent('paste', { clipboardData, bubbles: true, cancelable: true }))
+  })
+  const image = sheet.getByRole('img', { name: t('screenshot') })
+  await expect(image).toHaveJSProperty('naturalWidth', 1200)
+  const screenshot = await image.getAttribute('src')
+  await sheet.getByRole('button', { name: t('feedbackSend') }).click()
+  await expect(sheet).toBeHidden()
+  expect(sent).toMatchObject({ message: 'See image', screenshot })
+})
+
+test('feedback leaves text paste alone and reports unreadable images inside the sheet', async ({ signedIn: page }) => {
+  await page.getByRole('button', { name: t('feedback') }).click()
+  const sheet = page.getByRole('dialog', { name: t('feedback') })
+  const field = sheet.getByRole('textbox')
+  await field.fill('Keep this')
+  for (const withImage of [false, true]) {
+    const allowed = await field.evaluate((el, includeImage) => {
+      const clipboardData = new DataTransfer()
+      clipboardData.setData('text/plain', 'more text')
+      if (includeImage) clipboardData.items.add(new File(['invalid'], 'bad.png', { type: 'image/png' }))
+      return el.dispatchEvent(new ClipboardEvent('paste', { clipboardData, bubbles: true, cancelable: true }))
+    }, withImage)
+    expect(allowed).toBe(true)
+  }
+  await expect(sheet.getByRole('alert')).toHaveText(t('pasteImageFailed'))
+  await expect(sheet.getByRole('checkbox')).not.toBeChecked()
+  await expect(sheet.getByRole('button', { name: t('feedbackSend') })).toBeEnabled()
+})

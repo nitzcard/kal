@@ -21,6 +21,28 @@ export async function captureScreen(skip: Element | null): Promise<string> {
     filter: (node) => node !== skip,
     timeout: 5000,
   })
+  return encodeScreenshot(canvas)
+}
+
+export async function pastedScreenshot(file: File): Promise<string> {
+  const image = await createImageBitmap(file)
+  try {
+    const scale = Math.min(1, MAX_SIDE / Math.max(image.width, image.height))
+    const canvas = document.createElement('canvas')
+    canvas.width = Math.max(1, Math.round(image.width * scale))
+    canvas.height = Math.max(1, Math.round(image.height * scale))
+    const ctx = canvas.getContext('2d')
+    if (!ctx) throw new Error('canvas unavailable')
+    ctx.fillStyle = 'white'
+    ctx.fillRect(0, 0, canvas.width, canvas.height)
+    ctx.drawImage(image, 0, 0, canvas.width, canvas.height)
+    return encodeScreenshot(canvas)
+  } finally {
+    image.close()
+  }
+}
+
+function encodeScreenshot(canvas: HTMLCanvasElement) {
   for (const q of QUALITY) {
     const url = canvas.toDataURL('image/jpeg', q)
     if (url.length <= MAX_SCREENSHOT) return url

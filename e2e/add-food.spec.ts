@@ -117,6 +117,8 @@ test("an added chip's pencil sits by its ×, both in circles, and hover and ripp
   const lit = await chip.evaluate((el) => getComputedStyle(el).backgroundColor)
   expect(lit).not.toBe(plain)
   await edit.hover()
+  await edit.locator('.added-circle').hover()
+  await expect(edit.locator('.added-circle')).toHaveCSS('background-color', lit)
   expect(await chip.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(lit)
 
   // A press on the edit half ripples across the whole chip, not only that button.

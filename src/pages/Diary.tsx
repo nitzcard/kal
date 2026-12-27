@@ -189,6 +189,7 @@ export default function Diary({
         )}
         <DaySummary totals={totals} targets={targets} onAsk={() => setAsking(true)} />
 
+        <DayWeight date={date} />
         {MEALS.map((meal) => (
           <MealCard
             key={meal}
@@ -214,7 +215,6 @@ export default function Diary({
             </Button>
           </div>
         )}
-        <DayWeight date={date} />
         <DayThoughts date={date} />
       </div>
 

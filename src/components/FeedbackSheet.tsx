@@ -2,7 +2,7 @@ import { useRef, useState } from 'react'
 import { useT } from '../lib/i18n'
 import { api, ApiError } from '../lib/api'
 import { toast } from '../lib/toast'
-import { captureScreen } from '../lib/screenshot'
+import { captureScreen, pastedScreenshot } from '../lib/screenshot'
 import { TextField } from './Field'
 import { Button } from './Button'
 import { Checkbox } from './Checkbox'
@@ -33,7 +33,7 @@ export function FeedbackSheet({ open, onClose }: { open: boolean; onClose: () =>
   const { t } = useT()
   const [feedback, setFeedback] = useState('')
   const [sending, setSending] = useState(false)
-  /** Why the last send failed, shown in the sheet itself (a toast would sit under it, or under the keyboard). */
+  /** Why sending or attaching an image failed, shown in the sheet itself (a toast would sit under it, or under the keyboard). */
   const [error, setError] = useState<string | null>(null)
   const [withShot, setWithShot] = useState(false)
   const [shot, setShot] = useState<string | null>(null)
@@ -41,20 +41,21 @@ export function FeedbackSheet({ open, onClose }: { open: boolean; onClose: () =>
   const takes = useRef(0) // a later tick or untick wins over a picture still being taken
 
   // Ticking takes the picture at once, of the screen under the sheet (the sheet left out), so the preview is what is sent.
-  const tickShot = async (on: boolean) => {
+  const tickShot = async (on: boolean, file?: File) => {
     const take = ++takes.current
+    setError(null)
     setWithShot(on)
     setShot(null)
     if (!on) return
     let sheet: Element | null = shotRow.current
     while (sheet?.parentElement && sheet.parentElement !== document.body) sheet = sheet.parentElement
     try {
-      const url = await captureScreen(sheet)
+      const url = file ? await pastedScreenshot(file) : await captureScreen(sheet)
       if (take === takes.current) setShot(url)
     } catch {
       if (take !== takes.current) return
       setWithShot(false)
-      toast(t('screenshotFailed'))
+      setError(t(file ? 'pasteImageFailed' : 'screenshotFailed'))
     }
   }
 
@@ -89,7 +90,15 @@ export function FeedbackSheet({ open, onClose }: { open: boolean; onClose: () =>
 
   return (
     <Sheet open={open} onClose={close} title={t('feedback')}>
-      <div className="form">
+      <div
+        className="form"
+        onPaste={(event) => {
+          const image = Array.from(event.clipboardData.files).find((file) => file.type.startsWith('image/'))
+          if (!image || sending) return
+          if (!event.clipboardData.types.includes('text/plain')) event.preventDefault()
+          void tickShot(true, image)
+        }}
+      >
         <TextField
           label={t('feedbackLabel')}
           value={feedback}
@@ -100,6 +109,7 @@ export function FeedbackSheet({ open, onClose }: { open: boolean; onClose: () =>
           rows={5}
           autoFocus
         />
+        {!withShot && <p className="small muted">{t('pasteImage')}</p>}
         <div ref={shotRow} className="shot-row">
           <Checkbox checked={withShot} onChange={(on) => void tickShot(on)}>
             {t('attachScreenshot')}

@@ -7,6 +7,10 @@ const files = import.meta.glob<string>(['/**/*.md', '!/node_modules/**', '!/.cla
   import: 'default',
 })
 
+// Keep the existing /docs/CLAUDE address and show the referenced guidance only once.
+files['/CLAUDE.md'] = files['/AGENTS.md']!
+delete files['/AGENTS.md']
+
 /** Paths without the leading slash, the root's files first. */
 export const docPaths = Object.keys(files)
   .map((p) => p.slice(1))

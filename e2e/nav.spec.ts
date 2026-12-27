@@ -23,9 +23,7 @@ test('the + button does not cover the navigation', async ({ signedIn: page }) =>
   expect(overlaps).toBe(false)
 })
 
-test('light/dark, feedback and sign out sit in the title row on every page and scroll away with it', async ({
-  signedIn: page,
-}) => {
+test('light/dark, feedback and sign out sit in the title row on every page', async ({ signedIn: page }) => {
   const nav = page.getByRole('navigation')
   for (const key of ['navDiary', 'navStats', 'navResearch', 'askNav', 'navSettings'] as const) {
     await nav.getByRole('link', { name: t(key) }).click()
@@ -89,4 +87,17 @@ test('dragging toward tomorrow from today keeps the day locked in place', async 
   // Toward yesterday the body still trails the finger (and the day then steps back).
   expect(Math.abs((await drag(behind, ahead)).shift)).toBeGreaterThan(10)
   await expect(page.getByRole('button', { name: t('backToToday') })).toBeVisible()
+})
+
+test('diary weight precedes meals and the date stays visible while scrolling', async ({ signedIn: page }) => {
+  await expect(page.locator('.day-weight + .meal')).toHaveCount(1)
+  await page.locator('.app').evaluate((el) => {
+    el.scrollTop = 200
+  })
+  const header = page.locator('.date-nav')
+  await expect.poll(() => header.evaluate((el) => el.getBoundingClientRect().top)).toBe(0)
+  const weight = page.locator('.day-weight')
+  await weight.evaluate((el) => el.scrollIntoView({ block: 'start' }))
+  const bottom = await header.evaluate((el) => el.getBoundingClientRect().bottom)
+  expect(await weight.evaluate((el) => el.getBoundingClientRect().top)).toBeGreaterThanOrEqual(Math.floor(bottom))
 })

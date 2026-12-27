@@ -1,8 +1,9 @@
 import { describe, expect, it, vi } from 'vite-plus/test'
 import { AiError, hasKey } from './core'
-import { askAi, askSystemPrompt, plainAnswer, type RunTool } from './chat'
+import { agentSystemPrompt, askAi, askSystemPrompt, plainAnswer, type RunTool } from './chat'
 import { estimateFood, parseItems, recalculateFoods } from './estimate'
-import { defaultSettings } from '../../store'
+import { appAgent } from '../appAgent'
+import { defaultSettings, useStore } from '../../store'
 
 const item = {
   name: 'Egg',
@@ -230,24 +231,47 @@ describe('askAi', () => {
     fetchSpy.mockRestore()
   })
 
-  it('gives the free provider the tools too, through /api/ai with no key', async () => {
-    const call = { id: 'c1', type: 'function', function: { name: 'add_food', arguments: '{"name":"egg"}' } }
+  it('logs Hebrew food through the free provider with an English reply and no key', async ({ onTestFinished }) => {
+    const food = {
+      name: 'ביצה',
+      amount: 'אחת',
+      date: '2026-12-01',
+      meal: 'breakfast',
+      kcal: 78,
+      protein: 6,
+      carbs: 1,
+      fat: 5,
+    }
+    const call = { id: 'c1', type: 'function', function: { name: 'add_food', arguments: JSON.stringify(food) } }
     const fetchSpy = vi
       .spyOn(globalThis, 'fetch')
       .mockResolvedValueOnce(Response.json({ choices: [{ message: { content: '', tool_calls: [call] } }] }))
+      .mockResolvedValueOnce(Response.json({ ok: true })) // POST /api/entries
       .mockResolvedValueOnce(Response.json({ choices: [{ message: { content: 'Logged an egg.' } }] }))
-    const run = vi.fn<RunTool>().mockResolvedValue({ text: '{}', isError: false })
-    const answer = await askAi({ ...defaultSettings(), provider: 'free' }, 'sys', [{ role: 'user', text: 'egg' }], {
-      tools: [{ name: 'add_food', description: 'd', inputSchema: { type: 'object' } }],
-      run,
+    const { entries } = useStore.getState()
+    onTestFinished(() => {
+      fetchSpy.mockRestore()
+      useStore.setState({ entries })
     })
+    const answer = await askAi(
+      { ...defaultSettings(), provider: 'free' },
+      agentSystemPrompt('en', '2026-12-01'),
+      [{ role: 'user', text: 'ביצה אחת' }],
+      appAgent,
+    )
     expect(answer).toBe('Logged an egg.')
-    expect(run).toHaveBeenCalledWith('add_food', { name: 'egg' })
+    expect(useStore.getState().entries.at(-1)).toMatchObject(food)
+    const saved = fetchSpy.mock.calls.find(([url]) => url === '/api/entries')?.[1]?.body
+    expect(JSON.parse(typeof saved === 'string' ? saved : '{}')).toMatchObject({ entries: [food] })
     expect(fetchSpy.mock.calls[0]?.[0]).toBe('/api/ai')
     const sent = fetchSpy.mock.calls[0]?.[1]
     expect(new Headers(sent?.headers).get('Authorization')).toBeNull()
-    expect(JSON.parse(typeof sent?.body === 'string' ? sent.body : '{}').tools[0].function.name).toBe('add_food')
-    fetchSpy.mockRestore()
+    const body = JSON.parse(typeof sent?.body === 'string' ? sent.body : '{}')
+    expect(body.tools).toContainEqual(
+      expect.objectContaining({ function: expect.objectContaining({ name: 'add_food' }) }),
+    )
+    expect(body.messages[0].content).toContain('Answer in English')
+    expect(body.messages[0].content).toContain('keep food names and portions in the original language')
   })
 
   it('needs a key for a paid provider', async () => {
