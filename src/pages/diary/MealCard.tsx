@@ -23,16 +23,14 @@ export function MealCard({
 }) {
   const { t, n } = useT()
   const kcal = entries.reduce((s, e) => s + e.kcal, 0)
+  const calories = entries.length ? `${n(kcal)} ${t('kcal')}` : ''
+  const addLabel = t('addToMeal', { meal: label })
   return (
     <section className="card meal">
       <h2 className="meal-title">
-        <Button className="meal-head" onPress={onAdd} aria-label={t('addToMeal', { meal: label })}>
+        <Button className="meal-head" onPress={onAdd} aria-label={calories ? `${addLabel} ${calories}` : addLabel}>
           <span className="meal-name">{t(meal)}</span>
-          {entries.length > 0 && (
-            <span className="muted num">
-              {n(kcal)} {t('kcal')}
-            </span>
-          )}
+          {calories && <span className="muted num"> {calories}</span>}
           <span className="meal-plus">
             <Icon name="plus" size={20} />
           </span>

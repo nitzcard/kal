@@ -62,6 +62,10 @@ export function Chat({
 }) {
   const { t, lang } = useT()
   const settings = useStore((st) => st.settings)
+  const modelLabel =
+    settings.provider === 'free'
+      ? t('askChipFree')
+      : settings.models[settings.provider] || DEFAULT_MODELS[settings.provider]
   const [items, setItems] = useState<Item[]>([])
   const [draft, setDraft] = useState('')
   const [busy, setBusy] = useState(false)
@@ -254,13 +258,11 @@ export function Chat({
               className={`${s.chip} ${hasKey(settings) ? '' : s.chipWarn}`}
               preventFocusOnPress
               onPress={() => setConfig(true)}
-              aria-label={t('askKey')}
+              aria-label={`${modelLabel} — ${t('askKey')}`}
             >
               <Icon name="gear" size={16} />
               <span className={s.chipText} dir={settings.provider === 'free' ? undefined : 'ltr'}>
-                {settings.provider === 'free'
-                  ? t('askChipFree')
-                  : settings.models[settings.provider] || DEFAULT_MODELS[settings.provider]}
+                {modelLabel}
               </span>
             </Button>
             {agent && (
@@ -269,7 +271,7 @@ export function Chat({
                 isSelected={toolsOn}
                 onChange={setToolsOn}
                 preventFocusOnPress
-                aria-label={t('askToolsToggle')}
+                aria-label={`${t('askToolsChip')} — ${t('askToolsToggle')}`}
               >
                 <Icon name="plug" size={16} />
                 <span className={s.chipText}>{t('askToolsChip')}</span>
