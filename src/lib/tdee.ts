@@ -114,6 +114,26 @@ export const median = (xs: readonly number[]) => {
   return a.length % 2 ? a[m]! : (a[m - 1]! + a[m]!) / 2
 }
 
+/** The setup meters and the measurement must count exactly the same days and weigh-ins. */
+export function measurementWindow(
+  daily: ReadonlyMap<string, Macros>,
+  weights: WeightEntry[],
+  endKey: string,
+  windowDays = ADAPTIVE_WINDOW,
+) {
+  const startKey = addDays(endKey, 1 - windowDays)
+  const days: number[] = []
+  for (const [k, t] of daily) if (k >= startKey && k <= endKey && t.kcal > 0) days.push(t.kcal)
+  const threshold = median(days) * 0.5
+  const complete = days.filter((k) => k >= threshold)
+  const first = weights.reduce((earliest, w) => (w.date < earliest ? w.date : earliest), endKey)
+  const waterEnd = addDays(first, WATER_WEEK)
+  const from = startKey > waterEnd ? startKey : waterEnd
+  const ws = sortedWeights(weights.filter((w) => w.date >= from && w.date <= endKey))
+  const span = ws.length > 1 ? daysBetween(ws[0]!.date, ws.at(-1)!.date) : 0
+  return { startKey, complete, skippedDays: days.length - complete.length, ws, span }
+}
+
 /**
  * TDEE measured from real usage: average intake minus the energy stored or
  * released by the weight change over the same window.
@@ -133,25 +153,9 @@ export function adaptiveTdee(
   windowDays = ADAPTIVE_WINDOW,
   daily = totalsByDay(entries),
 ): AdaptiveResult | null {
-  const startKey = addDays(endKey, -(windowDays - 1))
-  const days: number[] = []
-  for (const [k, t] of daily) if (k >= startKey && k <= endKey && t.kcal > 0) days.push(t.kcal)
-  if (days.length < ADAPTIVE_MIN_LOGGED_DAYS) return null
-  const med = median(days)
-  const complete = days.filter((k) => k >= med * 0.5)
-  if (complete.length < ADAPTIVE_MIN_LOGGED_DAYS) return null
-
-  const all = sortedWeights(weights)
-  const firstWeighIn = all[0]
-  if (!firstWeighIn) return null
-  const waterEnd = addDays(firstWeighIn.date, WATER_WEEK)
-  const windowStart = startKey > waterEnd ? startKey : waterEnd
-  const ws = all.filter((w) => w.date >= windowStart && w.date <= endKey)
-  const firstW = ws[0]
-  const lastW = ws.at(-1)
-  if (ws.length < ADAPTIVE_MIN_WEIGH_INS || !firstW || !lastW) return null
-  const span = daysBetween(firstW.date, lastW.date)
-  if (span < ADAPTIVE_MIN_SPAN) return null
+  const { startKey, complete, skippedDays, ws, span } = measurementWindow(daily, weights, endKey, windowDays)
+  if (complete.length < ADAPTIVE_MIN_LOGGED_DAYS || ws.length < ADAPTIVE_MIN_WEIGH_INS || span < ADAPTIVE_MIN_SPAN)
+    return null
 
   const base = fromKey(startKey).getTime()
   const slope = slopePerDay(ws.map((w) => ({ x: (fromKey(w.date).getTime() - base) / 86_400_000, y: w.kg })))
@@ -162,7 +166,7 @@ export function adaptiveTdee(
     avgIntake,
     kgPerWeek: slope * 7,
     loggedDays: complete.length,
-    skippedDays: days.length - complete.length,
+    skippedDays,
     weighIns: ws.length,
     spanDays: span,
     windowDays,

@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react'
+import { toast } from '../lib/toast'
 import { useStore } from '../store'
 import { useT } from '../lib/i18n'
 import { FeedbackSheet } from './FeedbackSheet'
@@ -20,6 +21,7 @@ export function QuickActions({ children }: { children?: ReactNode }) {
   const signedOut = useStore((s) => s.status === 'signedOut')
   const setSettings = useStore((s) => s.setSettings)
   const signOut = useStore((s) => s.signOut)
+  const [leaving, setLeaving] = useState(false)
   const [feedback, setFeedback] = useState(false)
   const dark = darkNow(theme)
   return (
@@ -37,7 +39,16 @@ export function QuickActions({ children }: { children?: ReactNode }) {
           <Button className="icon-btn quick-btn" aria-label={t('feedback')} onPress={() => setFeedback(true)}>
             <Icon name="feedback" size={20} />
           </Button>
-          <Button className="icon-btn quick-btn" aria-label={t('signOut')} onPress={() => void signOut()}>
+          <Button
+            className="icon-btn quick-btn"
+            aria-label={t('signOut')}
+            isDisabled={leaving}
+            onPress={async () => {
+              setLeaving(true)
+              if (!(await signOut())) toast(t('signOutFailed'))
+              setLeaving(false)
+            }}
+          >
             <Icon name="logout" size={20} />
           </Button>
           <FeedbackSheet open={feedback} onClose={() => setFeedback(false)} />

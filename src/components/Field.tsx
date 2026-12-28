@@ -23,6 +23,7 @@ export function TextField({
   autoComplete,
   hideLabel = false,
   rows,
+  maxLength,
   placeholder,
   ltr = false,
   className,
@@ -43,6 +44,7 @@ export function TextField({
   hideLabel?: boolean
   /** Makes it a multi-line field. */
   rows?: number
+  maxLength?: number
   placeholder?: string
   /** Always left-to-right (keys, model ids), even in the Hebrew UI. */
   ltr?: boolean
@@ -62,6 +64,7 @@ export function TextField({
       onChange={onChange}
       name={name}
       isRequired={isRequired}
+      maxLength={maxLength}
       autoFocus={autoFocus}
       type={type === 'username' ? 'text' : type}
       autoComplete={autoComplete}
@@ -126,6 +129,8 @@ export function NumberField({
   suffix,
   placeholder,
   name,
+  error,
+  isRequired,
   integer = false,
   compact = false,
 }: {
@@ -137,6 +142,8 @@ export function NumberField({
   suffix?: string
   placeholder?: string
   name?: string
+  isRequired?: boolean
+  error?: string
   integer?: boolean
   /** Tighter padding and a small one-line label, for dense grids. */
   compact?: boolean
@@ -153,6 +160,8 @@ export function NumberField({
       className={`field ${s.root}${compact ? ` ${s.compact}` : ''}`}
       name={name}
       value={text}
+      isRequired={isRequired}
+      isInvalid={error ? true : undefined}
       onBlur={() => setText(fmtNum(value))}
       onChange={(v) => {
         const raw = v.replace(',', '.').replace(/\s/g, '')
@@ -183,7 +192,7 @@ export function NumberField({
           </Text>
         )}
       </div>
-      <FieldError className={s.error} />
+      <FieldError className={s.error}>{error}</FieldError>
     </AriaTextField>
   )
 }

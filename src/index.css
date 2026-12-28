@@ -237,6 +237,12 @@ p {
   height: 100dvh;
   overflow-y: auto;
   overscroll-behavior-y: contain;
+  scroll-padding-bottom: calc(var(--nav-h) + 24px + env(safe-area-inset-bottom));
+}
+@media (min-width: 900px) {
+  .app {
+    scroll-padding-bottom: 16px;
+  }
 }
 .main {
   padding: 12px 16px calc(var(--nav-h) + 40px + env(safe-area-inset-bottom));
@@ -253,7 +259,8 @@ p {
   gap: 14px;
 }
 .page-title {
-  font-size: 2rem;
+  font-size: clamp(1.5rem, 7vw, 2rem);
+  overflow-wrap: anywhere;
   font-weight: 800;
   letter-spacing: -0.03em;
   padding: 10px 2px 2px;
@@ -317,7 +324,7 @@ p {
   border-radius: var(--radius);
   background: none;
   color: var(--muted);
-  font-size: 0.68rem;
+  font-size: clamp(0.68rem, 3.1vw, 0.78rem);
   font-weight: 500;
   cursor: pointer;
   text-decoration: none;
@@ -330,8 +337,9 @@ p {
   height: 20px;
 }
 .nav-item.on {
-  color: var(--text);
-  background: var(--surface-2);
+  color: var(--accent);
+  font-weight: 600;
+  background: color-mix(in srgb, var(--accent) 12%, var(--surface));
 }
 .nav-item.on .icon {
   color: var(--accent);
@@ -412,6 +420,7 @@ p {
 .callout p {
   margin-top: 4px;
   font-size: 0.9rem;
+  line-height: 1.35;
 }
 
 /* ---------- buttons ---------- */
@@ -581,7 +590,7 @@ textarea {
   resize: vertical;
   line-height: 1.5;
 }
-input:focus,
+input:not([type='checkbox']):not([type='file']):focus,
 textarea:focus {
   border-color: var(--accent);
   background: var(--surface);
@@ -669,7 +678,21 @@ textarea:focus {
   font-size: 0.8rem;
   animation: date-in 240ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
 }
+.date-sub .today-chip {
+  white-space: nowrap;
+  padding-inline: 6px;
+}
+@media (max-width: 359px) {
+  .date-sub .today-chip {
+    font-size: 0.7rem;
+  }
+  .date-title:has(small) .date-cal {
+    display: none;
+  }
+}
 .date-sub small {
+  font-size: 0.75rem;
+  white-space: nowrap;
   font-weight: 400;
   letter-spacing: 0;
 }
@@ -791,9 +814,9 @@ textarea:focus {
 .summary {
   display: grid;
   grid-template-columns: auto 1fr;
-  gap: 20px 22px;
+  gap: 16px 22px;
   align-items: center;
-  padding: 22px;
+  padding: 18px;
 }
 .ring {
   position: relative;
@@ -802,7 +825,7 @@ textarea:focus {
 }
 /* Narrow phones: the ring shrinks so the numbers stay beside it and the macros keep the card's full width. */
 .summary .ring {
-  width: min(var(--ring), 38vw);
+  width: min(var(--ring), 36vw, 142px);
   height: auto;
   aspect-ratio: 1;
 }
@@ -816,7 +839,7 @@ textarea:focus {
   font-size: 0.82rem;
 }
 .ring-label .big {
-  font-size: 2.1rem;
+  font-size: clamp(1.6rem, 8vw, 2rem);
 }
 .summary-side {
   display: flex;
@@ -836,8 +859,8 @@ textarea:focus {
 .macros {
   grid-column: 1 / -1;
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 14px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 16px;
 }
 .macro-head {
   display: flex;
@@ -861,16 +884,21 @@ textarea:focus {
 }
 @media (max-width: 380px) {
   .summary {
-    gap: 18px 16px;
-    padding: 18px;
+    gap: 14px 16px;
+    padding: 14px;
   }
-  .ring-label .big {
-    font-size: 1.8rem;
+  .date-title {
+    font-size: 1rem;
+    gap: 4px;
+    padding-inline: 0;
+  }
+  .date-sub small {
+    font-size: 0.7rem;
   }
 }
 
 .meal {
-  padding: 14px 14px 8px;
+  padding: 8px 14px;
 }
 /* The whole title row is the tap target for adding to the meal. */
 .meal > .meal-title {
@@ -905,8 +933,8 @@ textarea:focus {
 .day-weight {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 8px 18px;
+  gap: 8px;
+  padding: 8px 14px;
 }
 .day-weight > svg {
   flex: none;
@@ -927,7 +955,30 @@ textarea:focus {
   color: var(--text);
 }
 .day-weight .field > div {
-  width: 8.5rem;
+  width: 7rem;
+}
+.day-weight .field > div input:not([type='checkbox']):not([type='file']) {
+  padding-inline: 10px 36px;
+}
+[dir='rtl'] .day-weight .field > div input:not([type='checkbox']):not([type='file']) {
+  padding: 10px 10px 10px 36px;
+}
+@media (max-width: 400px) {
+  .day-weight {
+    padding-inline: 12px;
+  }
+  .day-weight .field {
+    gap: 6px;
+  }
+  .day-weight .field > label {
+    font-size: 1rem;
+  }
+  .day-weight .field > div {
+    width: 6.5rem;
+  }
+  .day-weight > svg {
+    display: none;
+  }
 }
 .day-weight .field > div + * {
   flex-basis: 100%;
@@ -1038,7 +1089,7 @@ textarea:focus {
 }
 .day-actions .btn:not(:only-child):last-child {
   flex: 0 1 auto; /* Recalculate takes its own width, so the longer Copy label fits beside it */
-  padding-inline: 14px;
+  padding-inline: 8px;
 }
 .day-actions .btn svg {
   flex-shrink: 0;
@@ -1046,7 +1097,7 @@ textarea:focus {
 .day-actions .btn-label {
   min-width: 0;
   overflow: hidden;
-  text-overflow: ellipsis;
+  white-space: normal;
 }
 .recalc {
   display: flex;
@@ -1399,7 +1450,7 @@ textarea:focus {
 /* ---------- stats / weight ---------- */
 .stats-row {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 10px;
 }
 .stat {
@@ -1420,11 +1471,26 @@ textarea:focus {
   font-size: 0.75rem;
   letter-spacing: 0;
 }
-@media (max-width: 480px) {
-  .stats-row {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    row-gap: 16px;
+@media (max-width: 635px) {
+  .card.stats-row {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 12px 6px;
+    padding: 14px;
   }
+  .card.stats-row .stat {
+    grid-column: span 2;
+  }
+  .card.stats-row .stat:nth-child(n + 4) {
+    grid-column: span 3;
+    border-top: 1px solid var(--border);
+    padding-top: 10px;
+  }
+  .card.stats-row strong {
+    font-size: clamp(1rem, 4.7vw, 1.25rem);
+  }
+}
+.day-list .entry-name {
+  white-space: normal;
 }
 /* Weight on Progress: the four numbers stay in one row on a phone too. */
 .weight-card {
@@ -1450,7 +1516,7 @@ textarea:focus {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 16px;
-  padding: 22px;
+  padding: 18px;
 }
 .tdee-card > p {
   grid-column: 1 / -1;
@@ -1525,7 +1591,7 @@ textarea:focus {
   gap: 0;
 }
 .summary-side .kv strong {
-  font-size: 1.25rem;
+  font-size: 1.35rem;
   font-weight: 700;
   letter-spacing: -0.02em;
   white-space: nowrap;
@@ -1539,8 +1605,8 @@ textarea:focus {
   gap: 2px;
 }
 .macro-head .muted {
-  font-size: 0.75rem;
-  white-space: nowrap;
+  font-size: 0.78rem;
+  white-space: normal;
 }
 /* Protein g per kg of body weight: plain until it reaches the minimum, then the bar's teal and bold. */
 .macro-head .per-kg.met,
@@ -1588,9 +1654,22 @@ textarea::placeholder {
   margin-top: -8px;
 }
 
-.macros {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  row-gap: 16px;
+/* Wide cards put energy and macros side by side. On phones both bars retain half the card. */
+@media (min-width: 620px) {
+  .summary {
+    grid-template-columns: auto auto minmax(0, 1fr);
+    gap: 18px;
+  }
+  .macros {
+    grid-column: 3;
+    padding-inline-start: 18px;
+    border-inline-start: 1px solid var(--border);
+  }
+}
+@media (max-width: 460px) {
+  .grid2.appearance {
+    grid-template-columns: 1fr;
+  }
 }
 .grid5 {
   display: grid;
@@ -1598,9 +1677,6 @@ textarea::placeholder {
   gap: 6px;
 }
 
-.stats-row {
-  grid-template-columns: repeat(auto-fit, minmax(92px, 1fr));
-}
 .collecting {
   display: flex;
   flex-direction: column;
@@ -1966,78 +2042,32 @@ textarea::placeholder {
   font-weight: 700;
 }
 
-/* "✨ What could be improved?" opens the Ask sheet: under the macros on the Diary; "✨ Insights" beside the Progress title.
-   The Diary chip is a soft violet→pink tinted fill; the Progress star has a flowing rainbow border. Sparkles twinkle on both. */
+/* Diary and Progress share one treatment for AI actions. */
 .ask-chip {
   grid-column: 1 / -1;
+}
+.ask-chip,
+.quick .btn.ask-star {
+  display: inline-flex;
+  align-items: center;
   justify-content: center;
   gap: 6px;
-  padding-block: 8px;
-  font-size: 0.9rem;
-}
-.ask-chip {
+  min-height: 38px;
+  padding-block: 6px;
   border: 0;
-  border-radius: 12px;
+  border-radius: var(--radius-sm);
   color: var(--accent);
+  font-size: 0.88rem;
+  font-weight: 600;
   background: linear-gradient(
-    90deg,
-    color-mix(in srgb, #8b5cf6 16%, var(--surface)),
-    color-mix(in srgb, #ec4899 16%, var(--surface))
+    110deg,
+    color-mix(in srgb, var(--accent) 13%, var(--surface)),
+    color-mix(in srgb, #dc6299 10%, var(--surface))
   );
-  transition: filter 0.2s ease;
 }
 .ask-chip[data-hovered],
-.ask-chip[data-pressed] {
-  filter: brightness(1.15);
-}
-.ask-chip .icon {
-  animation: ai-twinkle 2.4s ease-in-out infinite;
-}
-.ask-star {
-  --ai-rainbow: linear-gradient(90deg, #8b5cf6, #ec4899, #f59e0b, #10b981, #3b82f6, #8b5cf6);
-  border: 1.5px solid transparent;
-  color: var(--accent);
-  background:
-    linear-gradient(var(--surface), var(--surface)) padding-box,
-    var(--ai-rainbow) border-box;
-  background-size:
-    100% 100%,
-    300% 100%;
-  animation: ai-flow 6s linear infinite;
-  transition: box-shadow 0.2s ease;
-}
-.ask-star {
-  gap: 6px;
-}
-.ask-star[data-hovered],
-.ask-star[data-pressed] {
-  animation-duration: 1.5s;
-  box-shadow:
-    0 0 10px rgb(236 72 153 / 0.35),
-    0 0 18px rgb(59 130 246 / 0.25);
-}
-.ask-star .icon {
-  animation: ai-twinkle 2.4s ease-in-out infinite;
-}
-@keyframes ai-flow {
-  to {
-    background-position:
-      0 0,
-      300% 0;
-  }
-}
-@keyframes ai-twinkle {
-  50% {
-    transform: scale(1.18) rotate(12deg);
-    opacity: 0.75;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .ask-chip .icon,
-  .ask-star,
-  .ask-star .icon {
-    animation: none;
-  }
+.quick .btn.ask-star[data-hovered] {
+  background: color-mix(in srgb, var(--accent) 19%, var(--surface));
 }
 
 /* Feedback: the screenshot checkbox, with a small preview of what will be sent at its end. */
@@ -2067,11 +2097,10 @@ textarea::placeholder {
 .quick > .ask-star {
   margin-inline-end: 4px;
 }
-/* The narrowest phones (iPhone SE) have no room for the Insights label beside the title and the icons: the
-   sparkles alone, the label left for screen readers. */
-@media (max-width: 359px) {
+/* Leave space for the title and all three actions in both languages. */
+@media (max-width: 420px) {
   .quick > .ask-star {
-    padding-inline: 10px;
+    padding-inline: 9px;
   }
   .quick > .ask-star .ask-star-label {
     position: absolute;
@@ -2107,13 +2136,15 @@ textarea::placeholder {
     gap: 4px;
   }
   .date-nav > .icon-btn {
-    width: 36px;
+    width: 34px;
+    padding: 0;
   }
   .date-nav .quick {
     gap: 0;
   }
   .date-nav .quick .quick-btn {
     width: 32px;
+    padding: 0;
   }
 }
 

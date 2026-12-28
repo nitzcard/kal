@@ -1,13 +1,14 @@
 import { useMemo, useState } from 'react'
 import { useStore } from '../store'
 import { useT } from '../lib/i18n'
-import { addDays, chartStart, formatLong, rangeKeys, todayKey } from '../lib/date'
+import { addDays, chartStart, formatLong, formatWithYear, rangeKeys, todayKey } from '../lib/date'
 import {
   ADAPTIVE_MIN_LOGGED_DAYS,
   ADAPTIVE_MIN_SPAN,
   ADAPTIVE_WINDOW,
   ADAPTIVE_MIN_WEIGH_INS,
   adaptiveTdee,
+  measurementWindow,
   computeTargets,
   totalsByDay,
 } from '../lib/tdee'
@@ -40,7 +41,7 @@ export default function Stats({ openDay }: { openDay: (d: string) => void }) {
 
   const daily = useMemo(() => totalsByDay(entries), [entries])
   const firstKey = useMemo(() => {
-    const keys = [...daily.keys(), ...weights.map((w) => w.date)].toSorted()
+    const keys = [...daily.keys(), ...weights.map((w) => w.date), today].toSorted()
     return keys[0] ?? today
   }, [daily, weights, today])
 
@@ -96,12 +97,7 @@ export default function Stats({ openDay }: { openDay: (d: string) => void }) {
   }, [keys, entries, weights, daily])
 
   const a = targetsNow.adaptive
-  const windowStart = addDays(today, -(ADAPTIVE_WINDOW - 1))
-  const recentLogged = [...daily.entries()].filter(([k, v]) => k >= windowStart && v.kcal > 0).length
-  // Mirrors adaptiveTdee: weigh-ins from the first week of tracking don't count.
-  const firstWeigh = weights.map((w) => w.date).toSorted()[0]
-  const countFrom = firstWeigh && addDays(firstWeigh, 7) > windowStart ? addDays(firstWeigh, 7) : windowStart
-  const recentWeighIns = weights.filter((w) => w.date >= countFrom).length
+  const progress = useMemo(() => measurementWindow(daily, weights, today), [daily, weights, today])
 
   return (
     <div className="page">
@@ -136,8 +132,9 @@ export default function Stats({ openDay }: { openDay: (d: string) => void }) {
           ) : (
             <div className="collecting">
               <strong>{t('collecting')}</strong>
-              <Req label={t('reqDays')} have={recentLogged} need={ADAPTIVE_MIN_LOGGED_DAYS} />
-              <Req label={t('reqWeighIns')} have={recentWeighIns} need={ADAPTIVE_MIN_WEIGH_INS} />
+              <Req label={t('reqDays')} have={progress.complete.length} need={ADAPTIVE_MIN_LOGGED_DAYS} />
+              <Req label={t('reqWeighIns')} have={progress.ws.length} need={ADAPTIVE_MIN_WEIGH_INS} />
+              <Req label={t('reqSpan')} have={progress.span} need={ADAPTIVE_MIN_SPAN} />
             </div>
           )}
         </div>
@@ -278,7 +275,9 @@ export default function Stats({ openDay }: { openDay: (d: string) => void }) {
                   <li key={k}>
                     <Button className="entry" onPress={() => openDay(k)}>
                       <span className="entry-main">
-                        <span className="entry-name">{formatLong(k, lang)}</span>
+                        <span className="entry-name">
+                          {k.slice(0, 4) === today.slice(0, 4) ? formatLong(k, lang) : formatWithYear(k, lang)}
+                        </span>
                         <span className="muted small">
                           {t('protein')} {n(d.protein)} · {t('fiber')} {n(d.fiber ?? 0)} · {t('carbs')} {n(d.carbs)} ·{' '}
                           {t('fat')} {n(d.fat)}
@@ -287,7 +286,7 @@ export default function Stats({ openDay }: { openDay: (d: string) => void }) {
                       <span className="day-kcal">
                         <span className="num">{n(d.kcal)}</span>
                         <span className="muted small num">
-                          {t(balance > 0 ? 'surplus' : 'deficit')} {n(Math.abs(balance))}
+                          {t(balance === 0 ? 'balance' : balance > 0 ? 'surplus' : 'deficit')} {n(Math.abs(balance))}
                         </span>
                       </span>
                     </Button>

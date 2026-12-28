@@ -75,7 +75,7 @@ export default function AddFood({
       protein: round1(i.protein),
       carbs: round1(i.carbs),
       fat: round1(i.fat),
-      fiber: round1(i.fiber ?? 0),
+      fiber: i.fiber === undefined ? undefined : round1(i.fiber),
       source: i.source,
       createdAt: now + idx,
     }))

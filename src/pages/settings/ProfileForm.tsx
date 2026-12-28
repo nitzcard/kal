@@ -39,7 +39,7 @@ export function ProfileForm() {
 
   const [p, setP] = useState<Profile>(storedProfile ?? defaultProfile())
   const [firstWeight, setFirstWeight] = useState<number | ''>('')
-  const [savedAt, setSavedAt] = useState(0)
+  const [saved, setSaved] = useState<Profile | null>(null)
   const current = latestWeight(weights)
 
   const preview = useMemo(() => {
@@ -47,20 +47,31 @@ export function ProfileForm() {
     return computeTargets(p, entries, ws, todayKey())
   }, [p, entries, weights, current, firstWeight])
 
-  const upd = <K extends keyof Profile>(k: K, v: Profile[K]) => setP((x) => ({ ...x, [k]: v }))
+  const upd = <K extends keyof Profile>(k: K, v: Profile[K]) => {
+    setSaved(null)
+    setP((x) => ({ ...x, [k]: v }))
+  }
   // Same schema as storage, so the form can never save a profile that would be dropped on reload.
   const parsedProfile = useMemo(() => {
     const r = profileSchema.safeParse(p)
     return r.success && ageFromBirthYear(r.data.birthYear) >= MIN_AGE ? r.data : null
   }, [p])
   const firstWeightOk = !!current || weightEntrySchema.safeParse({ date: todayKey(), kg: Number(firstWeight) }).success
-  const valid = !!parsedProfile && firstWeightOk
+  // The storage schema deliberately drops invalid optional values from old backups. Never silently drop an edit.
+  const maxYear = Number(todayKey().slice(0, 4)) - MIN_AGE
+  const badYear = p.birthYear < 1900 || p.birthYear > maxYear
+  const badHeight = p.heightCm < 100 || p.heightCm > 250
+  const badProtein = p.proteinPerKg !== undefined && (p.proteinPerKg <= 0 || p.proteinPerKg > 5)
+  const badFiber = p.fiberMin !== undefined && (p.fiberMin <= 0 || p.fiberMin > 150)
+  const badTarget =
+    p.goal !== 'maintain' && p.targetWeightKg !== undefined && (p.targetWeightKg < 20 || p.targetWeightKg > 400)
+  const valid = !!parsedProfile && firstWeightOk && !badProtein && !badFiber && !badTarget
 
   const save = () => {
     if (!valid || !parsedProfile) return
     if (!current && firstWeight) setWeight(todayKey(), firstWeight)
     setProfile(parsedProfile)
-    setSavedAt(Date.now())
+    setSaved(parsedProfile)
   }
 
   return (
@@ -77,12 +88,26 @@ export function ProfileForm() {
         ]}
       />
       <div className="grid2">
-        <NumberField label={t('birthYear')} value={p.birthYear} onChange={(v) => upd('birthYear', Number(v))} integer />
-        <NumberField label={t('height')} value={p.heightCm} onChange={(v) => upd('heightCm', Number(v))} integer />
+        <NumberField
+          label={t('birthYear')}
+          error={badYear ? t('errYear', { max: maxYear }) : undefined}
+          value={p.birthYear}
+          onChange={(v) => upd('birthYear', Number(v))}
+          integer
+        />
+        <NumberField
+          label={t('height')}
+          error={badHeight ? t('errHeight') : undefined}
+          value={p.heightCm}
+          onChange={(v) => upd('heightCm', Number(v))}
+          integer
+        />
       </div>
       {!current && (
         <NumberField
           label={t('firstWeight')}
+          error={firstWeight !== '' && !firstWeightOk ? t('errWeight') : undefined}
+          isRequired
           value={firstWeight}
           onChange={setFirstWeight}
           step="0.01"
@@ -105,6 +130,7 @@ export function ProfileForm() {
       {p.goal !== 'maintain' && (
         <NumberField
           label={t('targetWeight')}
+          error={badTarget ? t('errWeight') : undefined}
           value={p.targetWeightKg}
           onChange={(v) => upd('targetWeightKg', v === '' ? undefined : v)}
           step="0.1"
@@ -112,6 +138,7 @@ export function ProfileForm() {
       )}
       <NumberField
         label={t('proteinMin')}
+        error={badProtein ? t('errProtein') : undefined}
         value={p.proteinPerKg}
         onChange={(v) => upd('proteinPerKg', v === '' ? undefined : v)}
         suffix={t('gPerKg')}
@@ -120,6 +147,7 @@ export function ProfileForm() {
       <span className="muted small hint">{t('proteinMinHint', { d: DEFAULT_PROTEIN_PER_KG })}</span>
       <NumberField
         label={t('fiberMin')}
+        error={badFiber ? t('errFiber') : undefined}
         value={p.fiberMin}
         onChange={(v) => upd('fiberMin', v === '' ? undefined : v)}
         suffix={t('g')}
@@ -145,18 +173,20 @@ export function ProfileForm() {
             })
           : t('measuredNotYet')}
       </span>
-      <div className="preview">
-        <span className="muted">{t('tdee')}</span>
-        <strong className="big num">
-          {n(preview.tdee)} {t('kcal')}
-        </strong>
-        <span className="muted small num">
-          {t('proteinMinShort')} {n(preview.protein)} {t('g')} · {t('fiberMinShort')} {n(preview.fiber)} {t('g')}
-        </span>
-      </div>
+      {valid && (
+        <div className="preview">
+          <span className="muted">{t('tdee')}</span>
+          <strong className="big num">
+            {n(preview.tdee)} {t('kcal')}
+          </strong>
+          <span className="muted small num">
+            {t('proteinMinShort')} {n(preview.protein)} {t('g')} · {t('fiberMinShort')} {n(preview.fiber)} {t('g')}
+          </span>
+        </div>
+      )}
       <div className="row-end">
         <span className="muted small" role="status">
-          {savedAt > 0 ? `${t('saved')} ✓` : ''}
+          {saved && saved === storedProfile && valid ? `${t('saved')} ✓` : ''}
         </span>
         <Button className="btn primary" onPress={save} isDisabled={!valid}>
           {t('save')}

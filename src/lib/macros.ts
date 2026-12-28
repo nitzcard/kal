@@ -8,6 +8,12 @@ export function scaleMacros(m: Macros, f: number): Required<Macros> {
   return { kcal: m.kcal * f, protein: m.protein * f, carbs: m.carbs * f, fat: m.fat * f, fiber: (m.fiber ?? 0) * f }
 }
 
+/** Scaling a single portion preserves the difference between missing fiber and a measured zero. */
+export function scalePortion(m: Macros, f: number): Macros {
+  const scaled = scaleMacros(m, f)
+  return m.fiber === undefined ? { ...scaled, fiber: undefined } : scaled
+}
+
 /** The totals of a list of foods; a missing fiber counts as 0. */
 export function sumMacros(list: readonly Macros[]): Required<Macros> {
   return list.reduce<Required<Macros>>(

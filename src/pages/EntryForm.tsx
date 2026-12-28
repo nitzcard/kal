@@ -62,13 +62,21 @@ export default function EntryForm({
           protein: protein || 0,
           carbs: carbs || 0,
           fat: fat || 0,
-          fiber: fiber || 0,
+          fiber: fiber === '' ? undefined : fiber,
         })
       }}
     >
-      <TextField label={t('name')} name="name" value={name} onChange={setName} isRequired autoFocus={!initial?.name} />
+      <TextField
+        label={t('name')}
+        name="name"
+        maxLength={500}
+        value={name}
+        onChange={setName}
+        isRequired
+        autoFocus={!initial?.name}
+      />
       <div className={children ? 'grid2' : undefined}>
-        <TextField label={t('amount')} name="amount" value={amount} onChange={setAmount} />
+        <TextField label={t('amount')} name="amount" maxLength={200} value={amount} onChange={setAmount} />
         {children}
       </div>
       <NumberField

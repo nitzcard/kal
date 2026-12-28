@@ -1,3 +1,4 @@
+import { dateKey } from '../schema'
 import { todayKey } from './date'
 
 /**
@@ -12,7 +13,7 @@ export function restoreShownDay(today = todayKey()): string {
     const v: unknown = JSON.parse(sessionStorage.getItem(KEY) ?? 'null')
     if (v && typeof v === 'object' && 'date' in v && 'today' in v) {
       const { date, today: then } = v
-      if (then === today && typeof date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(date) && date <= today) return date
+      if (then === today && typeof date === 'string' && dateKey.safeParse(date).success && date <= today) return date
     }
   } catch {
     // unreadable: start on today

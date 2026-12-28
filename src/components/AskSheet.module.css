@@ -11,6 +11,35 @@
   flex-direction: column;
   gap: 10px;
 }
+.starters {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+  line-height: 1.45;
+}
+.starters button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 42px;
+  border-radius: var(--radius);
+  padding: 8px 12px;
+  background: var(--surface);
+  color: var(--accent);
+  border: 1px solid var(--border);
+  font-weight: 500;
+  text-align: start;
+  cursor: pointer;
+}
+.starters button[data-hovered] {
+  border-color: var(--accent);
+}
+.starters svg {
+  flex: none;
+}
+:global(:root[data-keyboard]) .starters {
+  display: none;
+}
 .user,
 .answer,
 .chat :global(.error) {

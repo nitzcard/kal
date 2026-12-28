@@ -28,6 +28,12 @@
   outline: none;
 }
 /* A raised pill, not an inverted one: a solid text-coloured block glares in dark mode. */
+@media (max-width: 359px) {
+  :global(.field) .item {
+    padding-inline: 2px;
+    font-size: 0.8rem;
+  }
+}
 .item[data-selected] {
   background: var(--surface);
   color: var(--text);

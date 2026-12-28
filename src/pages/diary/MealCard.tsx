@@ -50,7 +50,7 @@ export function MealCard({
                     {e.amount && <bdi className="food-meta-text">{e.amount}</bdi>}
                     <DensityChips m={e} grams={gramsIn(e.amount)} />
                   </span>
-                  <MacroLines m={total} />
+                  <MacroLines m={e.fiber === undefined ? { ...total, fiber: undefined } : total} />
                 </span>
                 <span className="entry-kcal num">{n(total.kcal)}</span>
               </Button>

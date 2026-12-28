@@ -86,15 +86,15 @@ export default function App() {
   const setTab = (next: Tab) => navigate(tabPath(next))
 
   // A new page starts at its top, with focus on its title, and the last page's toast goes with it. Not on first load.
-  const lastTab = useRef(tab)
+  const lastRoute = useRef(route)
   useEffect(() => {
-    if (lastTab.current === tab) return
-    lastTab.current = tab
+    if (lastRoute.current === route) return
+    lastRoute.current = route
     toastQueue.clear()
     const app = document.querySelector('.app')
     if (app) app.scrollTop = 0
     focusPageTitle()
-  }, [tab])
+  }, [route])
 
   useEffect(() => {
     // Back closing a sheet (src/lib/backClose.ts) stays on the same page: keep the route so nothing re-renders.
@@ -127,8 +127,8 @@ export default function App() {
       settings: 'navSettings',
       ask: 'askNav',
     } as const
-    document.title = `${t(page[tab])} · ${t('appName')}`
-  }, [tab, t])
+    document.title = `${t(docs !== null ? 'docsTitle' : study === 'guide' ? 'researchGuide' : page[tab])} · ${t('appName')}`
+  }, [tab, docs, study, t])
 
   useEffect(() => {
     const root = document.documentElement

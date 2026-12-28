@@ -1,6 +1,7 @@
 import { useEffect, useEffectEvent, useState } from 'react'
 import css from './Research.module.css'
 import { Link } from 'react-aria-components'
+import { toast } from '../lib/toast'
 import { api, fetchResearch } from '../lib/api'
 import type { ResearchResponse } from '../lib/apiContract'
 import { useStore } from '../store'
@@ -121,7 +122,7 @@ function CopyLinkButton({ pmid }: { pmid: string }) {
       setCopied(true)
       setTimeout(() => setCopied(false), 2000)
     } catch {
-      // Clipboard refused: nothing to do.
+      toast(t('copyFailed'))
     }
   }
   return (
@@ -165,7 +166,7 @@ function Studies({ pmid }: { pmid: string | null }) {
   }, [running])
 
   const words = query.toLowerCase().split(/\s+/).filter(Boolean)
-  const since = period === 'all' ? '' : addDays(todayKey(), -PERIOD_DAYS[period])
+  const since = period === 'all' ? '' : addDays(todayKey(), 1 - PERIOD_DAYS[period])
   const shown = (
     data?.papers.filter((p) => {
       if (pmid) return p.pmid === pmid
@@ -226,6 +227,7 @@ function Studies({ pmid }: { pmid: string | null }) {
             autoFocus={false}
           />
           <Chips<Filter>
+            layout="grid"
             label={t('researchTopic')}
             value={filter}
             onChange={setFilter}

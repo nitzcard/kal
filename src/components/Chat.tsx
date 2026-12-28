@@ -80,11 +80,14 @@ export function Chat({
   /** The instructions, built once per mode (with tools, without) so the diary summary is the one from when it opened. */
   const system = useRef<{ tools?: string; plain?: string }>({})
   const end = useRef<HTMLDivElement>(null)
+  const accessRevision = useRef(0)
 
   const send = async (text: string, history: ChatMessage[]) => {
     const q = text.trim()
     if (!q) return
     const live = agent && toolsOn ? agent : undefined
+    const account = useStore.getState().user
+    const revision = accessRevision.current
     const prompt = live
       ? (system.current.tools ??= live.system())
       : (system.current.plain ??= askSystemPrompt(
@@ -105,6 +108,15 @@ export function Chat({
           ? {
               tools: live.tools,
               run: async (name, args) => {
+                // A delayed response must not act after the chat closed, access was turned off or the account changed.
+                const state = useStore.getState()
+                if (
+                  !end.current ||
+                  revision !== accessRevision.current ||
+                  state.user !== account ||
+                  state.status !== 'ready'
+                )
+                  throw new Error(t('askStopped'))
                 const r = await live.run(name, args)
                 const write = live.tools.find((x) => x.name === name)?.write === true
                 // "Added food" only when it was: a refused change is the model's to explain or try again.
@@ -212,10 +224,27 @@ export function Chat({
             </p>
           ),
         )}
-        {!question && messages.length === 0 && !busy && <p className="muted">{t('askOpenHint')}</p>}
+        {!question && toolsOn && messages.length === 0 && !busy && (
+          <div className={s.starters}>
+            <p className="muted">{t('askOpenHint')}</p>
+            {agent &&
+              !draft &&
+              (['askProtein', 'askWeek'] as const).map((key) => (
+                <Button
+                  key={key}
+                  onPress={() => {
+                    setDraft(t(key))
+                    end.current?.previousElementSibling?.querySelector('textarea')?.focus()
+                  }}
+                >
+                  {t(key)} <Icon name="next" size={16} />
+                </Button>
+              ))}
+          </div>
+        )}
         {/* At the bottom, right above the question box, until the first question. */}
-        {agent && toolsOn && items.length === 0 && !busy && (
-          <p className={`${s.note} ${s.intro} muted small`}>{t('askIntro')}</p>
+        {agent && items.length === 0 && !busy && (
+          <p className={`${s.note} ${s.intro} muted small`}>{t(toolsOn ? 'askIntro' : 'askPrivate')}</p>
         )}
         {busy && (
           <p className={`${s.answer} ${partial ? '' : 'muted'}`} dir="auto">
@@ -241,7 +270,7 @@ export function Chat({
             hideLabel
             value={draft}
             onChange={setDraft}
-            placeholder={t('askPlaceholder')}
+            placeholder={t(question || messages.length ? 'askPlaceholder' : 'askStart')}
             rows={1}
             className={s.box}
             enterKeyHint="send"
@@ -269,7 +298,10 @@ export function Chat({
               <ToggleButton
                 className={s.chip}
                 isSelected={toolsOn}
-                onChange={setToolsOn}
+                onChange={(on) => {
+                  accessRevision.current += 1
+                  setToolsOn(on)
+                }}
                 preventFocusOnPress
                 aria-label={`${t('askToolsChip')} — ${t('askToolsToggle')}`}
               >

@@ -13,7 +13,9 @@ export interface SameFood {
 
 /** The weight when the amount has one, so "1 small (43 g)" and "43 g" are the same; else the amount as written. */
 const sameKey = (e: FoodEntry) =>
-  [e.meal, e.name, gramsIn(e.amount) ?? e.amount ?? '', e.kcal, e.protein, e.carbs, e.fat, e.fiber ?? 0].join('\u0000')
+  [e.meal, e.name, gramsIn(e.amount) ?? e.amount ?? '', e.kcal, e.protein, e.carbs, e.fat, e.fiber ?? '?'].join(
+    '\u0000',
+  )
 
 /** Groups copies of the same food (same meal, name, weight or amount, and values), in the order each first appears. */
 export function groupSame(entries: readonly FoodEntry[]): SameFood[] {

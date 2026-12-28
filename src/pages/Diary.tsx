@@ -1,7 +1,7 @@
 import { lazy, Suspense, useMemo, useState } from 'react'
 import { useStore } from '../store'
 import { useT } from '../lib/i18n'
-import { addDays, formatLong, todayKey } from '../lib/date'
+import { addDays, formatShort, formatWithYear, formatWeekdayShort, todayKey } from '../lib/date'
 import { computeTargets } from '../lib/tdee'
 import { MEALS, type FoodEntry, type Meal } from '../types'
 import { Icon } from '../components/ui'
@@ -80,9 +80,7 @@ export default function Diary({
   const totals = sumMacros(dayEntries)
   const targets = useMemo(() => computeTargets(profile, entries, weights, date), [profile, entries, weights, date])
 
-  const labelOf = (d: string) =>
-    d === today ? t('today') : d === addDays(today, -1) ? t('yesterday') : formatLong(d, lang)
-  const dayLabel = labelOf(date)
+  const dayLabel = date === today ? t('today') : formatWithYear(date, lang)
   const mealLabel = (meal: Meal) => (lang === 'en' ? t(meal).toLowerCase() : t(meal))
   /**
    * Copies foods of a past day into today's diary (not the clipboard), each into its own meal: no picker. The toast
@@ -125,17 +123,18 @@ export default function Diary({
             marked={loggedDays}
           >
             <span key={date} className="date-text">
-              {dayLabel}
+              {date === today ? dayLabel : formatShort(date, lang)}
+              {date.slice(0, 4) !== today.slice(0, 4) && <small> {date.slice(0, 4)}</small>}
             </span>
             <span className="date-cal">
               <Icon name="calendar" size={18} />
             </span>
           </DateButton>
-          {/* Second line always shows the full date; the back-to-today chip joins it on past days. */}
+          {/* Past days use the second line for the shortcut, leaving both arrows clear. */}
           <div key={date} className="date-sub">
-            <small className="muted">{formatLong(date, lang)}</small>
+            {date === today && <small className="muted">{formatWeekdayShort(date, lang)}</small>}
             {date !== today && (
-              <Button className="today-chip" onPress={() => goTo(today)}>
+              <Button className="today-chip" aria-label={t('backToToday')} onPress={() => goTo(today)}>
                 {t('backToToday')}
                 <Icon name="next" size={14} />
               </Button>

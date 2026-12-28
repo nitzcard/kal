@@ -65,6 +65,11 @@ export function SearchTab({
   const history = useHistory(food, meal)
 
   const reset = (next: string) => {
+    // Changing only the quantity keeps the same search term. The debounce won't fire again.
+    if (amountSearch(next, null).term.trim() === food.trim() && isLink(next) === isLink(q)) {
+      setQ(next)
+      return
+    }
     abort.current?.abort()
     asked.current = ''
     setChoice(null)
@@ -186,7 +191,9 @@ export function SearchTab({
           label={t('searchLabel')}
           value={q}
           onChange={reset}
-          onSubmit={() => void runOnline()}
+          onSubmit={() => {
+            if (!link) void runOnline()
+          }}
           placeholder={t('searchPlaceholder')}
         />
         {!q.trim() && canScan() && (

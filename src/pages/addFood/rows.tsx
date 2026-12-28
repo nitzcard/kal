@@ -81,7 +81,7 @@ export function MyFoods({
   const deleteFood = useStore((s) => s.deleteFood)
 
   const saved = (f: SavedFood): NewFood & { id: string } => {
-    const { id, name, kcal, protein, carbs, fat, fiber = 0 } = f
+    const { id, name, kcal, protein, carbs, fat, fiber } = f
     // A weight saved apart from the amount ("1 bowl", 250 g) is the amount page's to start on.
     const amount = f.grams && !gramsIn(f.amount) ? `${f.amount ? `${f.amount} ` : ''}(${f.grams} g)` : f.amount
     return { id, name, amount, kcal, protein, carbs, fat, fiber, source: 'ai' }
@@ -91,7 +91,7 @@ export function MyFoods({
       onOpen(saved(f))
       return
     }
-    const { name, amount, kcal, protein, carbs, fat, fiber = 0 } = f
+    const { name, amount, kcal, protein, carbs, fat, fiber } = f
     onAdd({ name, amount, kcal, protein, carbs, fat, fiber, source: 'ai' })
   }
 

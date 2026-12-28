@@ -2,7 +2,7 @@ import { MAX_PACKAGE_G } from '../../lib/guards'
 import { gramsIn } from '../../lib/history'
 import { countedIn, countedText, unitForms } from '../../lib/countedAmount'
 import { isUnitLabel, type WantedAmount } from '../../lib/amountQuery'
-import { scaleMacros } from '../../lib/macros'
+import { scalePortion } from '../../lib/macros'
 import type { PageFood } from '../../lib/pageFood'
 import type { TzPortion } from '../../lib/tzameret'
 import type { FoodEntry, FoodSource, Macros } from '../../types'
@@ -28,7 +28,7 @@ export type NewFood = Macros & { name: string; amount?: string; source: FoodSour
 
 /** A portion of known weight as a search row per 100 g, starting on that weight. */
 export function byWeight(key: string, name: string, m: Macros, grams: number, source: FoodSource): Per100 {
-  return { key, name, ...scaleMacros(m, 100 / grams), serving: grams, source }
+  return { key, name, ...scalePortion(m, 100 / grams), serving: grams, source }
 }
 
 /** The page's food as a search result, per 100 g; a serving of known weight is scaled to it. */
@@ -39,7 +39,7 @@ export function pageRow(page: PageFood, url: string): Per100 | null {
   return {
     key: `link-${url}`,
     name: page.name || new URL(/^https?:/i.test(url) ? url : `https://${url}`).hostname,
-    ...scaleMacros(v, per),
+    ...scalePortion(v, per),
     serving: v.grams ?? 100,
     source: 'manual',
   }
@@ -120,7 +120,7 @@ export function amountStep(food: NewFood & { id?: string }, want?: WantedAmount)
       want.unit === 'piece' ||
       (want.unit !== 'g' && !!unit && isUnitLabel(want.unit, unit.one)))
   const typed = counts ? want.count : undefined
-  const values = unit ? scaleMacros(food, 1 / unit.count) : food
+  const values = unit ? scalePortion(food, 1 / unit.count) : food
   return {
     counted: {
       name: food.name,

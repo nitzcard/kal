@@ -28,7 +28,10 @@ export function DaySummary({
       </Ring>
       <div className="summary-side">
         <div className="kv">
-          <span className="muted">{t('tdee')}</span>
+          <span className="muted">
+            <span>{t('tdee')}</span>
+            {targets.tdeeSource === 'default' && ` · ${t('defaultTdee')}`}
+          </span>
           <strong className="num">
             {n(targets.tdee)} <small>{t('kcal')}</small>
           </strong>
@@ -36,7 +39,7 @@ export function DaySummary({
         {/* Nothing logged is not a deficit of a whole day. */}
         {totals.kcal > 0 && (
           <div className="kv">
-            <span className="muted">{t(balance > 0 ? 'surplus' : 'deficit')}</span>
+            <span className="muted">{t(balance === 0 ? 'balance' : balance > 0 ? 'surplus' : 'deficit')}</span>
             <strong className="num">
               {n(Math.abs(balance))} <small>{t('kcal')}</small>
             </strong>

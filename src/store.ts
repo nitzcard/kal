@@ -66,7 +66,7 @@ interface State extends PersistedState, DataSnapshot {
   /** Fetch the diary from the server, replacing what's shown. */
   load: () => Promise<void>
   /** End this device's session and forget the diary shown. */
-  signOut: () => Promise<void>
+  signOut: () => Promise<boolean>
   addEntries: (e: FoodEntry[]) => void
   updateEntry: (id: string, patch: Partial<Omit<FoodEntry, 'id'>>) => void
   deleteEntry: (id: string) => void
@@ -322,9 +322,16 @@ export const useStore = create<State>()(
         try {
           await signOutRequest()
         } catch (e) {
-          console.warn('Signing out failed', e)
+          if (!(e instanceof ApiError && e.failure === 'signedOut')) {
+            console.warn('Signing out failed', e)
+            return false
+          }
         }
+        // An earlier GET may still return the old account after logout.
+        loads++
+        reloadAfterSaves = false
         set({ entries: [], weights: [], foods: [], notes: [], profile: null, user: null, status: 'signedOut' })
+        return true
       },
     }),
     {

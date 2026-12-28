@@ -7,10 +7,8 @@
 import { z } from 'zod/mini'
 import type { DayNote, FoodEntry, Profile, SavedFood, Settings, WeightEntry } from './types.ts'
 
-const DATE_KEY = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/
-
 // zod/mini: same validation as full zod, but a function-based API that tree-shakes (~4× smaller).
-export const dateKey = z.string().check(z.regex(DATE_KEY))
+export const dateKey = z.iso.date()
 const nonNeg = z.number().check(z.nonnegative())
 const num = (min: number, max: number) => z.number().check(z.gte(min), z.lte(max))
 /** Optional field that falls back to "unset" on a bad value instead of invalidating the parent. */

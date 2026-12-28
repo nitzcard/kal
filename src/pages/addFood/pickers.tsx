@@ -7,7 +7,7 @@ import { Icon, MacroLines } from '../../components/ui'
 import { NumberField } from '../../components/Field'
 import { Button } from '../../components/Button'
 import { Chips } from '../../components/Chips'
-import { scaleMacros } from '../../lib/macros'
+import { scalePortion } from '../../lib/macros'
 import { countsPieces, wantedGrams, type WantedAmount } from '../../lib/amountQuery'
 import { typicalPiece } from '../../lib/pieceWeight'
 import { countedText } from '../../lib/countedAmount'
@@ -56,7 +56,7 @@ export function ServingPicker({
   const nCount = (c: number) => n(c, 2, 0)
   const [count, setCount] = useState<number | ''>(start)
   const f = count || 0
-  const m = scaleMacros(values, f)
+  const m = scalePortion(values, f)
   const label = typeof unit === 'object' ? unit.many : t('servings')
   const amount = (c: number) =>
     typeof unit === 'object'
@@ -193,7 +193,7 @@ export function PortionPicker({
     setGrams(g)
   }
   const f = (grams || 0) / 100
-  const m = scaleMacros(food, f)
+  const m = scalePortion(food, f)
   return (
     <div className="tab-body">
       <PageHead name={food.name} note={[food.brand, food.barcode].filter(Boolean).join(' · ')} onBack={onBack} />
@@ -230,7 +230,7 @@ export function PortionPicker({
         <div>
           <strong className="big num">{n(m.kcal)}</strong> <span className="muted">{t('kcal')}</span>
         </div>
-        <MacroLines m={food.fiber === undefined ? { ...m, fiber: undefined } : m} />
+        <MacroLines m={m} />
       </div>
       <Button
         className="btn primary block"

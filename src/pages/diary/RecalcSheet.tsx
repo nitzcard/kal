@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { useStore } from '../../store'
 import { useT } from '../../lib/i18n'
 import { aiErrorMessage } from '../../lib/aiErrors'
@@ -25,6 +25,7 @@ export function RecalcSheet({ entries, onDone }: { entries: readonly FoodEntry[]
   const updateEntry = useStore((s) => s.updateEntry)
   const meals = MEALS.filter((m) => entries.some((e) => e.meal === m))
   const [scope, setScope] = useState<Scope>('day')
+  const request = useRef(0)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [patches, setPatches] = useState<Patch[] | null>(null)
@@ -34,6 +35,9 @@ export function RecalcSheet({ entries, onDone }: { entries: readonly FoodEntry[]
   const keyed = hasKey(settings)
 
   const pick = (s: Scope) => {
+    if (scope === s) return
+    request.current++
+    setBusy(false)
     setScope(s)
     setPatches(null)
     setError('')
@@ -41,23 +45,20 @@ export function RecalcSheet({ entries, onDone }: { entries: readonly FoodEntry[]
 
   const run = async () => {
     if (busy || !lines.length) return
+    const id = ++request.current
     setBusy(true)
     setError('')
     setPatches(null)
     try {
-      setPatches(
-        recalcPatches(
-          lines,
-          await recalculateFoods(
-            settings,
-            lines.map((l) => l.text),
-          ),
-        ),
+      const items = await recalculateFoods(
+        settings,
+        lines.map((l) => l.text),
       )
+      if (id === request.current) setPatches(recalcPatches(lines, items))
     } catch (e) {
-      setError(aiErrorMessage(e, t))
+      if (id === request.current) setError(aiErrorMessage(e, t))
     } finally {
-      setBusy(false)
+      if (id === request.current) setBusy(false)
     }
   }
 
@@ -87,7 +88,26 @@ export function RecalcSheet({ entries, onDone }: { entries: readonly FoodEntry[]
   }
 
   // One row per food and portion: a food logged twice shows once, ×2, with both copies' calories.
-  const rows = patches && lines.map((l) => ({ line: l, patch: patches.find((p) => p.entry === l.entries[0]) }))
+  // A background refresh recreates entry objects. Accept unchanged data, never apply an old estimate to edited food.
+  const byId = new Map(patches?.map((patch) => [patch.entry.id, patch]))
+  const stale =
+    patches &&
+    (chosen.length !== patches.length ||
+      chosen.some((e) => {
+        const old = byId.get(e.id)?.entry
+        return (
+          !old ||
+          old.meal !== e.meal ||
+          old.amount !== e.amount ||
+          old.name !== e.name ||
+          old.kcal !== e.kcal ||
+          old.protein !== e.protein ||
+          old.fat !== e.fat ||
+          old.carbs !== e.carbs ||
+          old.fiber !== e.fiber
+        )
+      }))
+  const rows = patches && !stale && lines.map((l) => ({ line: l, patch: byId.get(l.entries[0]!.id) }))
   const oldTotal = chosen.reduce((s, e) => s + e.kcal, 0)
   const newTotal = patches?.reduce((s, p) => s + p.macros.kcal, 0) ?? 0
 
@@ -110,6 +130,11 @@ export function RecalcSheet({ entries, onDone }: { entries: readonly FoodEntry[]
           <Icon name="copy" size={18} /> {t('copyAsText')}
         </Button>
       </div>
+      {stale && (
+        <p role="alert" className="notice">
+          {t('recalcChanged')}
+        </p>
+      )}
       {error && (
         <p className="error" role="alert">
           {error}
@@ -130,7 +155,8 @@ export function RecalcSheet({ entries, onDone }: { entries: readonly FoodEntry[]
               const [e] = line.entries
               if (!e || !patch) return null
               const count = line.entries.length
-              const changed = Math.round(patch.macros.kcal) !== Math.round(e.kcal)
+              const original = line.entries.reduce((sum, item) => sum + item.kcal, 0)
+              const changed = Math.round(patch.macros.kcal * count) !== Math.round(original)
               return (
                 <li key={line.text} className="recalc-row">
                   <span className="entry-main">
@@ -142,7 +168,7 @@ export function RecalcSheet({ entries, onDone }: { entries: readonly FoodEntry[]
                     <MacroLines m={times(patch.macros, count)} />
                   </span>
                   <span className="recalc-kcal num">
-                    {changed && <s className="muted">{n(e.kcal * count)}</s>}
+                    {changed && <s className="muted">{n(original)}</s>}
                     <strong>{n(patch.macros.kcal * count)}</strong>
                   </span>
                 </li>

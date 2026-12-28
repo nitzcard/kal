@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { NOTE_MAX } from '../../schema'
 import { useStore } from '../../store'
 import { useT } from '../../lib/i18n'
 import { TextField } from '../../components/Field'
@@ -50,6 +51,7 @@ export function DayThoughts({ date }: { date: string }) {
         label={t('thoughtsTitle')}
         value={text}
         rows={3}
+        maxLength={NOTE_MAX}
         placeholder={t('thoughtsPlaceholder')}
         onChange={(v) => {
           setText(v)
@@ -59,7 +61,10 @@ export function DayThoughts({ date }: { date: string }) {
         }}
         onFocusChange={(on) => {
           focused.current = on
-          if (!on) flush()
+          if (!on) {
+            flush()
+            setText(useStore.getState().notes.find((n) => n.date === date)?.text ?? '')
+          }
         }}
       />
     </section>

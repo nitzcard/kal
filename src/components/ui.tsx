@@ -181,22 +181,20 @@ export function MacroBar({
   perKg?: { value: number; met: boolean }
 }) {
   const { t, n } = useT()
+  const grams = target ? `${n(value)}/${n(target)}` : n(value)
   return (
     <Meter
       className="macro"
       label={label}
-      value={value}
+      value={target ? value : 0}
       max={target || 1}
-      valueText={`${n(value)}/${n(target)} ${t('g')}${perKg ? ` · ${n(perKg.value, 1)} ${t('gPerKg')}` : ''}`}
+      valueText={`${grams} ${t('g')}${perKg ? ` · ${n(perKg.value, 1)} ${t('gPerKg')}` : ''}`}
       color={color}
     >
       <div className="macro-head">
-        <span>{label}</span>
+        <span>{target ? label : t('protein')}</span>
         <span className="muted num">
-          <bdi>
-            {n(value)}/{n(target)}
-          </bdi>{' '}
-          {t('g')}
+          <bdi>{grams}</bdi> {t('g')}
           {perKg && (
             <>
               {' · '}

@@ -35,7 +35,7 @@ export default function SettingsPage() {
 
       <section className="card form">
         <h2 className="sr-only">{t('appearance')}</h2>
-        <div className="grid2">
+        <div className="grid2 appearance">
           <Segmented
             label={t('language')}
             showLabel
