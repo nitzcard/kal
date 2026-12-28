@@ -80,7 +80,7 @@ interface Word {
 /**
  * Finds the amount in the search text, wherever it stands, and splits it off the food: "2 כפות טחינה", "טחינה 2 כפות",
  * "כפות 2 טחינה", "טחינה כפית", "cups of rice 2". A count and a unit side by side (either way round, a "גדושות" after
- * them), else a unit alone (1 of it), else a counting number leading or a counting word at either end ("2 ביצים",
+ * them), else a unit alone (1 of it), else a number or counting word at either end ("2 ביצים",
  * "ביצים שתיים"). Null when there is no amount, or nothing but the amount.
  */
 export function parseAmountQuery(q: string): { term: string; want: WantedAmount } | null {
@@ -127,7 +127,7 @@ export function parseAmountQuery(q: string): { term: string; want: WantedAmount 
     else if (last?.unit && words.length > 1)
       found = { from: words.length - 1, to: words.length, want: { count: 1, unit: last.unit } }
   }
-  // A bare number leads ("2 ביצים"); at the end only a counting word does ("ביצים שתיים"), not a stray number.
+  // A number at either edge is a count. Keep common product suffixes and years in the name.
   if (!found) {
     const first = words[0]
     const last = words.at(-1)
@@ -137,7 +137,8 @@ export function parseAmountQuery(q: string): { term: string; want: WantedAmount 
     else if (
       last?.count != null &&
       words.length > 1 &&
-      !/^[\d.,/½¼¾⅓⅔]+$/u.test(last.text) &&
+      !/^(?:19|20)\d{2}$/.test(last.text) &&
+      !/(?:^|\s)(?:(?:omega|אומגה)\s+[369]|(?:milk|חלב)\s+3)$/iu.test(q.trim()) &&
       !/^an?$/i.test(last.text)
     )
       found = { from: words.length - 1, to: words.length, want: { count: last.count, unit: null } }

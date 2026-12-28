@@ -134,3 +134,22 @@ it.each(['one tea spoon sugar', 'כפית אחת סוכר'])('keeps teaspoons se
 it.each(['10 גרמים תפוחים', '10g apples'])('respects explicit grams for %s', (query) => {
   expect(amountSearch(query, 'piece')).toMatchObject({ selectable: false, want: { count: 10, unit: 'g' } })
 })
+
+it.each([
+  ['10 apples', 'apples 10'],
+  ['10 תפוחים', 'תפוחים 10'],
+  ['150 chicken breast', 'chicken breast 150'],
+  ['1.5 בננות', 'בננות 1.5'],
+  ['1/2 apple', 'apple 1/2'],
+  ['½ תפוח', 'תפוח ½'],
+  ['10g apple', 'apple 10g'],
+  ['10 גרם חזה עוף', 'חזה עוף 10 גרם'],
+  ['one spoon of rice', 'rice one spoon'],
+  ['כף אחת טחינה', 'טחינה כף אחת'],
+])('searches identically for %s and %s', (before, after) => {
+  for (const choice of [null, 'piece', 'g'] as const) {
+    const expected = amountSearch(before, choice)
+    expect(expected.want).toBeDefined()
+    expect(amountSearch(after, choice)).toEqual(expected)
+  }
+})
