@@ -6,7 +6,53 @@ import type { SavedFood } from '../../types'
 import { Icon } from '../../components/ui'
 import { Button } from '../../components/Button'
 import { DensityChips } from '../../components/DensityChips'
-import type { NewFood, Per100 } from './food'
+import { amountStep, gramsText, type AmountStep, type NewFood, type Per100 } from './food'
+import { countsPieces, isUnitLabel, wantedGrams, type WantedAmount } from '../../lib/amountQuery'
+import { typicalPiece } from '../../lib/pieceWeight'
+import { countedText } from '../../lib/countedAmount'
+
+/** Show the amount that the confirmation page will start on, not the old portion. */
+function AppliedAmount({ step, want }: { step: AmountStep; want?: WantedAmount }) {
+  const { t, n, lang } = useT()
+  if (!want) return null
+  if ('counted' in step) {
+    const { counted } = step
+    const compatible =
+      want.unit === null ||
+      want.unit === 'piece' ||
+      want.unit === 'slice' ||
+      (want.unit !== 'g' && typeof counted.unit === 'object' && isUnitLabel(want.unit, counted.unit.one))
+    if (!compatible || counted.start !== want.count) return <span className="applied-amount">{t('pieceUnknown')}</span>
+    const amount =
+      typeof counted.unit === 'object'
+        ? countedText(counted.start, counted.unit, n)
+        : counted.unit
+          ? `${n(counted.start, 2, 0)} × ${counted.unit}`
+          : t('servingsN', { n: n(counted.start, 2, 0) })
+    return (
+      <span className="applied-amount">
+        <bdi>{amount}</bdi> · {n(counted.values.kcal * counted.start)} {t('kcal')}
+      </span>
+    )
+  }
+  const { food } = step
+  const portions = food.portions ?? []
+  const piece = countsPieces(want) ? typicalPiece(food.name) : null
+  const result = wantedGrams(want, portions, food.servingUnknown ? null : food.serving, lang, piece)
+  if (result.grams === null) return <span className="applied-amount">{t('pieceUnknown')}</span>
+  // Named measures can be refined on the amount page when Tzameret's own portions load.
+  const estimated =
+    want.unit !== 'g' && !(want.unit === null && !countsPieces(want)) && !portions.some((p) => p === result.portion)
+  return (
+    <span className="applied-amount">
+      <bdi>
+        {estimated ? '≈ ' : ''}
+        {gramsText(result.grams, n)} {t('g')}
+      </bdi>{' '}
+      · {n((food.kcal * result.grams) / 100)} {t('kcal')}
+    </span>
+  )
+}
 
 /** "×2" on a food's row once it was added more than once while the sheet is open. */
 export function AddedCount({ n }: { n?: number }) {
@@ -19,11 +65,13 @@ export function ResultList({
   rows,
   counts,
   onPick,
+  want,
 }: {
   title?: string
   rows: Per100[]
   counts: ReadonlyMap<string, number>
   onPick: (r: Per100) => void
+  want?: WantedAmount
 }) {
   const { t, n } = useT()
   return (
@@ -45,7 +93,13 @@ export function ResultList({
                         <bdi>{r.brand}</bdi> ·{' '}
                       </>
                     )}
-                    {n(r.kcal)} {t('kcal')} {t('per100')}
+                    {want ? (
+                      <AppliedAmount step={{ food: r, want }} want={want} />
+                    ) : (
+                      <>
+                        {n(r.kcal)} {t('kcal')} {t('per100')}
+                      </>
+                    )}
                   </span>
                   <DensityChips m={r} grams={100} kcal={false} />
                 </span>
@@ -66,6 +120,7 @@ export function MyFoods({
   rows,
   counts,
   confirm,
+  want,
   onOpen,
   onAdd,
 }: {
@@ -73,6 +128,7 @@ export function MyFoods({
   counts: ReadonlyMap<string, number>
   /** An amount was typed in search: a tap opens the amount page on it, to confirm, instead of adding. */
   confirm: boolean
+  want?: WantedAmount
   onOpen: (f: NewFood & { id?: string }) => void
   onAdd: (i: NewFood) => void
 }) {
@@ -114,12 +170,18 @@ export function MyFoods({
                 </span>
                 <span className="food-meta muted small">
                   <span className="food-meta-text">
-                    {f.amount && (
+                    {want ? (
+                      <AppliedAmount step={amountStep(saved(f), want)} want={want} />
+                    ) : (
                       <>
-                        <bdi>{f.amount}</bdi> ·{' '}
+                        {f.amount && (
+                          <>
+                            <bdi>{f.amount}</bdi> ·{' '}
+                          </>
+                        )}
+                        {n(f.kcal)} {t('kcal')}
                       </>
                     )}
-                    {n(f.kcal)} {t('kcal')}
                   </span>
                   <DensityChips m={f} grams={f.grams ?? gramsIn(f.amount)} />
                 </span>
@@ -152,6 +214,7 @@ export function HistoryList({
   rows,
   counts,
   confirm,
+  want,
   onOpen,
   onAdd,
   onHide,
@@ -161,6 +224,7 @@ export function HistoryList({
   counts: ReadonlyMap<string, number>
   /** An amount was typed in search: a tap opens the amount page on it, to confirm, instead of adding. */
   confirm: boolean
+  want?: WantedAmount
   onOpen: (e: HistoryFood) => void
   onAdd: (i: NewFood) => void
 }) {
@@ -193,12 +257,18 @@ export function HistoryList({
                 </span>
                 <span className="food-meta muted small">
                   <span className="food-meta-text">
-                    {e.amount && (
+                    {want ? (
+                      <AppliedAmount step={amountStep(e, want)} want={want} />
+                    ) : (
                       <>
-                        <bdi>{e.amount}</bdi> ·{' '}
+                        {e.amount && (
+                          <>
+                            <bdi>{e.amount}</bdi> ·{' '}
+                          </>
+                        )}
+                        {n(e.kcal)} {t('kcal')}
                       </>
                     )}
-                    {n(e.kcal)} {t('kcal')}
                   </span>
                   <DensityChips m={e} grams={gramsIn(e.amount)} />
                 </span>

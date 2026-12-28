@@ -297,7 +297,12 @@ test("a ripple stays under the control's content and moves with it", async ({ si
 
 test('an amount typed before the food starts the amount page on it, in grams', async ({ signedIn: page }) => {
   const sheet = await openAddFood(page)
+  await sheet.getByRole('searchbox').fill('30 גרם חומוס')
+  const row = sheet.getByRole('button', { name: new RegExp(`^${HUMMUS.name}`) }).first()
+  await expect(row.locator('.applied-amount')).toContainText('30')
+  await expect(row.locator('.applied-amount')).toContainText('75')
   await sheet.getByRole('searchbox').fill('2 כפות חומוס')
+  await expect(row.locator('.applied-amount')).toContainText('75')
   await sheet
     .getByRole('button', { name: new RegExp(`^${HUMMUS.name}`) })
     .first()

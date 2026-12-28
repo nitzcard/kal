@@ -245,6 +245,7 @@ export function SearchTab({
             onHide={history.hide}
             counts={counts}
             confirm={!!want}
+            want={want}
             onOpen={open}
             onAdd={(i) => {
               onAdd(i)
@@ -257,6 +258,7 @@ export function SearchTab({
             rows={mineRows}
             counts={counts}
             confirm={!!want}
+            want={want}
             onOpen={open}
             onAdd={(i) => {
               onAdd(i)
@@ -264,7 +266,9 @@ export function SearchTab({
             }}
           />
         )}
-        {tzShown.length > 0 && <ResultList title={t('tzameret')} rows={tzShown} counts={counts} onPick={pick} />}
+        {tzShown.length > 0 && (
+          <ResultList title={t('tzameret')} rows={tzShown} counts={counts} onPick={pick} want={want} />
+        )}
         {tzFailed && <p className="muted small">{t('tzameretFailed')}</p>}
         {/* An empty Open Food Facts answer hides the section: the other sources already show what was found. */}
         {(busy || error || onlineShown.length > 0) && (
@@ -285,7 +289,7 @@ export function SearchTab({
                 {error}
               </p>
             )}
-            {onlineShown.length > 0 && <ResultList rows={onlineShown} counts={counts} onPick={pick} />}
+            {onlineShown.length > 0 && <ResultList rows={onlineShown} counts={counts} onPick={pick} want={want} />}
           </div>
         )}
         {auto &&
