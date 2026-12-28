@@ -898,7 +898,10 @@ textarea:focus {
 }
 
 .meal {
-  padding: 8px 14px;
+  padding: 8px 4px;
+}
+.meal .entry {
+  padding-inline: 18px;
 }
 /* The whole title row is the tap target for adding to the meal. */
 .meal > .meal-title {
@@ -913,7 +916,7 @@ textarea:focus {
   gap: 6px;
   width: 100%;
   min-height: 48px;
-  padding-inline: 4px 0;
+  padding-inline: 14px 10px;
   border-radius: var(--radius-sm);
   border: 0;
   background: none;
@@ -955,13 +958,13 @@ textarea:focus {
   color: var(--text);
 }
 .day-weight .field > div {
-  width: 7rem;
+  width: 8.5rem;
 }
 .day-weight .field > div input:not([type='checkbox']):not([type='file']) {
-  padding-inline: 10px 36px;
+  padding-inline: 10px 56px;
 }
 [dir='rtl'] .day-weight .field > div input:not([type='checkbox']):not([type='file']) {
-  padding: 10px 10px 10px 36px;
+  padding: 10px 10px 10px 56px;
 }
 @media (max-width: 400px) {
   .day-weight {
@@ -974,7 +977,7 @@ textarea:focus {
     font-size: 1rem;
   }
   .day-weight .field > div {
-    width: 6.5rem;
+    width: 8rem;
   }
   .day-weight > svg {
     display: none;

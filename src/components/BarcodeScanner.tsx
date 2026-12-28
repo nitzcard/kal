@@ -5,7 +5,7 @@ import { Sheet } from './Sheet'
 
 const SCAN_EVERY_MS = 150
 
-/** Bottom sheet with the back camera; calls onCode with the first food barcode it reads. */
+/** Full-height sheet with the back camera; calls onCode with the first food barcode it reads. */
 export function BarcodeScanner({
   open,
   onClose,
@@ -17,7 +17,7 @@ export function BarcodeScanner({
 }) {
   const { t } = useT()
   return (
-    <Sheet open={open} onClose={onClose} title={t('scan')}>
+    <Sheet tall open={open} onClose={onClose} title={t('scan')}>
       <Viewfinder onCode={onCode} />
     </Sheet>
   )
@@ -52,7 +52,10 @@ function Viewfinder({ onCode }: { onCode: (code: string) => void }) {
         audio: false,
       })
       const el = video.current
-      if (stopped || !el) return
+      if (stopped || !el) {
+        stream.getTracks().forEach((track) => track.stop())
+        return
+      }
       el.srcObject = stream
       await el.play()
       const detector = await createDetector()

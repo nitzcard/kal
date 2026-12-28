@@ -2,6 +2,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { useStore } from '../store'
 import EntryForm, { type EntryDraft } from '../pages/EntryForm'
+import { SearchField, NumberField, TextField } from './Field'
 import { Sheet } from './Sheet'
 import { Segmented } from './Segmented'
 import { Switch } from './Switch'
@@ -95,4 +96,25 @@ describe('Segmented and Switch', () => {
     fireEvent.click(screen.getByRole('switch', { name: 'Use measured TDEE' }))
     expect(onChange).toHaveBeenCalledWith(true)
   })
+})
+
+it('keeps scanning separate from clearing populated fields', () => {
+  const scan = vi.fn<() => void>(),
+    change = vi.fn<(value: string | number) => void>()
+  render(
+    <>
+      <SearchField label="Food" value="soy" onChange={change} onScan={scan} />
+      <TextField label="Note" rows={2} value="a" onChange={change} />
+      <NumberField label="Mass" value={0} onChange={change} />
+    </>,
+  )
+  fireEvent.click(screen.getByRole('button', { name: 'Scan barcode' }))
+  expect(scan).toHaveBeenCalledOnce()
+  expect(change).not.toHaveBeenCalled()
+  for (const label of ['Food', 'Note', 'Mass']) {
+    fireEvent.click(screen.getByRole('button', { name: 'Clear ' + label }))
+    expect(change).toHaveBeenLastCalledWith('')
+    expect(document.activeElement).toBe(screen.getByLabelText(label))
+  }
+  expect(change).toHaveBeenCalledTimes(3)
 })

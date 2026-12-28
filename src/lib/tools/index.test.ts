@@ -55,6 +55,10 @@ function setup() {
     putWeight: (d, kg) => void log.push(`weight ${d} ${kg}`),
     deleteWeight: (d) => void log.push(`unweigh ${d}`),
     putProfile: (p) => void log.push(`profile ${p.goal} ${p.rate}`),
+    feedback: async (message) => {
+      log.push(message)
+      return 42
+    },
     putNote: (d, text) => void log.push(`note ${d} ${text}`),
   }
   const run = (name: string, args: unknown) =>
@@ -63,6 +67,20 @@ function setup() {
 }
 
 describe('tools', () => {
+  it('requires confirmation and a valid feedback message', async () => {
+    const { run, log } = setup()
+    for (const args of [
+      { message: 'idea' },
+      { message: ' ', confirmed: true },
+      { message: 'x'.repeat(2001), confirmed: true },
+    ])
+      expect((await run('send_feedback', args)).ok).toBe(false)
+    expect(await run('send_feedback', { message: ' idea ', confirmed: true })).toEqual({
+      ok: true,
+      data: { issue: 42 },
+    })
+    expect(log).toEqual(['idea'])
+  })
   it('read tools change nothing and never include write tools', () => {
     expect(READ_ONLY_TOOLS.every((t) => !t.write && t.annotations.readOnlyHint)).toBe(true)
     expect(ALL_TOOLS.filter((t) => t.write).map((t) => t.name)).toEqual([
@@ -73,6 +91,7 @@ describe('tools', () => {
       'delete_weight',
       'set_day_thoughts',
       'update_profile',
+      'send_feedback',
     ])
   })
 

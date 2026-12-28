@@ -1,6 +1,6 @@
 /**
  * How dense a food is, so it reads the same at any portion: calories per gram of the food (shown "1g:2.7cal", needs the
- * food's weight) and grams of protein per 100 kcal (shown "💪9.5g/100cal", needs no weight). 10 g of protein per 100 kcal
+ * food's weight) and grams of protein per 100 kcal (shown "💪100cal:9.5g", needs no weight). 10 g of protein per 100 kcal
  * (1 g in every 10 kcal) is the owner's mark of a good protein food. Owner's choice, 2026-12-24, after ×N ratios per
  * calorie and per 100 g both read as hard to understand.
  */

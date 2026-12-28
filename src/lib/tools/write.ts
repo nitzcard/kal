@@ -211,4 +211,25 @@ export const WRITE_TOOLS: readonly Tool[] = [
       return shownProfile(profile)
     },
   }),
+  tool({
+    name: 'send_feedback',
+    title: 'Send feedback to Kal',
+    description:
+      'Opens a potentially public GitHub issue. Only send feedback explicitly requested by the user. Show the exact message and ask for confirmation first. Never include private diary or account data.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        message: { type: 'string', minLength: 1, maxLength: 2000 },
+        confirmed: { type: 'boolean', const: true },
+      },
+      required: ['message', 'confirmed'],
+      additionalProperties: false,
+    },
+    args: z.object({
+      message: z.string().check(z.trim(), z.minLength(1), z.maxLength(2000)),
+      confirmed: z.literal(true),
+    }),
+    write: { external: true },
+    run: async (c, a) => ({ issue: await c.ops.feedback(a.message) }),
+  }),
 ]

@@ -16,7 +16,7 @@ export interface WantedAmount {
 /** The unit words, Hebrew and English, singular and plural. */
 const UNITS: [AmountUnit, RegExp][] = [
   ['tsp', /^(?:כפית|כפיות|tsps?|teaspoons?)$/iu],
-  ['tbsp', /^(?:כף|כפות|tbsps?|tbs|tablespoons?|spoons?)$/iu],
+  ['tbsp', /^(?:כף|כפות|tbsps?|tbs|tablespoons?|spoonfuls?|spoons?)$/iu],
   ['cup', /^(?:כוס|כוסות|cups?)$/iu],
   ['handful', /^(?:חופן|חופנים|חופני|handfuls?)$/iu],
   ['slice', /^(?:פרוסה|פרוסות|פרוסת|slices?)$/iu],
@@ -122,10 +122,11 @@ export function parseAmountQuery(q: string): { term: string; want: WantedAmount 
   // A unit alone is one of it ("כפית סוכר", "סוכר כפית"), at either end only: "cup" mid-name is more likely the food's.
   if (!found) {
     const first = words[0]
-    const last = words.at(-1)
+    let end = words.length - 1
+    while (end > 0 && isMod(words[end])) end--
     if (first?.unit && words.length > 1) found = { from: 0, to: 1, want: { count: 1, unit: first.unit } }
-    else if (last?.unit && words.length > 1)
-      found = { from: words.length - 1, to: words.length, want: { count: 1, unit: last.unit } }
+    else if (end > 0 && words[end]?.unit)
+      found = { from: end, to: words.length, want: { count: 1, unit: words[end]!.unit } }
   }
   // A number at either edge is a count. Keep common product suffixes and years in the name.
   if (!found) {

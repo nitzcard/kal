@@ -15,6 +15,7 @@ export interface Ops {
   deleteWeight: (date: string) => Promise<void> | void
   putProfile: (p: Profile) => Promise<void> | void
   /** Saves a day's thoughts; empty text removes them. */
+  feedback: (message: string) => Promise<number>
   putNote: (date: string, text: string) => Promise<void> | void
 }
 
@@ -37,7 +38,7 @@ export interface Tool {
   inputSchema: Record<string, unknown>
   /** Changes the diary: needs permission on MCP, and the chat tells the person it happened. */
   write: boolean
-  annotations: { readOnlyHint: boolean; destructiveHint?: boolean; idempotentHint?: boolean; openWorldHint: false }
+  annotations: { readOnlyHint: boolean; destructiveHint?: boolean; idempotentHint?: boolean; openWorldHint: boolean }
   call: (ctx: ToolContext, rawArgs: unknown) => Promise<ToolResult>
 }
 
@@ -47,7 +48,7 @@ export function tool<A>(def: {
   description: string
   inputSchema: Record<string, unknown>
   args: z.ZodMiniType<A>
-  write?: { destructive?: boolean; idempotent?: boolean }
+  write?: { external?: boolean; destructive?: boolean; idempotent?: boolean }
   run: (ctx: ToolContext, a: A) => unknown
 }): Tool {
   return {
@@ -61,7 +62,7 @@ export function tool<A>(def: {
           readOnlyHint: false,
           destructiveHint: def.write.destructive ?? false,
           idempotentHint: def.write.idempotent ?? false,
-          openWorldHint: false,
+          openWorldHint: def.write.external ?? false,
         }
       : { readOnlyHint: true, openWorldHint: false },
     call: async (ctx, raw) => {

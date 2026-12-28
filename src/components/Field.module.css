@@ -50,3 +50,56 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
+
+.clear,
+.scan {
+  position: absolute;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 100%;
+  max-height: 42px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+.clear {
+  inset-inline-end: 1px;
+}
+.scan {
+  inset-inline-start: 1px;
+  width: 38px;
+  color: var(--text);
+}
+.wrap:has(textarea) .clear {
+  top: 0;
+}
+.wrap:has(.clear):dir(ltr) > :is(input, textarea):not([type='file']) {
+  padding-right: 32px;
+}
+.wrap:has(.clear):dir(rtl) > :is(input, textarea):not([type='file']) {
+  padding-left: 32px;
+}
+.wrap:has(.scan):dir(ltr) input:not([type='file']) {
+  padding-left: 40px;
+}
+.wrap:has(.scan):dir(rtl) input:not([type='file']) {
+  padding-right: 40px;
+}
+.wrap:has(.clear) .suffix {
+  inset-inline-end: 32px;
+  max-width: 42px;
+}
+.wrap.hasSuffix:has(.clear):dir(ltr) input.num {
+  padding-right: 76px;
+}
+.wrap.hasSuffix:has(.clear):dir(rtl) input.num {
+  padding-left: 76px;
+}
+.wrap input::-webkit-search-cancel-button {
+  display: none;
+}

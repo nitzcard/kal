@@ -4,7 +4,7 @@
  */
 import { useStore } from '../store'
 import type { Agent } from './ai/chat'
-import { fetchResearch } from './api'
+import { api, fetchResearch } from './api'
 import { todayKey } from './date'
 import { ALL_TOOLS, type Ops } from './tools'
 
@@ -18,6 +18,11 @@ const ops: Ops = {
   putWeight: (date, kg) => useStore.getState().setWeight(date, kg),
   deleteWeight: (date) => useStore.getState().deleteWeight(date),
   putProfile: (p) => useStore.getState().setProfile(p),
+  feedback: async (message) => {
+    const response = await api('POST', '/api/feedback', { message, page: 'chat' })
+    const result: { issue: number } = await response.json()
+    return result.issue
+  },
   putNote: (date, text) => useStore.getState().setNote(date, text),
 }
 

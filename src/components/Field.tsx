@@ -8,9 +8,29 @@ import {
   TextArea,
   TextField as AriaTextField,
 } from 'react-aria-components'
+import { Button } from './Button'
+import { Icon } from './ui'
 import { useT } from '../lib/i18n'
 import { textDir } from '../lib/textDir'
 import s from './Field.module.css'
+
+function Clear({ label, clear }: { label: string; clear: () => void }) {
+  const { t } = useT()
+  return (
+    <Button
+      slot={null}
+      className={s.clear}
+      aria-label={t('clearField', { label })}
+      preventFocusOnPress
+      onPress={(e) => {
+        e.target.parentElement?.querySelector<HTMLInputElement>('input,textarea')?.focus()
+        clear()
+      }}
+    >
+      <Icon name="close" size={15} />
+    </Button>
+  )
+}
 
 export function TextField({
   label,
@@ -72,17 +92,20 @@ export function TextField({
       onFocusChange={onFocusChange}
     >
       <Label className={hideLabel ? 'sr-only' : undefined}>{label}</Label>
-      {rows ? (
-        <TextArea className={s.input} dir={dir} rows={rows} placeholder={placeholder} enterKeyHint={enterKeyHint} />
-      ) : (
-        <Input
-          className={s.input}
-          dir={dir}
-          placeholder={placeholder}
-          enterKeyHint={enterKeyHint}
-          {...(type === 'username' || ltr ? { autoCapitalize: 'none', autoCorrect: 'off', spellCheck: false } : {})}
-        />
-      )}
+      <div className={s.wrap}>
+        {rows ? (
+          <TextArea className={s.input} dir={dir} rows={rows} placeholder={placeholder} enterKeyHint={enterKeyHint} />
+        ) : (
+          <Input
+            className={s.input}
+            dir={dir}
+            placeholder={placeholder}
+            enterKeyHint={enterKeyHint}
+            {...(type === 'username' || ltr ? { autoCapitalize: 'none', autoCorrect: 'off', spellCheck: false } : {})}
+          />
+        )}
+        {value && <Clear label={label} clear={() => onChange('')} />}
+      </div>
       <FieldError className={s.error} />
     </AriaTextField>
   )
@@ -95,20 +118,30 @@ export function SearchField({
   onChange,
   onSubmit,
   placeholder,
+  onScan,
   autoFocus = true,
 }: {
   label: string
   value: string
   onChange: (v: string) => void
+  onScan?: () => void
   onSubmit?: () => void
   placeholder?: string
   autoFocus?: boolean
 }) {
-  const { lang } = useT()
+  const { lang, t } = useT()
   return (
     <AriaSearchField className="field grow" value={value} onChange={onChange} onSubmit={onSubmit} autoFocus={autoFocus}>
       <Label className="sr-only">{label}</Label>
-      <Input dir={textDir(value, lang)} placeholder={placeholder} enterKeyHint="search" />
+      <div className={s.wrap}>
+        {onScan && (
+          <Button slot={null} className={s.scan} onPress={onScan} aria-label={t('scan')}>
+            <Icon name="barcode" />
+          </Button>
+        )}
+        <Input dir={textDir(value, lang)} placeholder={placeholder} enterKeyHint="search" />
+        {value && <Clear label={label} clear={() => onChange('')} />}
+      </div>
     </AriaSearchField>
   )
 }
@@ -186,6 +219,15 @@ export function NumberField({
             if (selectionEnd === 0) e.currentTarget.setSelectionRange(v.length, v.length)
           }}
         />
+        {text && (
+          <Clear
+            label={label}
+            clear={() => {
+              setText('')
+              onChange('')
+            }}
+          />
+        )}
         {suffix && (
           <Text slot="description" className={s.suffix}>
             {suffix}

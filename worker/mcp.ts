@@ -5,10 +5,17 @@
  */
 import { z } from 'zod/mini'
 import { HOME_TIME_ZONE, todayIn } from '../src/lib/date'
+import { issueBody, issueTitle, openIssue } from './feedback'
 import { toolsFor, type Ops } from '../src/lib/tools'
 import { hex, sha256 } from './auth'
 import * as db from './db'
 import { json } from './http'
+
+interface McpEnv {
+  DB: D1Database
+  GITHUB_TOKEN?: string
+  GITHUB_REPO?: string
+}
 
 const PROTOCOL_VERSIONS = ['2025-11-25', '2025-06-18', '2025-03-26']
 
@@ -65,7 +72,7 @@ type Access = { user: string; write: boolean }
 const reply = (id: Id, result: unknown) => ({ jsonrpc: '2.0', id, result })
 const fail = (id: Id, code: number, message: string) => ({ jsonrpc: '2.0', id, error: { code, message } })
 
-async function callTool(env: { DB: D1Database }, { user, write }: Access, params: Record<string, unknown> | undefined) {
+async function callTool(env: McpEnv, { user, write }: Access, params: Record<string, unknown> | undefined) {
   const tool = toolsFor(write).find((x) => x.name === params?.name)
   if (!tool) return null
   const ops: Ops = {
@@ -74,6 +81,17 @@ async function callTool(env: { DB: D1Database }, { user, write }: Access, params
     putWeight: (date, kg) => db.putWeight(env.DB, user, date, kg),
     deleteWeight: (date) => db.deleteWeight(env.DB, user, date),
     putProfile: (p) => db.putProfile(env.DB, user, p),
+    feedback: async (message) => {
+      if (!env.GITHUB_TOKEN || !env.GITHUB_REPO) throw new Error('Feedback is not configured')
+      const issue = await openIssue(
+        env.GITHUB_TOKEN,
+        env.GITHUB_REPO,
+        issueTitle(message),
+        issueBody({ message, user, page: 'MCP', at: new Date().toISOString() }),
+      )
+      if ('status' in issue) throw new Error('Could not submit feedback')
+      return issue.number
+    },
     putNote: (date, text) => db.putNote(env.DB, user, date, text),
   }
   const r = await tool.call(
@@ -90,7 +108,7 @@ async function callTool(env: { DB: D1Database }, { user, write }: Access, params
     : { content: [{ type: 'text', text: r.error }], isError: true }
 }
 
-async function answer(env: { DB: D1Database }, access: Access, msg: unknown) {
+async function answer(env: McpEnv, access: Access, msg: unknown) {
   const r = rpcRequest.safeParse(msg)
   if (!r.success) return fail(null, -32600, 'Invalid request')
   const { id, method, params } = r.data
@@ -133,7 +151,7 @@ async function answer(env: { DB: D1Database }, access: Access, msg: unknown) {
   }
 }
 
-export async function handleMcp(req: Request, env: { DB: D1Database }, pathToken: string | null): Promise<Response> {
+export async function handleMcp(req: Request, env: McpEnv, pathToken: string | null): Promise<Response> {
   const bearer = /^Bearer\s+(\S+)$/i.exec(req.headers.get('Authorization') ?? '')?.[1]
   const access = await tokenUser(env.DB, pathToken || bearer || '')
   if (!access) return json(fail(null, -32001, 'Unknown or revoked connection address'), 401)

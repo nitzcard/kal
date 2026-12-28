@@ -11,9 +11,7 @@ import { fetchHebrewName } from '../../lib/api'
 import { Chips } from '../../components/Chips'
 import { amountSearch, countsPieces } from '../../lib/amountQuery'
 import type { Meal } from '../../types'
-import { Icon } from '../../components/ui'
 import { SearchField } from '../../components/Field'
-import { Button } from '../../components/Button'
 import { InfoTip } from '../../components/InfoTip'
 import { BarcodeScanner } from '../../components/BarcodeScanner'
 import { amountStep, type AmountStep, type NewFood, type Per100 } from './food'
@@ -188,6 +186,7 @@ export function SearchTab({
     <div className="tab-body">
       <div className="search-row">
         <SearchField
+          onScan={canScan() ? () => setScanning(true) : undefined}
           label={t('searchLabel')}
           value={q}
           onChange={reset}
@@ -196,11 +195,6 @@ export function SearchTab({
           }}
           placeholder={t('searchPlaceholder')}
         />
-        {!q.trim() && canScan() && (
-          <Button className="icon-btn" onPress={() => setScanning(true)} aria-label={t('scan')}>
-            <Icon name="barcode" />
-          </Button>
-        )}
         {q.trim() && (
           <InfoTip label={t('searchAbout')}>
             <p className="small">{t('searchInfoOrder')}</p>

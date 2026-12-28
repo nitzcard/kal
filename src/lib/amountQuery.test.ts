@@ -153,3 +153,13 @@ it.each([
     expect(amountSearch(after, choice)).toEqual(expected)
   }
 })
+
+it.each(['spoon of soy', 'soy spoon', 'a spoonful of soy', 'סויה כף', 'סויה כף גדושה'])(
+  'starts %s on one tablespoon',
+  (q) => {
+    const { want, term } = amountSearch(q, null)
+    expect(term).toBe(q.includes('soy') ? 'soy' : 'סויה')
+    expect(want).toEqual({ unit: 'tbsp', count: 1 })
+    expect(wantedGrams(want!, [], null, 'en')).toEqual({ grams: 15, portion: { label: 'tbsp', grams: 15 } })
+  },
+)
