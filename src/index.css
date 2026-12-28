@@ -644,10 +644,10 @@ textarea:focus {
 }
 
 /* ---------- diary ---------- */
-/* Keep focused diary controls below the sticky date row, including its padding. */
+/* Allow for both 8px date paddings and an 8px gap so rounding never clips the focused control. */
 .app:has(.date-nav) {
   --date-height: 3.4rem;
-  scroll-padding-top: calc(var(--date-height) + 16px);
+  scroll-padding-top: calc(var(--date-height) + 24px);
 }
 .date-nav {
   position: sticky;
