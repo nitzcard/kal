@@ -62,6 +62,8 @@ function hasStem(name: string, stem: string) {
 /** Grams of one piece of the food, or null when it isn't one eaten by count that we know. */
 export function typicalPiece(name: string): number | null {
   if (NOT_PIECES.test(name)) return null
+  // A medium apple. Avoid stem matches like applesauce and תפוח אדמה.
+  if (/^(?:apples?|תפוח(?:ים)?)(?:,? (?:raw|fresh|medium|עץ|טרי|טריים))?$/iu.test(name.trim())) return 182
   for (const [he, en, grams] of PIECES) if ([...he, ...en].some((s) => hasStem(name, s))) return grams
   return null
 }

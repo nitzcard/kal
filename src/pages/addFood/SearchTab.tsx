@@ -8,7 +8,8 @@ import { isLink } from '../../lib/pageFood'
 import { searchTzameret, type TzFood } from '../../lib/tzameret'
 import { canScan } from '../../lib/barcode'
 import { fetchHebrewName } from '../../lib/api'
-import { parseAmountQuery } from '../../lib/amountQuery'
+import { Chips } from '../../components/Chips'
+import { amountSearch, countsPieces } from '../../lib/amountQuery'
 import type { Meal } from '../../types'
 import { Icon } from '../../components/ui'
 import { SearchField } from '../../components/Field'
@@ -54,9 +55,8 @@ export function SearchTab({
   const asked = useRef('')
 
   // "2 כפות טחינה": the food is searched alone, and the amount page starts on the amount.
-  const amount = parseAmountQuery(q)
-  const want = amount?.want
-  const food = amount?.term ?? q
+  const [choice, setChoice] = useState<'piece' | 'g' | null>(null)
+  const { term: food, want, selectable } = amountSearch(q, choice)
   const pick = (f: Per100) => onStep(want ? { food: f, want } : { food: f })
   /** A logged or saved food: to its amount page, in its own unit, on the typed amount. */
   const open = (f: NewFood & { id?: string }) => onStep(amountStep(f, want))
@@ -67,6 +67,7 @@ export function SearchTab({
   const reset = (next: string) => {
     abort.current?.abort()
     asked.current = ''
+    setChoice(null)
     setQ(next)
     setOnline(null)
     setBusy(false)
@@ -213,6 +214,17 @@ export function SearchTab({
       />
       {banner}
       <div className="food-list">
+        {selectable && want && (
+          <Chips<'piece' | 'g'>
+            label={t('amount')}
+            value={countsPieces(want) ? 'piece' : 'g'}
+            onChange={setChoice}
+            options={[
+              { value: 'piece', label: t('searchPieces', { n: want.count }) },
+              { value: 'g', label: t('searchGrams', { n: want.count }) },
+            ]}
+          />
+        )}
         {link && (
           <LinkResult
             key={q.trim()}

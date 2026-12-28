@@ -15,13 +15,13 @@ export interface WantedAmount {
 
 /** The unit words, Hebrew and English, singular and plural. */
 const UNITS: [AmountUnit, RegExp][] = [
-  ['tsp', /^(?:כפית|כפיות|tsp|teaspoons?)$/iu],
-  ['tbsp', /^(?:כף|כפות|tbsp|tbs|tablespoons?)$/iu],
+  ['tsp', /^(?:כפית|כפיות|tsps?|teaspoons?)$/iu],
+  ['tbsp', /^(?:כף|כפות|tbsps?|tbs|tablespoons?|spoons?)$/iu],
   ['cup', /^(?:כוס|כוסות|cups?)$/iu],
   ['handful', /^(?:חופן|חופנים|חופני|handfuls?)$/iu],
   ['slice', /^(?:פרוסה|פרוסות|פרוסת|slices?)$/iu],
   ['piece', /^(?:יחידה|יחידות|חתיכה|חתיכות|חתיכת|pieces?|units?)$/iu],
-  ['g', /^(?:גרם|ג['׳’]?|גר['׳’]?|g|gr|grams?)$/iu],
+  ['g', /^(?:גרם|גרמים|ג['׳’]?|גר['׳’]?|g|gr|grams?)$/iu],
 ]
 
 const WORD_COUNTS: Record<string, number> = {
@@ -84,11 +84,13 @@ interface Word {
  * "ביצים שתיים"). Null when there is no amount, or nothing but the amount.
  */
 export function parseAmountQuery(q: string): { term: string; want: WantedAmount } | null {
+  // Treat spaced English unit names as a single token before looking for the number.
   // "2כפות" and "150g" are read as "2 כפות" and "150 g"; "×2" as 2.
   const raw = q
     .trim()
     .replace(/(\d+(?:[.,]\d+)?)(?=\p{L})/gu, '$1 ')
     .replace(/(^|\s)[×x](\d+(?:[.,]\d+)?)(?=\s|$)/giu, '$1$2')
+    .replace(/\b(table|tea)[ -]+(spoons?)\b/giu, '$1$2')
     .split(/\s+/)
     .filter(Boolean)
   // "1 ½": a whole number and a fraction are one count.
@@ -171,8 +173,8 @@ const UNIT_LABEL: Record<Portioned, [en: string, he: string]> = {
 const PORTION_WORD: Record<Portioned, RegExp> = {
   slice: /^(?:פרוסה|slice)(?:$|\s)/iu,
   piece: /^(?:יחידה|unit|piece)(?:$|\s)/iu,
-  tbsp: /^(?:כף|tbsp)(?:$|\s)/iu,
-  tsp: /^(?:כפית|tsp)(?:$|\s)/iu,
+  tbsp: /^(?:כף|(?:(?:level|heaped|measuring) )?(?:tbsp|tablespoon|spoon))(?:$|\s)/iu,
+  tsp: /^(?:כפית|(?:(?:level|heaped|measuring) )?(?:tsp|teaspoon))(?:$|\s)/iu,
   cup: /^(?:כוס|cup)(?:$|\s|,)/iu,
   handful: /^(?:חופן|handful)$/iu,
 }
@@ -182,6 +184,28 @@ export const isUnitLabel = (unit: Exclude<AmountUnit, 'g'>, label: string) => PO
 
 /** Large bare numbers are grams ("200 אורז"), small ones a count of the food's portion ("2 ביצים"). */
 const BARE_GRAMS_FROM = 10
+
+/** Search singular names too, so a saved "Apple" matches "10 apples". */
+const singular = new Map([
+  ['apples', 'apple'],
+  ['eggs', 'egg'],
+  ['olives', 'olive'],
+  ['bananas', 'banana'],
+  ['תפוחים', 'תפוח'],
+  ['ביצים', 'ביצים'],
+  ['זיתים', 'זית'],
+  ['בננות', 'בננות'],
+])
+
+export function amountSearch(query: string, choice: 'piece' | 'g' | null) {
+  const parsed = parseAmountQuery(query)
+  if (!parsed) return { term: query, want: undefined, selectable: false }
+  const { term, want } = parsed
+  const name = singular.get(term.toLowerCase())
+  const selectable = want.unit === null
+  const unit: AmountUnit | null = want.unit ?? choice ?? (name ? 'piece' : null)
+  return { term: name ?? term, want: { ...want, unit }, selectable }
+}
 
 /** Spoons, cups and plates measure a food; a bare count ("5 קשיו") is of pieces, not of them. */
 const MEASURE =

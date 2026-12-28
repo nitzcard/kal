@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test'
-import { parseAmountQuery, wantedGrams } from './amountQuery'
+import { typicalPiece } from './pieceWeight'
+import { amountSearch, parseAmountQuery, wantedGrams } from './amountQuery'
 
 describe('parseAmountQuery', () => {
   it.each([
@@ -15,6 +16,12 @@ describe('parseAmountQuery', () => {
     ['1/2 cup of oats', 'oats', 0.5, 'cup'],
     ['1½ כוסות חלב', 'חלב', 1.5, 'cup'],
     ['2 ביצים', 'ביצים', 2, null],
+    ['10 apples', 'apples', 10, null],
+    ['12 תפוחים', 'תפוחים', 12, null],
+    ['10 gram apple', 'apple', 10, 'g'],
+    ['10g chicken breast', 'chicken breast', 10, 'g'],
+    ['10 g apples', 'apples', 10, 'g'],
+    ['200 rice', 'rice', 200, null],
     ['two eggs', 'eggs', 2, null],
     ['טחינה 2 כפות', 'טחינה', 2, 'tbsp'],
     ['טחינה כפות 2', 'טחינה', 2, 'tbsp'],
@@ -92,4 +99,38 @@ describe('wantedGrams', () => {
     expect(wantedGrams({ count: 5, unit: null }, [], null, 'he')).toEqual({ grams: null, portion: null })
     expect(wantedGrams({ count: 3, unit: 'piece' }, [], null, 'en')).toEqual({ grams: null, portion: null })
   })
+})
+
+it('prefills ten apples using the listed unit before the medium apple estimate', () => {
+  const want = amountSearch('10 apples', null).want!
+  const piece = typicalPiece('Apple')
+  expect(wantedGrams(want, [], null, 'en', piece).grams).toBe(1820)
+  expect(wantedGrams(want, [{ label: 'unit', grams: 150 }], null, 'en', piece).grams).toBe(1500)
+  expect(wantedGrams(parseAmountQuery('10 gram apple')!.want, [], null, 'en', piece).grams).toBe(10)
+})
+
+it.each(['10 apples', '10 תפוחים'])('offers both interpretations of %s', (query) => {
+  expect(amountSearch(query, null)).toMatchObject({ selectable: true, want: { count: 10, unit: 'piece' } })
+  expect(amountSearch(query, 'g').want).toEqual({ count: 10, unit: 'g' })
+  expect(amountSearch(query, 'piece').want).toEqual({ count: 10, unit: 'piece' })
+})
+
+it.each(['one spoon of rice', 'one tablespoon rice', '1 table spoon rice', 'כף אחת של אורז', 'אורז כף'])(
+  'uses the listed tablespoon for %s',
+  (query) => {
+    const { want, selectable, term } = amountSearch(query, 'g')
+    expect(selectable).toBe(false)
+    expect(['rice', 'אורז']).toContain(term)
+    expect(want).toEqual({ count: 1, unit: 'tbsp' })
+    expect(wantedGrams(want!, [{ label: 'level tbsp', grams: 18 }], null, 'en').grams).toBe(18)
+    expect(wantedGrams(want!, [], null, 'he').grams).toBe(15)
+  },
+)
+
+it.each(['one tea spoon sugar', 'כפית אחת סוכר'])('keeps teaspoons separate for %s', (query) => {
+  expect(amountSearch(query, null).want).toEqual({ count: 1, unit: 'tsp' })
+})
+
+it.each(['10 גרמים תפוחים', '10g apples'])('respects explicit grams for %s', (query) => {
+  expect(amountSearch(query, 'piece')).toMatchObject({ selectable: false, want: { count: 10, unit: 'g' } })
 })
