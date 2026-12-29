@@ -7,10 +7,11 @@ import { Icon, MacroLines } from '../../components/ui'
 import { NumberField } from '../../components/Field'
 import { Button } from '../../components/Button'
 import { Chips } from '../../components/Chips'
+import { Select } from '../../components/Select'
 import { scalePortion } from '../../lib/macros'
-import { countsPieces, wantedGrams, type WantedAmount } from '../../lib/amountQuery'
+import { countsPieces, isUnitLabel, UNIT_GRAMS, wantedGrams, type WantedAmount } from '../../lib/amountQuery'
 import { typicalPiece } from '../../lib/pieceWeight'
-import { countedText } from '../../lib/countedAmount'
+import { countedText, unitForms } from '../../lib/countedAmount'
 import { gramsText, lastGrams, portionAmount, startPortion, type NewFood, type Per100 } from './food'
 
 /** The amount page's top line: back to the search, and the food's name (with brand or barcode under it). */
@@ -81,7 +82,7 @@ export function ServingPicker({
           .toSorted((a, b) => a - b)
           .map((c) => ({ value: `s${c}`, label: nCount(c) }))}
       />
-      <NumberField label={label} value={count} onChange={setCount} step="0.5" />
+      <NumberField label={label} value={count} onChange={setCount} step="0.5" selectOnClick />
       <div className="portion-summary">
         <strong className="big num">{n(m.kcal)}</strong> <span className="muted">{t('kcal')}</span>
       </div>
@@ -150,6 +151,7 @@ export function PortionPicker({
     () =>
       !!food.tzCode || (countsPieces(want) && !typicalPiece(food.name) && !(food.portions ?? []).some((p) => !p.pack)),
   )
+  const [measure, setMeasure] = useState<TzPortion | null>(null)
   const touched = useRef(false)
   /** How many of the chosen portion the grams make (2 × 35 g = 2), 0 when they are not a whole number of it. */
   const count = portion && grams ? Math.round((grams / portion.grams) * 100) / 100 : 0
@@ -192,8 +194,26 @@ export function PortionPicker({
     touched.current = true
     setGrams(g)
   }
-  const f = (grams || 0) / 100
-  const m = scalePortion(food, f)
+  const measures = [...portions]
+  const piece = wantedGrams(
+    { count: 1, unit: 'piece' },
+    portions,
+    food.servingUnknown ? null : food.serving,
+    lang,
+    typicalPiece(food.name),
+  ).portion
+  if (piece && !measures.some((p) => p.label === piece.label)) measures.push({ ...piece, label: t('amountPiece') })
+  for (const [id, label] of [
+    ['tbsp', t('amountTbsp')],
+    ['tsp', t('amountTsp')],
+    ['cup', t('amountCup')],
+    ['handful', t('amountHandful')],
+  ] as const) {
+    if (!measures.some((p) => isUnitLabel(id, p.label))) measures.push({ label, grams: UNIT_GRAMS[id] })
+  }
+  if (measure && !measures.some((p) => p.label === measure.label)) measures.push(measure)
+  const quantity = measure && grams !== '' ? Number((grams / measure.grams).toPrecision(6)) : grams
+  const m = scalePortion(food, (grams || 0) / 100)
   return (
     <div className="tab-body">
       <PageHead name={food.name} note={[food.brand, food.barcode].filter(Boolean).join(' · ')} onBack={onBack} />
@@ -202,6 +222,7 @@ export function PortionPicker({
         value={unit ? `p${portions.indexOf(unit)}` : grams === '' ? null : `g${grams}`}
         onChange={(v) => {
           const p = v.startsWith('p') ? portions[Number(v.slice(1))] : undefined
+          setMeasure(null)
           setPortion(p ?? null)
           chooseGrams(p ? p.grams : Number(v.slice(1)))
         }}
@@ -215,8 +236,30 @@ export function PortionPicker({
             })),
         ]}
       />
-      <NumberField label={t('grams')} value={grams} onChange={chooseGrams} shortUnit suffix={t('g')} />
-      {unknown && !looking && (
+      <div className="amount-measure">
+        <NumberField
+          key={measure?.label ?? 'g'}
+          label={measure?.label ?? t('grams')}
+          value={quantity}
+          onChange={(value) => chooseGrams(value !== '' && measure ? value * measure.grams : value)}
+          suffix={measure ? undefined : t('g')}
+          shortUnit={!measure}
+          selectOnClick
+        />
+        <Select
+          label={t('amountUnit')}
+          hideLabel
+          value={measure?.label ?? 'g'}
+          options={[{ value: 'g', label: t('grams') }, ...measures.map((p) => ({ value: p.label, label: p.label }))]}
+          onChange={(label) => {
+            touched.current = true
+            const picked = measures.find((p) => p.label === label) ?? null
+            setMeasure(picked)
+            setPortion(picked)
+          }}
+        />
+      </div>
+      {unknown && !looking && !grams && (
         <div className="piece-unknown">
           <span className="muted small">{t('pieceUnknown')}</span>
           {onEstimate && (
@@ -239,7 +282,9 @@ export function PortionPicker({
           onAdd({
             ...m,
             name: food.name,
-            amount: portionAmount(Number(grams), unit, n, t('g')),
+            amount: measure
+              ? `${countedText(Number(quantity), unitForms(measure.label, 1), (v) => n(v, 2, 0))} (${gramsText(Number(grams), n)} ${t('g')})`
+              : portionAmount(Number(grams), unit, n, t('g')),
             source: food.source,
           })
         }

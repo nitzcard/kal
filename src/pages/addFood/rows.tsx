@@ -63,12 +63,14 @@ export function AddedCount({ n }: { n?: number }) {
 export function ResultList({
   title,
   rows,
+  isFirstGroup = false,
   counts,
   onPick,
   want,
 }: {
   title?: string
   rows: Per100[]
+  isFirstGroup?: boolean
   counts: ReadonlyMap<string, number>
   onPick: (r: Per100) => void
   want?: WantedAmount
@@ -77,7 +79,7 @@ export function ResultList({
   return (
     <div>
       {title && <h3 className="list-title">{title}</h3>}
-      <ul className="results">
+      <ul className="results" data-first-result={isFirstGroup || undefined}>
         {rows.map((r) => (
           <li key={r.key} className="saved-row">
             <Button className="entry" onPress={() => onPick(r)}>
@@ -118,6 +120,7 @@ export function ResultList({
  */
 export function MyFoods({
   rows,
+  isFirstGroup = false,
   counts,
   confirm,
   want,
@@ -125,6 +128,7 @@ export function MyFoods({
   onAdd,
 }: {
   rows: SavedFood[]
+  isFirstGroup?: boolean
   counts: ReadonlyMap<string, number>
   /** An amount was typed in search: a tap opens the amount page on it, to confirm, instead of adding. */
   confirm: boolean
@@ -159,7 +163,7 @@ export function MyFoods({
   return (
     <div>
       <h3 className="list-title">{t('myFoods')}</h3>
-      <ul className="results">
+      <ul className="results" data-first-result={isFirstGroup || undefined}>
         {rows.map((f) => (
           <li key={f.id} className="saved-row">
             <Button className="entry" onPress={() => press(f)}>
@@ -212,6 +216,7 @@ export function MyFoods({
  */
 export function HistoryList({
   rows,
+  isFirstGroup = false,
   counts,
   confirm,
   want,
@@ -221,6 +226,7 @@ export function HistoryList({
 }: {
   rows: HistoryFood[]
   onHide: (e: HistoryFood, at?: number) => void
+  isFirstGroup?: boolean
   counts: ReadonlyMap<string, number>
   /** An amount was typed in search: a tap opens the amount page on it, to confirm, instead of adding. */
   confirm: boolean
@@ -236,7 +242,7 @@ export function HistoryList({
   return (
     <div>
       <h3 className="list-title">{t('history')}</h3>
-      <ul className="results">
+      <ul className="results" data-first-result={isFirstGroup || undefined}>
         {rows.map((e) => (
           <li key={e.id} className="saved-row">
             <Button

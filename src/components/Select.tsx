@@ -11,11 +11,13 @@ export function Select<T extends string>({
   value,
   options,
   onChange,
+  hideLabel = false,
 }: {
   label: string
   value: T
   options: readonly { value: T; label: string }[]
   onChange: (v: T) => void
+  hideLabel?: boolean
 }) {
   const [open, setOpen] = useState(false)
   useBackClose(open, () => setOpen(false))
@@ -30,7 +32,7 @@ export function Select<T extends string>({
         if (picked) onChange(picked.value)
       }}
     >
-      <Label>{label}</Label>
+      <Label className={hideLabel ? 'sr-only' : undefined}>{label}</Label>
       <Button className={s.trigger} onPressStart={ripple}>
         <SelectValue className={s.value} />
         <Icon name="down" size={16} />

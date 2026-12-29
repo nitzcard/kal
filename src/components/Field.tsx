@@ -167,6 +167,7 @@ export function NumberField({
   integer = false,
   shortUnit = false,
   compact = false,
+  selectOnClick = false,
 }: {
   label: string
   value: number | '' | undefined
@@ -183,6 +184,7 @@ export function NumberField({
   shortUnit?: boolean
   /** Tighter padding and a small one-line label, for dense grids. */
   compact?: boolean
+  selectOnClick?: boolean
 }) {
   const [text, setText] = useState(fmtNum(value))
   const ref = useRef<HTMLInputElement>(null)
@@ -216,6 +218,10 @@ export function NumberField({
           dir="ltr"
           placeholder={placeholder}
           onClick={(e) => {
+            if (selectOnClick) {
+              e.currentTarget.select()
+              return
+            }
             // In Hebrew the empty part of the field lies before the number, and a tap there put the cursor in front of
             // it, where backspace does nothing: it goes to the end instead.
             const { value: v, selectionEnd } = e.currentTarget
