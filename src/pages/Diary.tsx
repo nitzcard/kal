@@ -8,7 +8,7 @@ import { Icon } from '../components/ui'
 import { Sheet } from '../components/Sheet'
 import { loadAddFood, loadRecalc } from '../lib/lazyParts'
 import { defaultMeal } from '../lib/meal'
-import { EditEntryForm } from './EntryForm'
+import { EntryDetails } from './EntryForm'
 import { copyEntries } from '../lib/copy'
 import { toast } from '../lib/toast'
 import { Button } from '../components/Button'
@@ -42,10 +42,9 @@ export default function Diary({
   const weights = useStore((s) => s.weights)
   const profile = useStore((s) => s.profile)
   const addEntries = useStore((s) => s.addEntries)
-  const updateEntry = useStore((s) => s.updateEntry)
   const deleteEntry = useStore((s) => s.deleteEntry)
   const [adding, setAdding] = useState<Meal | null>(null)
-  const [editing, setEditing] = useState<FoodEntry | null>(null)
+  const [selected, setSelected] = useState<FoodEntry | null>(null)
   const [asking, setAsking] = useState(false)
   const [recalc, setRecalc] = useState(false)
   // Direction of the last user-initiated day change: 1 = forward (newer day), -1 = back.
@@ -196,12 +195,12 @@ export default function Diary({
             label={mealLabel(meal)}
             entries={dayEntries.filter((e) => e.meal === meal)}
             onAdd={() => setAdding(meal)}
-            onEdit={setEditing}
+            onOpen={setSelected}
           />
         ))}
         {dayEntries.length > 0 && (
           <div className="day-actions">
-            {/* Today has nothing to copy to: +1 in a food's Edit entry logs it again. */}
+            {/* Today has nothing to copy to: +1 in a food's details logs it again. */}
             {date !== today && (
               <Button className="btn soft" onPress={() => copyToToday(dayEntries)}>
                 <Icon name="copy" size={18} />
@@ -245,31 +244,27 @@ export default function Diary({
         data={() => dayReport(useStore.getState(), date)}
       />
 
-      <Sheet open={editing !== null} onClose={() => setEditing(null)} title={t('editEntry')}>
-        {editing && (
-          <EditEntryForm
-            entry={editing}
-            onSave={(patch) => {
-              updateEntry(editing.id, patch)
-              setEditing(null)
-            }}
+      <Sheet open={selected !== null} onClose={() => setSelected(null)} title={t('foodDetails')}>
+        {selected && (
+          <EntryDetails
+            entry={selected}
             onDelete={() => {
-              removeEntry(editing)
-              setEditing(null)
+              removeEntry(selected)
+              setSelected(null)
             }}
             onCopy={
               date === today
                 ? undefined
                 : () => {
-                    copyToToday([editing])
-                    setEditing(null)
+                    copyToToday([selected])
+                    setSelected(null)
                   }
             }
             onDuplicate={() => {
-              const copy = copyEntries([editing], editing.date)
+              const copy = copyEntries([selected], selected.date)
               addEntries(copy)
-              setEditing(null)
-              toast(t('addedOneMore', { name: editing.name }), {
+              setSelected(null)
+              toast(t('addedOneMore', { name: selected.name }), {
                 label: t('undo'),
                 run: () => copy.forEach((c) => deleteEntry(c.id)),
               })

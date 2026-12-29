@@ -119,12 +119,12 @@ describe('axe, popups and secondary states', () => {
     expect(await violations()).toEqual([])
   })
 
-  it('edit-entry sheet and its open dropdown', async () => {
+  it('read-only food details sheet', async () => {
     await open('/diary', 'en')
     click(/Salmon/)
-    expect(await violations()).toEqual([])
-    click(/Meal/)
-    await screen.findByRole('listbox')
+    const details = await screen.findByRole('dialog', { name: 'Food details' })
+    expect(details.querySelector('input, select, [role="combobox"]')).toBeNull()
+    expect(screen.queryByRole('button', { name: /Meal/ })).toBeNull()
     expect(await violations()).toEqual([])
   })
 

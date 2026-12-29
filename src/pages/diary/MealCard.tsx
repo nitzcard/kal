@@ -12,14 +12,14 @@ export function MealCard({
   label,
   entries,
   onAdd,
-  onEdit,
+  onOpen,
 }: {
   meal: Meal
   /** The meal's name inside a sentence ("lunch" in English). */
   label: string
   entries: FoodEntry[]
   onAdd: () => void
-  onEdit: (e: FoodEntry) => void
+  onOpen: (e: FoodEntry) => void
 }) {
   const { t, n } = useT()
   const kcal = entries.reduce((s, e) => s + e.kcal, 0)
@@ -40,7 +40,7 @@ export function MealCard({
         <ul className="entries">
           {groupSame(entries).map(({ entry: e, count, total }) => (
             <li key={e.id}>
-              <Button className="entry" onPress={() => onEdit(e)}>
+              <Button className="entry" onPress={() => onOpen(e)}>
                 <span className="entry-main">
                   <span className="entry-title">
                     <span className="entry-name">{e.name}</span>

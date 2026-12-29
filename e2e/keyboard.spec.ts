@@ -35,17 +35,9 @@ test('Ask about the day: the input rests on the keyboard, no padding under it', 
   await expect(sheet.getByText(ANSWER)).toBeInViewport()
 })
 
-test('Edit entry: the sheet gets the whole area above the keyboard', async ({ signedIn: page }) => {
-  const add = await addHummus(page)
-  await add
-    .getByRole('button', { name: t('close') })
-    .first()
-    .click()
-  await page
-    .getByRole('main')
-    .getByRole('button', { name: new RegExp(`^${HUMMUS.name}`) })
-    .click()
-  const sheet = page.getByRole('dialog', { name: t('editEntry') })
+test('Manual entry: the sheet gets the whole area above the keyboard', async ({ signedIn: page }) => {
+  const sheet = await openAddFood(page)
+  await sheet.getByRole('tab', { name: t('tabManual') }).click()
   const name = sheet.getByRole('textbox', { name: t('name') })
   const height = await openKeyboard(page, name)
   await expect(async () => {
@@ -105,9 +97,9 @@ test('Add food: tapping a search result with the keyboard open opens its amount 
   const add = sheet.getByRole('button', { name: t('add'), exact: true })
   await expect(add).toBeVisible()
   // Nothing is logged until Add.
-  await expect(sheet.getByRole('button', { name: `${t('editEntry')}: ${HUMMUS.name}` })).toBeHidden()
+  await expect(sheet.getByRole('button', { name: `${t('foodDetails')}: ${HUMMUS.name}` })).toBeHidden()
   await add.click()
-  await expect(sheet.getByRole('button', { name: `${t('editEntry')}: ${HUMMUS.name}` })).toBeVisible()
+  await expect(sheet.getByRole('button', { name: `${t('foodDetails')}: ${HUMMUS.name}` })).toBeVisible()
   await sheet
     .getByRole('button', { name: t('close') })
     .first()

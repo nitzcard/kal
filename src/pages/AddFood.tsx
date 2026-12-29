@@ -11,7 +11,7 @@ import { Button } from '../components/Button'
 import { SegmentedTabs } from '../components/Segmented'
 import { Chips } from '../components/Chips'
 import { Sheet } from '../components/Sheet'
-import EntryForm, { EditEntryForm } from './EntryForm'
+import EntryForm, { EntryDetails } from './EntryForm'
 import { AiTab } from './addFood/AiTab'
 import { SearchTab } from './addFood/SearchTab'
 import type { AmountStep, NewFood } from './addFood/food'
@@ -33,14 +33,13 @@ export default function AddFood({
 }) {
   const { t, n } = useT()
   const addEntries = useStore((s) => s.addEntries)
-  const updateEntry = useStore((s) => s.updateEntry)
   const [meal, setMeal] = useState<Meal>(initialMeal)
   const [mode, setMode] = useState<Mode>('search')
   const deleteEntry = useStore((s) => s.deleteEntry)
   /** What was added while the sheet has been open, across all meals. */
   const [added, setAdded] = useState<FoodEntry[]>([])
-  /** The added food whose edit sheet is open. */
-  const [editing, setEditing] = useState<FoodEntry | null>(null)
+  /** The added food whose details sheet is open. */
+  const [selected, setSelected] = useState<FoodEntry | null>(null)
   const [aiCount, setAiCount] = useState(0)
   const [manualCount, setManualCount] = useState(0)
   /** Only the open meal's additions are shown: switching tabs never mixes them. */
@@ -94,21 +93,21 @@ export default function AddFood({
       {mine.length > 0 && (
         <ul className="added-list">
           {/* Newest first, so what was just added is always in sight without scrolling the strip. The same food twice
-              is one chip, "Egg ×2": × takes back one copy. The pencil sits by the ×, and the whole chip lights and ripples. */}
+              is one chip, "Egg ×2": × takes back one copy. The info icon sits by the ×, and the whole chip lights and ripples. */}
           {groupSame(mine)
             .toSorted((a, b) => b.entry.createdAt - a.entry.createdAt)
             .map(({ entry: e, count, total }) => (
               <li key={e.id} className="added-chip" data-ripple-host>
                 <Button
                   className="added-item"
-                  aria-label={`${t('editEntry')}: ${e.name}`}
-                  onPress={() => setEditing(e)}
+                  aria-label={`${t('foodDetails')}: ${e.name}`}
+                  onPress={() => setSelected(e)}
                 >
                   <span className="added-name">{e.name}</span>
                   {count > 1 && <span className="added-times num">×{count}</span>}
                   <span className="added-kcal num">{n(total.kcal)}</span>
                   <span className="added-circle">
-                    <Icon name="pencil" size={12} />
+                    <Icon name="info" size={12} />
                   </span>
                 </Button>
                 <Button
@@ -237,24 +236,19 @@ export default function AddFood({
           </Button>
         )}
       </div>
-      <Sheet open={editing !== null} onClose={() => setEditing(null)} title={t('editEntry')}>
-        {editing && (
-          <EditEntryForm
-            entry={editing}
-            onSave={(patch) => {
-              updateEntry(editing.id, patch)
-              setAdded((a) => a.map((x) => (x.id === editing.id ? { ...x, ...patch } : x)))
-              setEditing(null)
-            }}
+      <Sheet open={selected !== null} onClose={() => setSelected(null)} title={t('foodDetails')}>
+        {selected && (
+          <EntryDetails
+            entry={selected}
             onDelete={() => {
-              removeAdded(editing.id)
-              setEditing(null)
+              removeAdded(selected.id)
+              setSelected(null)
             }}
             onDuplicate={() => {
-              const copy = copyEntries([editing], editing.date)
+              const copy = copyEntries([selected], selected.date)
               addEntries(copy)
               setAdded((a) => [...a, ...copy])
-              setEditing(null)
+              setSelected(null)
             }}
           />
         )}

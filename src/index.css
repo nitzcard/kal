@@ -1048,6 +1048,14 @@ textarea:focus {
 .entries li:first-child .entry {
   margin-top: 4px;
 }
+.entry:focus-visible {
+  outline-offset: -2px;
+}
+.entry-details {
+  display: grid;
+  gap: 6px;
+  overflow-wrap: anywhere;
+}
 .entry[data-hovered] {
   background: var(--surface-2);
 }
@@ -1194,7 +1202,7 @@ textarea:focus {
   background: var(--surface);
 }
 /* Foods added while the sheet is open: one line of small chips that scrolls sideways, so it never grows taller.
-   Tap a chip to edit it (the pencil, next to the ×, says so), its × takes it back. */
+   Tap a chip for details, its × takes it back. */
 .added-list {
   list-style: none;
   margin: 0;
@@ -1257,7 +1265,7 @@ textarea:focus {
   margin-inline-start: 5px; /* clear of the kcal, close to the × */
   color: var(--accent);
 }
-/* The pencil and the × each sit in a small filled circle, side by side at the chip's end. */
+/* The info icon and the × each sit in a small filled circle, side by side at the chip's end. */
 .added-circle {
   flex: none;
   display: grid;

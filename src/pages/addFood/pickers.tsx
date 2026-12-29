@@ -215,7 +215,7 @@ export function PortionPicker({
             })),
         ]}
       />
-      <NumberField label={t('grams')} value={grams} onChange={chooseGrams} suffix={t('g')} />
+      <NumberField label={t('grams')} value={grams} onChange={chooseGrams} shortUnit suffix={t('g')} />
       {unknown && !looking && (
         <div className="piece-unknown">
           <span className="muted small">{t('pieceUnknown')}</span>

@@ -103,3 +103,24 @@
 .wrap input::-webkit-search-cancel-button {
   display: none;
 }
+
+/* Keep room for the clear button even when empty. Align digits against the unit. */
+.wrap.shortUnit {
+  align-self: flex-start;
+}
+.wrap.shortUnit.hasSuffix input.num {
+  width: calc(5ch + 74px);
+  font-variant-numeric: tabular-nums;
+}
+.wrap.shortUnit.hasSuffix:dir(ltr) input.num {
+  padding-right: 56px;
+  text-align: right;
+}
+.wrap.shortUnit.hasSuffix:dir(rtl) input.num {
+  padding-left: 56px;
+  text-align: left;
+}
+.wrap.shortUnit .suffix {
+  inset-inline-end: 32px;
+  width: 18px;
+}

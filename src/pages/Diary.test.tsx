@@ -282,7 +282,7 @@ describe('Diary meals', () => {
     toastQueue.visibleToasts[0]?.content.actions[0]?.run()
     expect(useStore.getState().entries).toEqual([original])
   })
-  it('copies one food from its Edit entry sheet straight to today, same meal, and undoes it', () => {
+  it('copies one food from its Food details sheet straight to today, same meal, and undoes it', () => {
     const today = todayKey()
     const yesterday = addDays(today, -1)
     useStore.setState({

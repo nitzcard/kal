@@ -165,6 +165,7 @@ export function NumberField({
   error,
   isRequired,
   integer = false,
+  shortUnit = false,
   compact = false,
 }: {
   label: string
@@ -178,6 +179,8 @@ export function NumberField({
   isRequired?: boolean
   error?: string
   integer?: boolean
+  /** Five digits and a short unit beside them. */
+  shortUnit?: boolean
   /** Tighter padding and a small one-line label, for dense grids. */
   compact?: boolean
 }) {
@@ -204,7 +207,7 @@ export function NumberField({
       }}
     >
       <Label className={s.label}>{label}</Label>
-      <div className={suffix ? `${s.wrap} ${s.hasSuffix}` : s.wrap}>
+      <div className={`${s.wrap}${suffix ? ` ${s.hasSuffix}` : ''}${shortUnit ? ` ${s.shortUnit}` : ''}`}>
         <Input
           ref={ref}
           className={`${s.input} ${s.num}`}

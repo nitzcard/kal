@@ -20,16 +20,18 @@ test('search a food, add it, and see it in the diary', async ({ signedIn: page }
   await expect(page.getByRole('main').getByRole('button', { name: new RegExp(`^${HUMMUS.name}`) })).toBeVisible()
 })
 
-test('edit and remove an added food from its chip', async ({ signedIn: page }) => {
+test('view read-only details and remove an added food from its chip', async ({ signedIn: page }) => {
   const sheet = await addHummus(page)
-  const row = sheet.getByRole('button', { name: `${t('editEntry')}: ${HUMMUS.name}` })
+  const row = sheet.getByRole('button', { name: `${t('foodDetails')}: ${HUMMUS.name}` })
 
   await row.click()
-  const edit = page.getByRole('dialog', { name: t('editEntry') })
-  await edit.getByRole('textbox', { name: t('calories') }).fill('300')
-  await edit.getByRole('button', { name: t('save') }).click()
-  await expect(edit).toBeHidden()
-  await expect(row).toContainText('300')
+  const details = page.getByRole('dialog', { name: t('foodDetails') })
+  await expect(details).toContainText(HUMMUS.name)
+  await expect(details).toContainText(String(HUMMUS.kcal))
+  await expect(details.getByRole('textbox')).toHaveCount(0)
+  await expect(details.getByRole('button', { name: t('save') })).toHaveCount(0)
+  await details.getByRole('button', { name: t('close') }).click()
+  await expect(details).toBeHidden()
 
   await sheet.getByRole('button', { name: t('removeFood', { name: HUMMUS.name }), exact: true }).click()
   await expect(row).toBeHidden()
@@ -57,7 +59,7 @@ test('describe a meal, let the AI estimate it, and add it', async ({ signedIn: p
   await sheet.getByRole('button', { name: t('aiEstimate') }).click()
   await expect(sheet.getByRole('checkbox', { name: EGGS.name })).toBeChecked()
   await sheet.getByRole('button', { name: new RegExp(`^${t('aiAddSelected', { n: 1 })}`) }).click()
-  await expect(sheet.getByRole('button', { name: `${t('editEntry')}: ${EGGS.name}` })).toBeVisible()
+  await expect(sheet.getByRole('button', { name: `${t('foodDetails')}: ${EGGS.name}` })).toBeVisible()
 })
 
 test('the barcode button is on the search tab and opens the scanner', async ({ signedIn: page }) => {
@@ -85,7 +87,7 @@ test('an empty Open Food Facts answer shows no section', async ({ signedIn: page
 
 test('the same food added again is one chip with ×N, on one short line', async ({ signedIn: page }) => {
   const sheet = await addHummus(page)
-  const chips = sheet.getByRole('button', { name: `${t('editEntry')}: ${HUMMUS.name}` })
+  const chips = sheet.getByRole('button', { name: `${t('foodDetails')}: ${HUMMUS.name}` })
   // Tapping the food's history row adds the same portion again.
   const again = sheet.getByRole('button', { name: new RegExp(`^${HUMMUS.name} .*·`) })
   for (let i = 2; i <= 4; i++) {
@@ -98,37 +100,37 @@ test('the same food added again is one chip with ×N, on one short line', async 
   await expect(chips.first()).toBeInViewport({ ratio: 1 })
 })
 
-test("an added chip's pencil sits by its ×, both in circles, and hover and ripple cover the whole chip", async ({
+test("an added chip's info icon sits by its ×, both in circles, and hover and ripple cover the whole chip", async ({
   signedIn: page,
 }) => {
   const sheet = await addHummus(page)
-  const edit = sheet.getByRole('button', { name: `${t('editEntry')}: ${HUMMUS.name}` })
+  const details = sheet.getByRole('button', { name: `${t('foodDetails')}: ${HUMMUS.name}` })
   const remove = sheet.getByRole('button', { name: t('removeFood', { name: HUMMUS.name }), exact: true })
   const chip = sheet.locator('.added-chip')
-  // The pencil and the × each sit in a circle, side by side at the chip's end, clear of the calories.
-  const pencil = (await edit.locator('.added-circle').boundingBox())!
+  // The info icon and the × each sit in a circle, side by side at the chip's end, clear of the calories.
+  const icon = (await details.locator('.added-circle').boundingBox())!
   const x = (await remove.locator('.added-circle').boundingBox())!
-  const kcal = (await edit.locator('.added-kcal').boundingBox())!
+  const kcal = (await details.locator('.added-kcal').boundingBox())!
   const rtl = (await page.locator('html[dir="rtl"]').count()) > 0
   const apart = (a: typeof x, b: typeof x) => (rtl ? a.x - (b.x + b.width) : b.x - (a.x + a.width))
-  expect(pencil.width).toBe(pencil.height)
-  expect(apart(pencil, x)).toBeGreaterThanOrEqual(0)
-  expect(apart(pencil, x)).toBeLessThanOrEqual(6)
-  expect(apart(kcal, pencil)).toBeGreaterThanOrEqual(8)
+  expect(icon.width).toBe(icon.height)
+  expect(apart(icon, x)).toBeGreaterThanOrEqual(0)
+  expect(apart(icon, x)).toBeLessThanOrEqual(6)
+  expect(apart(kcal, icon)).toBeGreaterThanOrEqual(8)
 
   // Hovering either half lights the whole chip.
   const plain = await chip.evaluate((el) => getComputedStyle(el).backgroundColor)
   await remove.hover()
   const lit = await chip.evaluate((el) => getComputedStyle(el).backgroundColor)
   expect(lit).not.toBe(plain)
-  await edit.hover()
-  await edit.locator('.added-circle').hover()
-  await expect(edit.locator('.added-circle')).toHaveCSS('background-color', lit)
+  await details.hover()
+  await details.locator('.added-circle').hover()
+  await expect(details.locator('.added-circle')).toHaveCSS('background-color', lit)
   expect(await chip.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(lit)
 
-  // A press on the edit half ripples across the whole chip, not only that button.
+  // A press on the details half ripples across the whole chip, not only that button.
   await slowRipples(page)
-  const box = (await edit.boundingBox())!
+  const box = (await details.boundingBox())!
   const at = {
     pointerId: 1,
     pointerType: 'mouse',
@@ -141,35 +143,35 @@ test("an added chip's pencil sits by its ×, both in circles, and hover and ripp
   }
   const layer = chip.locator('> .ripple-layer')
   await expect(async () => {
-    await edit.dispatchEvent('pointercancel', at)
-    await edit.dispatchEvent('pointerdown', { ...at, clientX: box.x + 10, clientY: box.y + box.height / 2 })
+    await details.dispatchEvent('pointercancel', at)
+    await details.dispatchEvent('pointerdown', { ...at, clientX: box.x + 10, clientY: box.y + box.height / 2 })
     await expect(layer.first()).toBeAttached({ timeout: 500 })
   }).toPass()
   // Inside the chip's 1px border, so 2px short of its outer width.
   expect((await layer.first().boundingBox())!.width).toBeGreaterThan((await chip.boundingBox())!.width - 3)
-  await edit.dispatchEvent('pointercancel', at)
+  await details.dispatchEvent('pointercancel', at)
 })
 
 test('a long food name in history never makes the list wider than the sheet', async ({ signedIn: page }) => {
   const long = `${HUMMUS.name} עם טחינה, שמן זית, פפריקה וגרגרי חומוס שלמים`
-  const sheet = await addHummus(page)
-  await sheet.getByRole('button', { name: `${t('editEntry')}: ${HUMMUS.name}` }).click()
-  const edit = page.getByRole('dialog', { name: t('editEntry') })
-  await edit.getByRole('textbox', { name: t('name') }).fill(long)
-  await edit.getByRole('button', { name: t('save') }).click()
-  await expect(edit).toBeHidden()
+  const sheet = await openAddFood(page)
+  await sheet.getByRole('tab', { name: t('tabManual') }).click()
+  await sheet.getByRole('textbox', { name: t('name') }).fill(long)
+  await sheet.getByRole('textbox', { name: t('calories') }).fill(String(HUMMUS.kcal))
+  await sheet.getByRole('button', { name: t('save') }).click()
+  await sheet.getByRole('tab', { name: t('tabSearch') }).click()
   await expect(sheet.getByRole('button', { name: new RegExp(`^${long}`) })).toBeVisible()
   const list = sheet.locator('.food-list')
   expect(await list.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0)
   await expect(sheet.getByRole('button', { name: t('removeFromHistory') }).first()).toBeInViewport({ ratio: 1 })
 })
 
-test('+1 in Edit entry logs one more: one chip and one diary row with ×2', async ({ signedIn: page }) => {
+test('+1 in Food details logs one more: one chip and one diary row with ×2', async ({ signedIn: page }) => {
   const sheet = await addHummus(page)
-  const chip = sheet.getByRole('button', { name: `${t('editEntry')}: ${HUMMUS.name}` })
+  const chip = sheet.getByRole('button', { name: `${t('foodDetails')}: ${HUMMUS.name}` })
   await chip.click()
   await page
-    .getByRole('dialog', { name: t('editEntry') })
+    .getByRole('dialog', { name: t('foodDetails') })
     .getByRole('button', { name: t('addOneMore') })
     .click()
   await expect(chip).toHaveCount(1)
@@ -309,7 +311,7 @@ test('an amount typed before the food starts the amount page on it, in grams', a
     .click()
   await expect(sheet.getByRole('textbox', { name: t('grams') })).toHaveValue('30')
   await sheet.getByRole('button', { name: t('add'), exact: true }).click()
-  await expect(sheet.getByRole('button', { name: `${t('editEntry')}: ${HUMMUS.name}` })).toContainText('75')
+  await expect(sheet.getByRole('button', { name: `${t('foodDetails')}: ${HUMMUS.name}` })).toContainText('75')
 })
 
 test('a food logged in slices is counted in slices, on the amount typed in search', async ({
@@ -331,7 +333,7 @@ test('a food logged in slices is counted in slices, on the amount typed in searc
   await expect(sheet.getByText('160', { exact: true })).toBeVisible()
   if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/${info.project.name}-slices.png` })
   await sheet.getByRole('button', { name: t('add'), exact: true }).click()
-  await expect(sheet.getByRole('button', { name: `${t('editEntry')}: חלה פשוטה` }).first()).toBeVisible()
+  await expect(sheet.getByRole('button', { name: `${t('foodDetails')}: חלה פשוטה` }).first()).toBeVisible()
 })
 
 test('a bare count of a countable food ("5 קשיו") opens on 5 pieces, or offers the AI when one has no weight', async ({
@@ -355,7 +357,7 @@ test('a bare count of a countable food ("5 קשיו") opens on 5 pieces, or offe
   await expect(sheet.getByText('44', { exact: true })).toBeVisible()
   if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/${info.project.name}-cashew.png` })
   await sheet.getByRole('button', { name: t('add'), exact: true }).click()
-  await expect(sheet.getByRole('button', { name: `${t('editEntry')}: אגוזי קשיו, קלויים` })).toBeVisible()
+  await expect(sheet.getByRole('button', { name: `${t('foodDetails')}: אגוזי קשיו, קלויים` })).toBeVisible()
 
   await sheet.getByRole('searchbox').fill('3 פירות יער')
   await sheet.getByRole('button', { name: /^פירות יער/ }).click()

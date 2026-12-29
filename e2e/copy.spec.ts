@@ -13,7 +13,7 @@ test('copy one food from a past day straight to today, no picker', async ({ sign
   await expect(food(page)).toHaveCount(1)
 
   await food(page).click()
-  const edit = page.getByRole('dialog', { name: t('editEntry') })
+  const edit = page.getByRole('dialog', { name: t('foodDetails') })
   await edit.getByRole('button', { name: t('copy'), exact: true }).click()
   await expect(edit).toBeHidden()
   await expect(page.getByRole('dialog')).toHaveCount(0)

@@ -15,7 +15,7 @@ async function deleteFromDiary(page: Page) {
     .getByRole('button', { name: new RegExp(`^${HUMMUS.name}`) })
     .click()
   await page
-    .getByRole('dialog', { name: t('editEntry') })
+    .getByRole('dialog', { name: t('foodDetails') })
     .getByRole('button', { name: t('delete'), exact: true })
     .click()
   await expect(toastOf(page)).toContainText(t('entryDeleted', { name: HUMMUS.name }))
