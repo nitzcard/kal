@@ -17,6 +17,73 @@ test('ask the AI a question and get an answer', async ({ signedIn: page }) => {
   expect(mine.x + mine.width).toBeCloseTo(answer.x + answer.width, -1)
 })
 
+test('Ask AI keeps the conversation until it is cleared', async ({ signedIn: page }) => {
+  const nav = page.getByRole('navigation')
+  const ask = nav.getByRole('link', { name: t('askNav') })
+  const box = page.getByRole('textbox', { name: t('askLabel') })
+  const first = 'כמה סיבים אכלתי היום?'
+  await ask.click()
+  await box.fill(first)
+  await box.press('Enter')
+  await expect(page.getByText(ANSWER)).toBeVisible()
+
+  await nav.getByRole('link', { name: t('navDiary') }).click()
+  await ask.click()
+  await expect(page.getByText(ANSWER)).toBeVisible()
+  await page.reload()
+  await expect(page.getByText(first)).toBeVisible()
+  await expect(page.getByText(ANSWER)).toBeVisible()
+
+  await box.fill('ומה לגבי אתמול?')
+  const request = page.waitForRequest('**/api/ai')
+  await box.press('Enter')
+  expect((await request).postData()).toContain(first)
+  await expect(page.getByText(ANSWER)).toHaveCount(2)
+
+  const clear = page.getByRole('button', { name: t('askClear') })
+  const dialog = page.getByRole('alertdialog', { name: t('askClear') })
+  await clear.click()
+  await dialog.getByRole('button', { name: t('cancel') }).click()
+  await expect(page.getByText(first)).toBeVisible()
+
+  // A pending answer in one tab cannot restore the chat cleared in another.
+  const other = await page.context().newPage()
+  await other.goto(page.url())
+  await expect(other.getByText(first)).toBeVisible()
+  await page.route(
+    '**/api/ai',
+    async (route) => {
+      await other.getByText(t('askOpenHint')).waitFor()
+      await route.fulfill({ json: { choices: [{ message: { content: 'Delayed reply' } }] } })
+    },
+    { times: 1 },
+  )
+  await box.fill('אפשר לבדוק גם את השבוע?')
+  const pending = page.waitForRequest('**/api/ai')
+  await box.press('Enter')
+  await pending
+  const response = page.waitForResponse('**/api/ai')
+  await other.getByRole('button', { name: t('askClear') }).click()
+  await other
+    .getByRole('alertdialog', { name: t('askClear') })
+    .getByRole('button', { name: t('askClear') })
+    .click()
+  await response
+  await expect(page.getByText(t('askOpenHint'))).toBeVisible()
+  await expect(page.getByText('Delayed reply')).toHaveCount(0)
+  await other.close()
+
+  await page.reload()
+  await expect(page.getByText(t('askOpenHint'))).toBeVisible()
+  await expect(page.getByText(first)).toHaveCount(0)
+  await expect(page.getByText(ANSWER)).toHaveCount(0)
+  await box.fill('מה אכלתי היום?')
+  const fresh = page.waitForRequest('**/api/ai')
+  await box.press('Enter')
+  expect((await fresh).postData()).not.toContain(first)
+  await expect(page.getByText(ANSWER)).toBeVisible()
+})
+
 test('on a phone the keyboard hides the nav and the input rests on it', async ({ signedIn: page, isMobile }) => {
   test.skip(!isMobile, 'phones only')
   const nav = page.getByRole('navigation')

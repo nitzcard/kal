@@ -1,23 +1,72 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Form, ToggleButton } from 'react-aria-components'
+import { z } from 'zod/mini'
 import { DEFAULT_MODELS, useStore } from '../store'
 import { useT } from '../lib/i18n'
 import { askAi, askSystemPrompt, type Agent, type ChatMessage } from '../lib/ai/chat'
 import { aiErrorMessage } from '../lib/aiErrors'
 import type { DictKey } from '../lib/i18n'
 import { hasKey } from '../lib/ai/core'
+import { uid } from '../lib/uid'
 import { AiSettings } from './AiSettings'
 import { TextField } from './Field'
 import { Button } from './Button'
+import { ConfirmDialog } from './ConfirmDialog'
 import { Sheet } from './Sheet'
 import { Icon } from './ui'
 import s from './AskSheet.module.css'
 
 /** How long an answer may take to start before the chat says it's slow. */
 const SLOW_MS = 8000
+/** Leaves room in the provider's context for the prompt, tool definitions and results. */
+const HISTORY_CHARS = 24_000
 
 /** What the chat shows: what was said, and a note when the model used a tool. */
-type Item = ChatMessage | { tool: 'read' | 'write'; name: string; detail: string }
+const transcriptItem = z.union([
+  z.object({ role: z.enum(['user', 'assistant']), text: z.string() }),
+  z.object({ tool: z.enum(['read', 'write']), name: z.string(), detail: z.string() }),
+])
+const transcript = z.object({ id: z.string(), items: z.array(transcriptItem) })
+type Transcript = z.infer<typeof transcript>
+type Item = z.infer<typeof transcriptItem>
+const EMPTY: Transcript = { id: '', items: [] }
+
+function loadTranscript(key?: string) {
+  if (key) {
+    try {
+      const saved = transcript.safeParse(JSON.parse(localStorage.getItem(key) ?? 'null'))
+      if (saved.success) return saved.data
+    } catch {
+      // Storage can be unavailable or contain invalid JSON.
+    }
+  }
+  return EMPTY
+}
+
+function saveTranscript(key: string, value: Transcript) {
+  try {
+    localStorage.setItem(key, JSON.stringify(value))
+    return true
+  } catch {
+    return false
+  }
+}
+
+/** Serialize updates from same-account tabs where the browser supports Web Locks. */
+async function updateTranscript<T>(key: string | undefined, update: () => T): Promise<T> {
+  return key && navigator.locks ? navigator.locks.request(key, update) : update()
+}
+
+function recentHistory(history: ChatMessage[], budget: number) {
+  let start = history.length
+  for (let i = history.length - 1; i >= 0; i--) {
+    const item = history[i]!
+    budget -= item.text.length
+    if (budget < 0) break
+    if (item.role === 'user') start = i
+  }
+  return history.slice(start)
+}
 
 /** The note shown when the model uses a tool: which one, and what for. */
 const TOOL_NOTE: Record<string, DictKey> = {
@@ -50,6 +99,7 @@ export function Chat({
   data,
   agent,
   goSettings,
+  storageKey,
 }: {
   /** Asked once on open; omit for an open chat that waits for the person's own question. */
   question?: string
@@ -59,6 +109,8 @@ export function Chat({
   agent?: { system: () => string; tools: Agent['tools']; run: Agent['run'] }
   /** Adds a shortcut to Settings in the provider sheet (the Ask page). */
   goSettings?: () => void
+  /** An account-specific key for Ask AI. Chats started by Insights are temporary. */
+  storageKey?: string
 }) {
   const { t, lang } = useT()
   const settings = useStore((st) => st.settings)
@@ -66,7 +118,7 @@ export function Chat({
     settings.provider === 'free'
       ? t('askChipFree')
       : settings.models[settings.provider] || DEFAULT_MODELS[settings.provider]
-  const [items, setItems] = useState<Item[]>([])
+  const [{ id, items }, setTranscript] = useState(() => loadTranscript(storageKey))
   const [draft, setDraft] = useState('')
   const [busy, setBusy] = useState(false)
   /** What the model has written so far in this turn, while it streams in. */
@@ -77,10 +129,63 @@ export function Chat({
   /** The tools toggle in the input: off, the model only talks and can't read or change the diary. Kept for this chat. */
   const [toolsOn, setToolsOn] = useState(true)
   const [config, setConfig] = useState(false)
+  const [confirmClear, setConfirmClear] = useState(false)
   /** The instructions, built once per mode (with tools, without) so the diary summary is the one from when it opened. */
   const system = useRef<{ tools?: string; plain?: string }>({})
   const end = useRef<HTMLDivElement>(null)
   const accessRevision = useRef(0)
+  const conversationRevision = useRef(0)
+  const storageFailed = useRef(false)
+
+  const resetTurn = useCallback(() => {
+    conversationRevision.current += 1
+    system.current = {}
+    setConfirmClear(false)
+    setDraft('')
+    setPartial('')
+    setError('')
+    setBusy(false)
+    setSlow(false)
+  }, [])
+
+  useEffect(() => {
+    if (!storageKey) return undefined
+    const sync = (event: StorageEvent) => {
+      if (event.key !== storageKey && event.key !== null) return
+      const saved = loadTranscript(storageKey)
+      if (saved.id !== id) resetTurn()
+      setTranscript(saved)
+    }
+    window.addEventListener('storage', sync)
+    return () => window.removeEventListener('storage', sync)
+  }, [id, resetTurn, storageKey])
+
+  const clear = () => {
+    resetTurn()
+    void updateTranscript(storageKey, () => {
+      // A new ID stops replies in other tabs from restoring the old conversation.
+      const empty = { id: uid(), items: [] }
+      if (storageKey) storageFailed.current = !saveTranscript(storageKey, empty)
+      setTranscript(empty)
+    })
+  }
+
+  const append = (item: Item, isCurrent: () => boolean) =>
+    updateTranscript(storageKey, () => {
+      if (!isCurrent()) return false
+      if (storageKey && !storageFailed.current) {
+        const saved = loadTranscript(storageKey)
+        if (saved.id !== id) return false
+        const next = { id, items: [...saved.items, item] }
+        if (saveTranscript(storageKey, next)) {
+          setTranscript(next)
+          return true
+        }
+        storageFailed.current = true
+      }
+      setTranscript((current) => ({ ...current, items: [...current.items, item] }))
+      return true
+    })
 
   const send = async (text: string, history: ChatMessage[]) => {
     const q = text.trim()
@@ -88,18 +193,30 @@ export function Chat({
     const live = agent && toolsOn ? agent : undefined
     const account = useStore.getState().user
     const revision = accessRevision.current
+    const conversation = conversationRevision.current
+    const isCurrent = () => {
+      const state = useStore.getState()
+      return (
+        end.current !== null &&
+        conversation === conversationRevision.current &&
+        state.user === account &&
+        state.status === 'ready'
+      )
+    }
     const prompt = live
       ? (system.current.tools ??= live.system())
       : (system.current.plain ??= askSystemPrompt(
           lang,
           data?.() ?? { note: 'Tools are off: the diary is not available in this chat.' },
         ))
-    const next: ChatMessage[] = [...history, { role: 'user', text: q }]
-    setItems((it) => [...it, { role: 'user', text: q }])
+    const message = { role: 'user', text: q } as const
+    const context = storageKey ? recentHistory(history, HISTORY_CHARS - prompt.length - q.length) : history
+    const next = [...context, message]
     setDraft('')
     setError('')
     setBusy(true)
     try {
+      if (!(await append(message, isCurrent))) return
       const answer = await askAi(
         settings,
         prompt,
@@ -108,32 +225,34 @@ export function Chat({
           ? {
               tools: live.tools,
               run: async (name, args) => {
-                // A delayed response must not act after the chat closed, access was turned off or the account changed.
-                const state = useStore.getState()
+                // A delayed response must not act after the chat is cleared or diary access changes.
                 if (
-                  !end.current ||
+                  !isCurrent() ||
                   revision !== accessRevision.current ||
-                  state.user !== account ||
-                  state.status !== 'ready'
+                  (storageKey && !storageFailed.current && loadTranscript(storageKey).id !== id)
                 )
                   throw new Error(t('askStopped'))
                 const r = await live.run(name, args)
                 const write = live.tools.find((x) => x.name === name)?.write === true
                 // "Added food" only when it was: a refused change is the model's to explain or try again.
                 if (write && r.isError) return r
-                setItems((it) => [...it, { tool: write ? 'write' : 'read', name, detail: callDetail(args) }])
+                await append({ tool: write ? 'write' : 'read', name, detail: callDetail(args) }, isCurrent)
                 return r
               },
             }
           : undefined,
-        setPartial,
+        (value) => {
+          if (isCurrent()) setPartial(value)
+        },
       )
-      setItems((it) => [...it, { role: 'assistant', text: answer }])
+      await append({ role: 'assistant', text: answer }, isCurrent)
     } catch (e) {
-      setError(aiErrorMessage(e, t))
+      if (isCurrent()) setError(aiErrorMessage(e, t))
     } finally {
-      setPartial('')
-      setBusy(false)
+      if (isCurrent()) {
+        setPartial('')
+        setBusy(false)
+      }
     }
   }
   const messages = items.filter((x) => 'role' in x)
@@ -309,6 +428,11 @@ export function Chat({
                 <span className={s.chipText}>{t('askToolsChip')}</span>
               </ToggleButton>
             )}
+            {storageKey && items.length > 0 && (
+              <Button className="icon-btn small" onPress={() => setConfirmClear(true)} aria-label={t('askClear')}>
+                <Icon name="trash" size={16} />
+              </Button>
+            )}
             {/* Keeps the focus (and a phone's keyboard) in the field, so the layout doesn't jump under the finger. */}
             <Button
               type="submit"
@@ -322,6 +446,14 @@ export function Chat({
           </div>
         </div>
       </Form>
+      <ConfirmDialog
+        question={
+          confirmClear
+            ? { title: t('askClear'), message: t('askClearConfirm'), action: t('askClear'), run: clear }
+            : null
+        }
+        onClose={() => setConfirmClear(false)}
+      />
       <Sheet open={config} onClose={() => setConfig(false)} title={t('askKey')}>
         <div className="form">
           <AiSettings />
