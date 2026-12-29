@@ -25,18 +25,18 @@ export function DensityChips({
       {perG !== null && (
         <span className="density-chip kcal num">
           <bdi dir="ltr" aria-hidden="true">
-            {t('kcalPerGram', { n: n(perG, 1) })}
+            {t('kcalPerGram', { n: n(perG, 1, 0) })}
           </bdi>
-          <span className="sr-only">{t('kcalPerGramLong', { n: n(perG, 1) })}</span>
+          <span className="sr-only">{t('kcalPerGramLong', { n: n(perG, 1, 0) })}</span>
         </span>
       )}
       {protein !== null && (
         <span className={`density-chip protein num${protein >= GOOD_PROTEIN_PER_100KCAL ? ' good' : ''}`}>
           <span aria-hidden="true">💪</span>
           <bdi dir="ltr" aria-hidden="true">
-            {t('proteinPer100Kcal', { n: n(protein, 1) })}
+            {t('proteinPer100Kcal', { n: n(protein, 1, 0) })}
           </bdi>
-          <span className="sr-only">{t('proteinPer100KcalLong', { n: n(protein, 1) })}</span>
+          <span className="sr-only">{t('proteinPer100KcalLong', { n: n(protein, 1, 0) })}</span>
         </span>
       )}
     </span>
