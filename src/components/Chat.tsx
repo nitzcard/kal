@@ -430,7 +430,7 @@ export function Chat({
             )}
             {storageKey && items.length > 0 && (
               <Button className="icon-btn small" onPress={() => setConfirmClear(true)} aria-label={t('askClear')}>
-                <Icon name="trash" size={16} />
+                <Icon name="reset" size={16} />
               </Button>
             )}
             {/* Keeps the focus (and a phone's keyboard) in the field, so the layout doesn't jump under the finger. */}

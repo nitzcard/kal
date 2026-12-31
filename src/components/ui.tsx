@@ -16,6 +16,7 @@ export type IconName =
   | 'prev'
   | 'next'
   | 'trash'
+  | 'reset'
   | 'camera'
   | 'close'
   | 'spark'
@@ -76,6 +77,7 @@ const PATHS: Record<IconName, ReactNode> = {
   share: <path d="M12 15V4m0 0L8 8m4-4 4 4M5 13v6h14v-6" />,
   bookmark: <path d="M6 4h12v17l-6-4-6 4Z" />,
   trash: <path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" />,
+  reset: <path d="M3 4v6h6M3 10l3-3a8 8 0 1 1-1.5 9" />,
   camera: (
     <>
       <path d="M4 8h3l2-3h6l2 3h3v11H4z" />
