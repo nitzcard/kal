@@ -165,8 +165,12 @@ const en = {
   tdeeAdaptive: 'Inferred from your data',
   tdeeFormula: 'Estimated from formula',
   tdeeDefault: 'Default — set up your profile',
+  tdeeStart:
+    'The first estimate needs {minDays} fully logged days and at least {minW} weigh-ins spanning {span} days or more. We ignore weigh-ins from your first week because of water weight.',
+  tdeeRolling:
+    'After that, each food log and weigh-in updates the estimate, even with Formula selected. We use the last {window} days, including today. On day {next}, day 1 drops out and days 2–{next} count. If the minimums are no longer met, we temporarily use the formula.',
   tdeeExplain:
-    'Inferred TDEE updates as you log food and weigh in, even when you use the formula. It uses average intake − weight change × 7,700 kcal/kg over the last {window} days (least-squares weight slope; your first week is ignored because early changes are mostly water). It needs {minDays}+ logged days and {minW}+ weigh-ins spanning {span}+ days, and gets more reliable the more consistently you log — including the "bad" days.',
+    'We subtract the daily weight trend (kg/day) × 7,700 kcal/kg from average daily intake. We fit a line through all eligible weigh-ins and skip food days below half your median intake.',
   tdeeProgress: 'Collecting data: {days}/{minDays} days logged, {w}/{minW} weigh-ins',
   realTdee: 'Inferred TDEE',
   howCalculated: 'How is this calculated?',
@@ -698,8 +702,12 @@ const he: Record<DictKey, Msg> = {
   tdeeAdaptive: 'מחושב מהנתונים שלך',
   tdeeFormula: 'הערכה לפי נוסחה',
   tdeeDefault: 'ברירת מחדל — הגדירו פרופיל',
+  tdeeStart:
+    'לאומדן הראשון נדרשים {minDays} ימי תיעוד מזון מלאים ולפחות {minW} שקילות עם מרווח של {span} ימים לפחות בין הראשונה לאחרונה. שקילות מהשבוע הראשון לא נספרות בגלל שינויים בכמות הנוזלים בגוף.',
+  tdeeRolling:
+    'מכאן האומדן מתעדכן עם כל תיעוד מזון ושקילה, גם כשהנוסחה בשימוש. החישוב כולל את {window} הימים האחרונים, כולל היום. ביום ה־{next} היום הראשון יוצא מהחישוב וסופרים את הימים 2 עד {next}. אם כבר אין מספיק נתונים, חוזרים זמנית לנוסחה.',
   tdeeExplain:
-    'ה־TDEE המוסק מתעדכן עם כל תיעוד מזון ושקילה, גם כשהנוסחה בשימוש. החישוב הוא צריכה ממוצעת − שינוי משקל × 7,700 קק״ל לק״ג ב-{window} הימים האחרונים (שיפוע משקל בשיטת הריבועים הפחותים; השבוע הראשון לא נספר כי השינויים בו הם בעיקר מים). נדרשים לפחות {minDays} ימים מתועדים ו-{minW} שקילות על פני {span} ימים לפחות, והוא מדויק יותר ככל שמתעדים בעקביות — גם את הימים ה"פחות טובים".',
+    'מהצריכה היומית הממוצעת מפחיתים את השינוי היומי במשקל בק״ג כפול 7,700 קק״ל לק״ג. השינוי מחושב לפי קו המגמה של כל השקילות שנכללות בחישוב. ימים שבהם תועדו פחות ממחצית מצריכת הקלוריות החציונית לא נספרים.',
   tdeeProgress: 'אוסף נתונים: {days}/{minDays} ימים מתועדים, {w}/{minW} שקילות',
   realTdee: 'TDEE מוסק',
   howCalculated: 'איך זה מחושב?',

@@ -182,15 +182,20 @@ export default function Stats({ openDay }: { openDay: (d: string) => void }) {
           </Switch>
         )}
         <Disclosure title={t('howCalculated')}>
-          <p className="muted small">
-            {t('tdeeExplain', {
-              window: ADAPTIVE_WINDOW,
-              minDays: ADAPTIVE_MIN_LOGGED_DAYS,
-              minW: ADAPTIVE_MIN_WEIGH_INS,
-              span: ADAPTIVE_MIN_SPAN,
-            })}
-            {a && a.skippedDays > 0 && <> {t('skippedDays', { n: a.skippedDays })}</>}
-          </p>
+          <div className="stack muted small">
+            <p>
+              {t('tdeeStart', {
+                span: ADAPTIVE_MIN_SPAN,
+                minW: ADAPTIVE_MIN_WEIGH_INS,
+                minDays: ADAPTIVE_MIN_LOGGED_DAYS,
+              })}
+            </p>
+            <p>{t('tdeeRolling', { window: ADAPTIVE_WINDOW, next: ADAPTIVE_WINDOW + 1 })}</p>
+            <p>
+              {t('tdeeExplain')}
+              {progress.skippedDays > 0 && <> {t('skippedDays', { n: progress.skippedDays })}</>}
+            </p>
+          </div>
         </Disclosure>
       </section>
 
