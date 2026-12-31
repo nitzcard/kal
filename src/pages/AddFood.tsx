@@ -93,7 +93,7 @@ export default function AddFood({
       {mine.length > 0 && (
         <ul className="added-list">
           {/* Newest first, so what was just added is always in sight without scrolling the strip. The same food twice
-              is one chip, "Egg ×2": × takes back one copy. The info icon sits by the ×, and the whole chip lights and ripples. */}
+              is one chip, "Egg ×2": × takes back one copy. The whole chip lights and ripples. */}
           {groupSame(mine)
             .toSorted((a, b) => b.entry.createdAt - a.entry.createdAt)
             .map(({ entry: e, count, total }) => (
@@ -106,9 +106,6 @@ export default function AddFood({
                   <span className="added-name">{e.name}</span>
                   {count > 1 && <span className="added-times num">×{count}</span>}
                   <span className="added-kcal num">{n(total.kcal)}</span>
-                  <span className="added-circle">
-                    <Icon name="info" size={12} />
-                  </span>
                 </Button>
                 <Button
                   className="added-remove"

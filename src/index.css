@@ -1251,7 +1251,7 @@ textarea:focus {
   align-items: center;
   gap: 5px;
   height: 32px;
-  padding-inline: 10px 2px;
+  padding-inline: 10px 6px;
   border: 0;
   border-radius: 999px;
   background: none;
@@ -1278,11 +1278,6 @@ textarea:focus {
   color: var(--accent);
   font-weight: 700;
 }
-.added-item > .added-circle {
-  margin-inline-start: 5px; /* clear of the kcal, close to the × */
-  color: var(--accent);
-}
-/* The info icon and the × each sit in a small filled circle, side by side at the chip's end. */
 .added-circle {
   flex: none;
   display: grid;
@@ -1291,6 +1286,10 @@ textarea:focus {
   height: 24px;
   border-radius: 50%;
   background: var(--chip-fill, var(--surface));
+}
+/* Keep keyboard focus inside the scrolling strip and clear of the adjacent action. */
+.added-chip > button:focus-visible {
+  outline-offset: -2px;
 }
 .added-remove {
   flex: none;

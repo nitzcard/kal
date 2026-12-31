@@ -100,23 +100,24 @@ test('the same food added again is one chip with ×N, on one short line', async 
   await expect(chips.first()).toBeInViewport({ ratio: 1 })
 })
 
-test("an added chip's info icon sits by its ×, both in circles, and hover and ripple cover the whole chip", async ({
+test('an added chip keeps × clear of the calories and hover and ripple cover the whole chip', async ({
   signedIn: page,
 }) => {
   const sheet = await addHummus(page)
   const details = sheet.getByRole('button', { name: `${t('foodDetails')}: ${HUMMUS.name}` })
   const remove = sheet.getByRole('button', { name: t('removeFood', { name: HUMMUS.name }), exact: true })
   const chip = sheet.locator('.added-chip')
-  // The info icon and the × each sit in a circle, side by side at the chip's end, clear of the calories.
-  const icon = (await details.locator('.added-circle').boundingBox())!
+  await expect(details.locator('svg')).toHaveCount(0)
   const x = (await remove.locator('.added-circle').boundingBox())!
   const kcal = (await details.locator('.added-kcal').boundingBox())!
   const rtl = (await page.locator('html[dir="rtl"]').count()) > 0
   const apart = (a: typeof x, b: typeof x) => (rtl ? a.x - (b.x + b.width) : b.x - (a.x + a.width))
-  expect(icon.width).toBe(icon.height)
-  expect(apart(icon, x)).toBeGreaterThanOrEqual(0)
-  expect(apart(icon, x)).toBeLessThanOrEqual(6)
-  expect(apart(kcal, icon)).toBeGreaterThanOrEqual(8)
+  expect(x.width).toBe(x.height)
+  expect(apart(kcal, x)).toBeGreaterThanOrEqual(8)
+  await remove.focus()
+  await page.keyboard.press('Shift+Tab')
+  await expect(details).toBeFocused()
+  await expect(details).toHaveCSS('outline-offset', '-2px')
 
   // Hovering either half lights the whole chip.
   const plain = await chip.evaluate((el) => getComputedStyle(el).backgroundColor)
@@ -124,8 +125,7 @@ test("an added chip's info icon sits by its ×, both in circles, and hover and r
   const lit = await chip.evaluate((el) => getComputedStyle(el).backgroundColor)
   expect(lit).not.toBe(plain)
   await details.hover()
-  await details.locator('.added-circle').hover()
-  await expect(details.locator('.added-circle')).toHaveCSS('background-color', lit)
+  await expect(remove.locator('.added-circle')).toHaveCSS('background-color', lit)
   expect(await chip.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(lit)
 
   // A press on the details half ripples across the whole chip, not only that button.
