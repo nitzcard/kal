@@ -97,6 +97,12 @@ export default function Stats({ openDay }: { openDay: (d: string) => void }) {
   }, [keys, entries, weights, daily])
 
   const a = targetsNow.adaptive
+  const inferred = targetsNow.tdeeSource === 'adaptive'
+  const source = inferred
+    ? t('tdeeModeMeasured')
+    : targetsNow.tdeeSource === 'formula'
+      ? t('tdeeModeFormula')
+      : t('defaultTdee')
   const progress = useMemo(() => measurementWindow(daily, weights, today), [daily, weights, today])
 
   return (
@@ -112,11 +118,27 @@ export default function Stats({ openDay }: { openDay: (d: string) => void }) {
       </div>
 
       <section className="card tdee-card">
-        <div className="tdee-main">
-          <h2 className="muted plain">{t('realTdee')}</h2>
+        <div className="tdee-summary">
+          <div aria-live="polite">
+            <h2 className="plain">
+              {t('todayTdee')} · <span className="tdee-source">{source}</span>
+            </h2>
+            <strong className="num">{n(targetsNow.tdee)}</strong> <span className="muted small">{t('kcal')}</span>
+          </div>
+          {a && (
+            <div className="tdee-alternative">
+              <span className="muted small">{inferred ? t('tdeeModeFormula') : t('tdeeModeMeasured')}</span>
+              <strong className="num">{n(inferred ? targetsNow.formula! : a.tdee)}</strong>
+            </div>
+          )}
+        </div>
+        <div className="tdee-details">
+          <div className="kv">
+            <strong>{t('realTdee')}</strong>
+            <span className="muted small">{t('rollingWindow', { window: ADAPTIVE_WINDOW })}</span>
+          </div>
           {a ? (
             <>
-              <strong className="huge num">{n(a.tdee)}</strong>
               <Meter
                 className="meter"
                 barClass="conf"
@@ -128,19 +150,6 @@ export default function Stats({ openDay }: { openDay: (d: string) => void }) {
                 {t('confidence')} {Math.round(a.confidence * 100)}% · {a.loggedDays} {t('days')} · {a.weighIns}{' '}
                 {t('weighIns')}
               </span>
-            </>
-          ) : (
-            <div className="collecting">
-              <strong>{t('collecting')}</strong>
-              <Req label={t('reqDays')} have={progress.complete.length} need={ADAPTIVE_MIN_LOGGED_DAYS} />
-              <Req label={t('reqWeighIns')} have={progress.ws.length} need={ADAPTIVE_MIN_WEIGH_INS} />
-              <Req label={t('reqSpan')} have={progress.span} need={ADAPTIVE_MIN_SPAN} />
-            </div>
-          )}
-        </div>
-        <div className="tdee-side">
-          {a && (
-            <>
               <div className="kv">
                 <span className="muted">{t('avgIntake')}</span>
                 <span className="num">{n(a.avgIntake)}</span>
@@ -156,28 +165,20 @@ export default function Stats({ openDay }: { openDay: (d: string) => void }) {
                 </span>
               </div>
             </>
+          ) : (
+            <>
+              <Req label={t('reqDays')} have={progress.complete.length} need={ADAPTIVE_MIN_LOGGED_DAYS} />
+              <Req label={t('reqWeighIns')} have={progress.ws.length} need={ADAPTIVE_MIN_WEIGH_INS} />
+              <Req label={t('reqSpan')} have={progress.span} need={ADAPTIVE_MIN_SPAN} />
+            </>
           )}
-          {targetsNow.formula !== undefined && (
-            <div className="kv">
-              <span className="muted">{t('formulaTdee')}</span>
-              <span className="num">{n(targetsNow.formula)}</span>
-            </div>
-          )}
-          <div className="kv">
-            <span className="muted">{t('usedTdee')}</span>
-            <span className="num">{n(targetsNow.tdee)}</span>
-          </div>
         </div>
         {profile && (
           <Switch
             checked={profile.tdeeMode === 'measured'}
-            disabled={!a}
             onChange={(v) => setProfile({ ...profile, tdeeMode: v ? 'measured' : 'formula' })}
           >
-            <strong>{t('useMeasured')}</strong>
-            <span className="muted small">
-              {profile.tdeeMode === 'measured' && !a ? t('measuredFallback') : t('useMeasuredHint')}
-            </span>
+            <strong>{a ? t('useMeasured') : t('useWhenReady')}</strong>
           </Switch>
         )}
         <Disclosure title={t('howCalculated')}>
@@ -317,7 +318,7 @@ function Req({ label, have, need }: { label: string; have: number; need: number 
   const done = have >= need
   return (
     <Meter
-      className="req"
+      className={done ? 'req done' : 'req'}
       barClass="conf"
       label={label}
       value={Math.min(have, need)}

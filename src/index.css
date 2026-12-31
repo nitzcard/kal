@@ -1544,31 +1544,43 @@ textarea:focus {
   margin-inline-start: -4px;
 }
 .tdee-card {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 16px;
-  padding: 18px;
-}
-.tdee-card > p {
-  grid-column: 1 / -1;
-  line-height: 1.55;
-}
-.tdee-main {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  align-items: flex-start;
+  gap: 10px;
 }
-.tdee-side {
+.tdee-summary {
   display: flex;
-  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
   gap: 8px;
-  justify-content: center;
+}
+.tdee-summary .plain {
+  margin: 0 0 4px;
+  font-size: 0.95rem;
+}
+.tdee-summary > div:first-child strong {
+  font-size: 2rem;
+  line-height: 1.1;
+}
+.tdee-source,
+.req.done .num {
+  color: var(--accent);
+}
+.tdee-alternative {
+  display: grid;
+  text-align: end;
+  gap: 4px;
+}
+.tdee-details {
+  border-top: 1px solid var(--border);
+  padding-top: 10px;
+  display: grid;
+  gap: 8px;
   font-size: 0.9rem;
 }
 .conf {
   width: 100%;
-  max-width: 180px;
   height: 6px;
   border-radius: 99px;
   background: var(--track);
@@ -1579,11 +1591,6 @@ textarea:focus {
   height: 100%;
   border-radius: 99px;
   background: var(--accent);
-}
-@media (max-width: 420px) {
-  .tdee-card {
-    grid-template-columns: 1fr;
-  }
 }
 .day-kcal {
   display: flex;
@@ -1708,17 +1715,14 @@ textarea::placeholder {
   gap: 6px;
 }
 
-.collecting {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  width: 100%;
-  margin-top: 6px;
+.req.done .conf {
+  display: none;
 }
-.collecting > strong {
-  font-size: 1rem;
-  font-weight: 600;
-  line-height: 1.4;
+.req:not(.done) {
+  color: var(--text);
+}
+.req-head .num {
+  white-space: nowrap;
 }
 .req {
   display: flex;
