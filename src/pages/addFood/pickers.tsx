@@ -9,7 +9,7 @@ import { Button } from '../../components/Button'
 import { Chips } from '../../components/Chips'
 import { Select } from '../../components/Select'
 import { scalePortion } from '../../lib/macros'
-import { countsPieces, isUnitLabel, UNIT_GRAMS, wantedGrams, type WantedAmount } from '../../lib/amountQuery'
+import { countsPieces, wantedGrams, type WantedAmount } from '../../lib/amountQuery'
 import { typicalPiece } from '../../lib/pieceWeight'
 import { countedText, unitForms } from '../../lib/countedAmount'
 import { gramsText, lastGrams, portionAmount, startPortion, type NewFood, type Per100 } from './food'
@@ -194,24 +194,21 @@ export function PortionPicker({
     touched.current = true
     setGrams(g)
   }
-  const measures = [...portions]
-  const piece = wantedGrams(
-    { count: 1, unit: 'piece' },
-    portions,
-    food.servingUnknown ? null : food.serving,
-    lang,
-    typicalPiece(food.name),
-  ).portion
-  if (piece && !measures.some((p) => p.label === piece.label)) measures.push({ ...piece, label: t('amountPiece') })
+  const measures: TzPortion[] = []
   for (const [id, label] of [
     ['tbsp', t('amountTbsp')],
     ['tsp', t('amountTsp')],
-    ['cup', t('amountCup')],
-    ['handful', t('amountHandful')],
+    ['piece', t('amountPiece')],
   ] as const) {
-    if (!measures.some((p) => isUnitLabel(id, p.label))) measures.push({ label, grams: UNIT_GRAMS[id] })
+    const match = wantedGrams(
+      { count: 1, unit: id },
+      portions,
+      food.servingUnknown ? null : food.serving,
+      lang,
+      id === 'piece' ? typicalPiece(food.name) : null,
+    ).portion
+    if (match) measures.push({ label, grams: match.grams })
   }
-  if (measure && !measures.some((p) => p.label === measure.label)) measures.push(measure)
   const quantity = measure && grams !== '' ? Number((grams / measure.grams).toPrecision(6)) : grams
   const m = scalePortion(food, (grams || 0) / 100)
   return (

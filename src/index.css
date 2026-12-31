@@ -1186,7 +1186,7 @@ textarea:focus {
 }
 .amount-measure > .field:last-child {
   min-width: 0;
-  flex: 0 1 12rem;
+  flex: 0 1 8rem;
 }
 .amount-measure input {
   max-width: 100%;
